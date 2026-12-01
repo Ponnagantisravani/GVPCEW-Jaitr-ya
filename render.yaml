@@ -4,7 +4,7 @@ services:
   - type: web
     name: gvpcew-attendance-api
     runtime: docker
-    dockerfilePath: ./Dockerfile.backend
+    dockerfilePath: ./backend/Dockerfile.backend
     plan: 1c-2g
     numInstances: 1
     healthCheckPath: /api/health
@@ -40,3 +40,15 @@ services:
         sync: false
       - key: MOBILE_FACE_THRESHOLD
         sync: false
+      - key: TIMETABLE_SOLVER_URL
+        fromService:
+          type: web
+          name: gvpcew-timetable-solver
+          property: hostport
+  - type: web
+    name: gvpcew-timetable-solver
+    runtime: docker
+    dockerfilePath: ./solver/Dockerfile
+    plan: starter
+    numInstances: 1
+    healthCheckPath: /health

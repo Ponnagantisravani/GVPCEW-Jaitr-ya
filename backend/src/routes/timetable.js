@@ -26,6 +26,30 @@ async function publishedDocumentsFor(rows) {
     order by published_at desc nulls last`,[ids,ids.map(id=>'section-'+id)]);
   return documents.rows;
 }
+async function publishedScheduleRows({sectionIds=null,user=null}={}){
+  const useSections=Array.isArray(sectionIds),params=useSections?[sectionIds]:[user.sub,user.activeRole];
+  const scope=useSections?'x.id=any($1::uuid[])':manageDepartmentScope('x.department_id');
+  const normal=await pool.query(`select e.id,e.day_of_week,(e.metadata->>'startTime')::time start_time,(e.metadata->>'endTime')::time end_time,
+    'published'::text status,e.entry_type,es.academic_section_id section_id,v.academic_year,su.code,su.name subject,
+    coalesce(string_agg(distinct u.full_name,', ' order by u.full_name),'') faculty,
+    coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_event_rooms er join classrooms c on c.id=er.classroom_id where er.event_id=e.id),'Lab venue') classroom,
+    x.year_number,x.semester_number,x.section_name,d.name department
+    from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_event_sections es on es.event_id=e.id
+    join academic_sections x on x.id=es.academic_section_id join departments d on d.id=x.department_id left join subjects su on su.id=e.subject_id
+    left join timetable_schedule_event_staff st on st.event_id=e.id left join faculty f on f.id=st.faculty_id left join users u on u.id=f.user_id
+    where v.status='published' and e.event_type<>'elective_block' and ${scope}
+    group by e.id,es.academic_section_id,v.academic_year,su.code,su.name,x.id,d.name`,params);
+  const elective=await pool.query(`select e.id,e.day_of_week,(e.metadata->>'startTime')::time start_time,(e.metadata->>'endTime')::time end_time,
+    'published'::text status,e.entry_type,gs.academic_section_id section_id,v.academic_year,su.code,su.name subject,
+    u.full_name faculty,coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_elective_group_rooms gr join classrooms c on c.id=gr.classroom_id where gr.group_id=g.id),'Elective room') classroom,
+    x.year_number,x.semester_number,x.section_name,d.name department
+    from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_elective_groups g on g.event_id=e.id
+    join timetable_schedule_elective_group_sections gs on gs.group_id=g.id join semester_subjects ss on ss.id=g.semester_subject_id join subjects su on su.id=ss.subject_id
+    join faculty f on f.id=g.faculty_id join users u on u.id=f.user_id join academic_sections x on x.id=gs.academic_section_id join departments d on d.id=x.department_id
+    where v.status='published' and ${scope}
+    group by e.id,g.id,gs.academic_section_id,v.academic_year,su.code,su.name,u.full_name,x.id,d.name`,params);
+  return [...normal.rows,...elective.rows].sort((a,b)=>Number(a.day_of_week)-Number(b.day_of_week)||String(a.start_time).localeCompare(String(b.start_time)));
+}
 async function conflict(client, entry, skipId = null) {
   const q = await client.query(`select t.id from timetable t where t.id is distinct from $1 and t.academic_section_id=$2 and t.day_of_week=$3
     and t.academic_year=$6 and t.start_time < $5::time and t.end_time > $4::time limit 1`, [skipId, entry.sectionId, entry.dayOfWeek, entry.startTime, entry.endTime,entry.academicYear]);
@@ -38,24 +62,64 @@ async function conflict(client, entry, skipId = null) {
 
 timetableRouter.use(requireAuth);
 timetableRouter.get('/student', allowRoles('student','student_coordinator'), async (req, res) => {
-  const { rows } = await pool.query(`${selectRows} where t.status='published' and t.academic_section_id=(select academic_section_id from students where user_id=$1) order by t.day_of_week,t.start_time`, [req.user.sub]);
+  const student=(await pool.query('select id,academic_section_id from students where user_id=$1',[req.user.sub])).rows[0];
+  const active=student&&await pool.query(`select 1 from timetable_schedule_versions v join timetable_schedule_event_sections es on es.event_id in(select id from timetable_schedule_events where version_id=v.id) where v.status='published' and es.academic_section_id=$1 limit 1`,[student.academic_section_id]);
+  if(active?.rowCount){
+   const {rows}=await pool.query(`with items as (
+    select e.id,e.day_of_week,(e.metadata->>'startTime')::time start_time,(e.metadata->>'endTime')::time end_time,'published'::text status,
+     e.entry_type,es.academic_section_id section_id,v.academic_year,su.code,su.name subject,u.full_name faculty,
+     coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_event_rooms er join classrooms c on c.id=er.classroom_id where er.event_id=e.id),'Lab venue') classroom,
+     x.year_number,x.semester_number,x.section_name,d.name department
+    from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_event_sections es on es.event_id=e.id
+    join academic_sections x on x.id=es.academic_section_id join departments d on d.id=x.department_id left join subjects su on su.id=e.subject_id
+    left join timetable_schedule_event_staff st on st.event_id=e.id and st.staff_role='main' left join faculty f on f.id=st.faculty_id left join users u on u.id=f.user_id
+    where v.status='published' and es.academic_section_id=$1 and e.event_type<>'elective_block'
+    union all
+    select e.id,e.day_of_week,(e.metadata->>'startTime')::time,(e.metadata->>'endTime')::time,'published',e.entry_type,gs.academic_section_id,v.academic_year,su.code,su.name,u.full_name,
+     coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_elective_group_rooms gr join classrooms c on c.id=gr.classroom_id where gr.group_id=g.id),'Elective room'),
+     x.year_number,x.semester_number,x.section_name,d.name
+    from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_elective_groups g on g.event_id=e.id
+    join timetable_schedule_elective_group_sections gs on gs.group_id=g.id join timetable_schedule_elective_group_students st on st.group_id=g.id and st.student_id=$2
+    join semester_subjects ss on ss.id=g.semester_subject_id join subjects su on su.id=ss.subject_id join faculty f on f.id=g.faculty_id join users u on u.id=f.user_id
+    join academic_sections x on x.id=gs.academic_section_id join departments d on d.id=x.department_id where v.status='published' and gs.academic_section_id=$1
+   ) select * from items order by day_of_week,start_time`,[student.academic_section_id,student.id]);
+   return res.json({timetable:rows});
+  }
+  const { rows } = await pool.query(`${selectRows} where t.status='published' and t.academic_section_id=$2 order by t.day_of_week,t.start_time`, [req.user.sub,student?.academic_section_id]);
   res.json({ timetable: rows });
 });
 timetableRouter.get('/faculty', allowRoles('faculty'), async (req, res) => {
+  const facultyId=(await pool.query('select id from faculty where user_id=$1',[req.user.sub])).rows[0]?.id;
+  const active=facultyId&&await pool.query(`select 1 from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_event_staff st on st.event_id=e.id where v.status='published' and st.faculty_id=$1 limit 1`,[facultyId]);
+  if(active?.rowCount){const {rows}=await pool.query(`select * from (
+    select e.id,e.day_of_week,(e.metadata->>'startTime')::time start_time,(e.metadata->>'endTime')::time end_time,'published'::text status,e.entry_type,
+     es.academic_section_id section_id,v.academic_year,su.code,su.name subject,u.full_name faculty,coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_event_rooms er join classrooms c on c.id=er.classroom_id where er.event_id=e.id),'Lab venue') classroom,x.year_number,x.semester_number,x.section_name,d.name department
+    from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_event_staff staff on staff.event_id=e.id and staff.faculty_id=$1
+    join timetable_schedule_event_sections es on es.event_id=e.id join academic_sections x on x.id=es.academic_section_id join departments d on d.id=x.department_id
+    left join subjects su on su.id=e.subject_id join faculty f on f.id=staff.faculty_id join users u on u.id=f.user_id where v.status='published' and e.event_type<>'elective_block'
+    union all
+    select e.id,e.day_of_week,(e.metadata->>'startTime')::time,(e.metadata->>'endTime')::time,'published'::text,e.entry_type,gs.academic_section_id,v.academic_year,su.code,su.name,u.full_name,
+     coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_elective_group_rooms gr join classrooms c on c.id=gr.classroom_id where gr.group_id=g.id),'Elective room'),x.year_number,x.semester_number,x.section_name,d.name
+    from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_elective_groups g on g.event_id=e.id and g.faculty_id=$1
+    join timetable_schedule_elective_group_sections gs on gs.group_id=g.id join semester_subjects ss on ss.id=g.semester_subject_id join subjects su on su.id=ss.subject_id
+    join faculty f on f.id=g.faculty_id join users u on u.id=f.user_id join academic_sections x on x.id=gs.academic_section_id join departments d on d.id=x.department_id where v.status='published'
+   ) generated order by day_of_week,start_time`,[facultyId]);return res.json({timetable:rows,documents:await publishedDocumentsFor(rows)});}
   const { rows } = await pool.query(`${selectRows} where t.status='published' and f.user_id=$1 order by t.day_of_week,t.start_time`, [req.user.sub]);
   res.json({ timetable: rows, documents: await publishedDocumentsFor(rows) });
 });
 timetableRouter.get('/faculty/student-view', allowRoles('faculty'), async (req, res) => {
   // Full class timetables are visible only for sections this faculty teaches.
-  const { rows } = await pool.query(`${selectRows} where t.status='published' and exists(
+  const { rows } = await pool.query(`${selectRows} where t.status='published' and t.generated_version_id is null and exists(
     select 1 from ${effectiveFacultyAssignments} assigned join faculty owner on owner.id=assigned.faculty_id
     where owner.user_id=$1 and assigned.academic_section_id=t.academic_section_id and assigned.status='active'
-  ) or (t.status='published' and exists(select 1 from timetable own join faculty owner on owner.id=own.faculty_id where owner.user_id=$1 and own.status='published' and own.academic_section_id=t.academic_section_id)) order by x.year_number,x.semester_number,x.section_name,t.day_of_week,t.start_time`, [req.user.sub]);
-  res.json({ timetable: rows, documents: await publishedDocumentsFor(rows) });
+  ) or (t.status='published' and t.generated_version_id is null and exists(select 1 from timetable own join faculty owner on owner.id=own.faculty_id where owner.user_id=$1 and own.status='published' and own.academic_section_id=t.academic_section_id)) order by x.year_number,x.semester_number,x.section_name,t.day_of_week,t.start_time`, [req.user.sub]);
+  const sectionRows=await pool.query(`select distinct academic_section_id from ${effectiveFacultyAssignments} a join faculty f on f.id=a.faculty_id where f.user_id=$1 and a.status='active' union select distinct academic_section_id from timetable t join faculty f on f.id=t.faculty_id where f.user_id=$1 and t.status='published'`,[req.user.sub]);
+  const generated=sectionRows.rowCount?await publishedScheduleRows({sectionIds:sectionRows.rows.map(x=>x.academic_section_id)}):[];
+  const combined=[...rows,...generated];res.json({ timetable: combined, documents: await publishedDocumentsFor(combined) });
 });
 timetableRouter.get('/coordinator', allowRoles('academic_coordinator','admin'), async (req, res) => {
-  const { rows } = await pool.query(`${selectRows} where ${manageDepartmentScope('x.department_id')} order by t.status,t.day_of_week,t.start_time`, [req.user.sub,req.user.activeRole]);
-  res.json({ timetable: rows });
+  const { rows } = await pool.query(`${selectRows} where t.generated_version_id is null and ${manageDepartmentScope('x.department_id')} order by t.status,t.day_of_week,t.start_time`, [req.user.sub,req.user.activeRole]);
+  const generated=await publishedScheduleRows({user:req.user});res.json({ timetable: [...generated,...rows] });
 });
 timetableRouter.get('/catalog', allowRoles('academic_coordinator','admin'), async (req, res) => {
   const access=await academicAccess(req), scope=[access.institutionWide,access.departmentIds];
@@ -66,6 +130,39 @@ timetableRouter.get('/catalog', allowRoles('academic_coordinator','admin'), asyn
     pool.query('select id,room_code from classrooms where active=true order by room_code')
   ]);
   res.json({ sections: sections.rows, subjects: subjects.rows, faculty: faculty.rows, classrooms: classrooms.rows });
+});
+timetableRouter.get('/conflicts', allowRoles('academic_coordinator','admin'), async (req,res) => {
+ try {
+ const {rows}=await pool.query(`
+  select 'Class' kind,x.section_name resource,a.day_of_week,a.start_time,a.end_time,
+    x.section_name || ' · ' || su.code message
+  from timetable a join timetable b on a.id::text<b.id::text and a.academic_section_id=b.academic_section_id and a.academic_year=b.academic_year and a.day_of_week=b.day_of_week and a.start_time<b.end_time and b.start_time<a.end_time
+  join academic_sections x on x.id=a.academic_section_id join subjects su on su.id=a.subject_id
+  where a.status='published' and b.status='published' and a.entry_type<>'break' and b.entry_type<>'break'
+    and ${manageDepartmentScope('x.department_id')}
+  union all
+  select 'Teacher',u.full_name,a.day_of_week,a.start_time,a.end_time,
+    u.full_name || ' · ' || x.section_name || ' / ' || y.section_name
+  from timetable a join timetable b on a.id::text<b.id::text and a.faculty_id=b.faculty_id and a.academic_year=b.academic_year and a.day_of_week=b.day_of_week and a.start_time<b.end_time and b.start_time<a.end_time
+  join faculty f on f.id=a.faculty_id join users u on u.id=f.user_id
+  join academic_sections x on x.id=a.academic_section_id join academic_sections y on y.id=b.academic_section_id
+  where a.status='published' and b.status='published' and a.entry_type<>'break' and b.entry_type<>'break'
+    and not(a.subject_id=b.subject_id and a.start_time=b.start_time and a.end_time=b.end_time)
+    and (${manageDepartmentScope('x.department_id')} or ${manageDepartmentScope('y.department_id')})
+  union all
+  select 'Room',c.room_code,a.day_of_week,a.start_time,a.end_time,
+    c.room_code || ' · ' || x.section_name || ' / ' || y.section_name
+  from timetable a join timetable b on a.id::text<b.id::text and a.classroom_id=b.classroom_id and a.academic_year=b.academic_year and a.day_of_week=b.day_of_week and a.start_time<b.end_time and b.start_time<a.end_time
+  join classrooms c on c.id=a.classroom_id join academic_sections x on x.id=a.academic_section_id join academic_sections y on y.id=b.academic_section_id
+  where a.status='published' and b.status='published' and a.entry_type<>'break' and b.entry_type<>'break'
+    and not(a.subject_id=b.subject_id and a.start_time=b.start_time and a.end_time=b.end_time)
+    and (${manageDepartmentScope('x.department_id')} or ${manageDepartmentScope('y.department_id')})
+  order by day_of_week,start_time,kind,resource`,[req.user.sub,req.user.activeRole]);
+ res.json({conflicts:rows});
+ } catch(error) {
+  console.error('Timetable conflict scan failed:',error.code||error.name,error.message);
+  res.status(500).json({message:'Conflict checks could not be loaded. Please retry.'});
+ }
 });
 timetableRouter.post('/sections', allowRoles('academic_coordinator','admin'), async (req, res) => {
   const { department, yearNumber, semesterNumber, sectionName, academicYear } = req.body;

@@ -240,6 +240,7 @@
 .room-inventory { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0 18px; }
 .room-inventory label { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid #d7ddcf; border-radius: 5px; background: #f7f7ef; font-size: 11px; }
 .room-inventory label select { max-width: 145px; min-height: 28px; border: 1px solid #d6d1bf; border-radius: 4px; background: #fff; color: #173d39; font-size: 10px; }
+.room-inventory label input { width: 78px; min-height: 28px; border: 1px solid #d6d1bf; border-radius: 4px; background: #fff; color: #173d39; font-size: 10px; padding: 3px 5px; }
 .room-inventory .room-inactive { opacity: .6; }
 
 .room-table-wrap { width: 100%; overflow-x: auto; margin: 12px 0; }

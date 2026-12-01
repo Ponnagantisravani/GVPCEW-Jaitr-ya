@@ -1,26 +1,112 @@
-Automatic Timetable Generation is available to academic coordinators in Timetable Management alongside the existing matrix, upload and conflict options. All four III CSE sections are scheduled together as one global problem.
+# Generate Timetable
 
-Setup from the project root (use `npm.cmd` on Windows if PowerShell blocks `npm`):
+## Existing storage and readers
 
-1. Configure the existing `backend/.env` including DATABASE_URL and existing auth settings.
-2. Run `node backend/scripts/migrate-timetable-generator.js`. This creates only the generator's timetable_versions, timetable_slots and timetable_generator_resources tables, indexes and trigger functions. Re-running it refreshes generator triggers. Existing academic tables are untouched.
-3. Routes are already mounted under `/api/timetable` in `backend/src/routes/index.js`, after the existing portal router so the old GET `/api/timetable` remains intact. The new router is `timetableGenerator.js`; `routes/timetable.js` already serves the established `/api/timetables` feature and is preserved.
-4. The new `TimetableGenerator.jsx` is already connected through the Automatic Generation tab in `TimetableManagement.jsx` for academic coordinators.
-5. Start the backend using `npm.cmd --prefix backend run dev` and frontend using `npm.cmd --prefix frontend run dev` in separate terminals.
-6. Run `node --test backend/tests/timetableSolver.test.js backend/tests/timetable-generator.test.js`. Optional database checks: `node backend/scripts/test-timetable-generator-db.js` and `node backend/scripts/test-timetable-generator-api.js`. They use isolated schemas inside transactions and roll back all test data. The API test requires an existing active academic coordinator account; it does not create or change accounts.
+Before versioned generation, published periods lived in `timetable`. Student
+and faculty My Timetable, faculty student-view, class timetable, coordinator
+management, and Room Allotment read this table or its related projections.
+HOD-confirmed subjects and faculty assignments come from
+`hod_assignment_submissions` and the syllabus/assignment tables. Student
+elective choices did not have a durable table.
 
-The primary input is a structured Paste / Type Configuration editor, prefilled with all four sections and the required subject hours. Required room and class-teacher fields are visible immediately, with inline messages and a live list of missing details. Generate Timetable runs validation and faculty allocation automatically; Parse & Validate remains available for reviewing assignments first. It accepts ACADEMIC YEAR, YEAR, DEPARTMENT, SECTION 1–4, ROOM, CLASS TEACHER, subject hours, TEACHER/TEACHERS, and LAB ROOMS. DEVOPS is normalized to DEVOPS LAB. Unknown labels, duplicate/missing subjects, wrong hours and placeholder values produce errors. Each section must contain exactly the specified 36 hours. JSON is also accepted, but CSV is not required.
+Generated schedules now live in `timetable_schedule_versions` and the related
+event, staff, room, section, elective-group, roster, and locked-cell tables.
+`generation_runs` stores the exact input and solver result. On Publish, the
+backend also writes legacy `timetable` rows for existing integrations. The
+versioned read path supplies the complete lab staff/room and parallel elective
+details; student reads include only their confirmed elective group. HOD
+handoffs stale the published schedule for the affected semester. Publish also
+marks affected Room Allotment data out of date and creates notifications.
 
-Enter the real Section 4 room and class teachers for Sections 2–4. No application defaults invent these values. Automated tests use explicit test fixtures for them. Section 1 retains the supplied assignments unless explicitly changed. Empty/Auto assignments use the least-loaded eligible faculty member from the supplied pool; CN/DM labs select two distinct teachers and IRS/MPMC always includes Hemalata plus an IRS faculty member. Counselling and term project use the entered class teacher by default because no separate faculty pools were supplied. All assignments can be overridden in the review table.
+The extension is in `database/timetable-schedule-versions.sql` and is included
+in production migrations. To apply it locally, run:
 
-Unavailable teacher periods can be entered as `UNAVAILABLE: Dr. D. Indu` followed by lines such as `Monday P2`. Use `ROOM UNAVAILABLE: CSLAB1` for rooms. The constraints editor also supports adding/removing individual unavailable periods and changing lab rooms. Internal slots use day 0–5 and period 1–7, for example `0:2` for Monday P2. Labs reserve every configured room together and never cross lunch.
+```powershell
+npm.cmd run db:migrate:timetable-configuration --prefix backend
+npm.cmd run db:migrate:timetable-schedule-versions --prefix backend
+```
 
-Honours defaults to one combined III CSE class at P7: HPC Monday/Wednesday/Friday with Dr. SSH, SM Tuesday/Thursday/Saturday with Dr. MBS. It displays in all section grids and is reserved once in faculty/room occupancy, including the five-period teacher daily limit and unavailable slots. Honours days, faculty and optional rooms are editable. Separate honours mode is rejected because the same fixed P7 faculty cannot teach four separate sections simultaneously.
+## Solver service
 
-Search uses most-constrained-first backtracking with soft preference scores and bounded random restarts. It runs in a worker thread with at most two concurrent searches per server process. A timeout is reported as an inconclusive search, not proof of impossibility. The API may pass a `solver` object with `nodeLimit`, `timeoutMs` (maximum 60,000) and optional reproducible `seed`; the default search limit is 20 seconds.
+`solver/` contains a FastAPI service using Google OR-Tools CP-SAT. Its
+contract is `GET /health` and JSON `POST /solve`. The request carries years,
+periods, classes, subject tasks, teacher availability and limits, rooms, lab
+venues, second persons, elective groups, fixed events, locked cells, previous
+placements, preference weights, a time limit, and a reproducible seed.
 
-Save Draft checks hours, assignments and every hard constraint. Lab occupancy is expanded to three stored period rows, with database triggers maintaining one occupancy row per teacher/room and unique constraints protecting all sections, teachers and rooms. Publish locks the stored version, validates the full timetable again (including expanded lab completeness), and only then marks it published. Published slot rows cannot be edited; save changes as a new draft. Generated versions can be loaded by ID in the UI or retrieved using GET `/api/timetable/:id`.
+The solver checks teacher, class, room, second-person and lab-venue conflicts;
+weekly/daily/first-period caps; availability; elective and Honors alignment;
+room capacity; and three-period labs within one half-day with at most three
+running at once. It uses weighted preferences for first-period fairness,
+subject repeats, teacher gaps, consecutive classes, stability and room
+continuity. Timeouts return a distinct readable message rather than claiming
+the input is impossible.
 
-Section, faculty and room grids derive from the same slots. Labs span three columns, the grid scrolls horizontally, and subject colours have dark-mode variants. Drag/drop requests a full-block swap only after checking constraints; touch/keyboard users can select two entries and use Check & swap. Unsafe swaps preserve the previous valid schedule and report the conflicting resource.
+Run locally from the repository root:
 
-Publishing persists the generated version in the new module. It does not change the existing student/faculty feed or its publication workflow. Connecting those existing tables/pages requires separate authorization and ID mapping. No reference screenshot was available for exact visual comparison. The in-app browser was unavailable during verification; solver tests, database checks and frontend builds provide automated validation. The migration was applied successfully to the configured database after validation. Run it once when setting up another environment; database tests roll back their isolated test schemas.
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r solver\requirements.txt
+python -m uvicorn solver.main:app --host 127.0.0.1 --port 8000
+```
+
+Set `TIMETABLE_SOLVER_URL=http://127.0.0.1:8000` in `backend/.env`, then run
+the backend and frontend in separate terminals:
+
+```powershell
+npm.cmd run dev --prefix backend
+npm.cmd run dev --prefix frontend
+```
+
+Docker is also supported:
+
+```powershell
+docker build -t gvpcew-timetable-solver solver
+docker run --rm -p 8000:8000 gvpcew-timetable-solver
+```
+
+The root `render.yaml` defines the solver as a separate Docker web service and
+passes its private host/port to the API as `TIMETABLE_SOLVER_URL`. To deploy,
+create a Render Blueprint from this repository, supply the API's existing
+database and app secrets, and deploy both services. The solver needs no
+database credentials. Verify `/health` after deployment. The template is
+prepared, but no external Render deployment was made from this workspace.
+
+## Coordinator and student flow
+
+1. In the Academic Coordinator portal, open **Generate Timetable** and select
+   a confirmed HOD handoff and semester.
+2. Set working days, period timings, lunch and period counts. Continue to
+   teacher availability, then rules and checks.
+3. Press **Generate timetable**. The page shows progress, readable infeasible
+   causes, or a friendly retry message if the solver cannot be reached. A
+   feasible run is stored as a draft and summarized on the page.
+4. Open **Generate and Review**. Switch between class, teacher, room and
+   elective-group views; move events, lock cells, or regenerate around locks.
+   Publish the reviewed draft to update the legacy timetable projection and
+   notify affected faculty and students.
+5. Students open **My Timetable** and can confirm one offered elective per
+   block. Each student sees only the selected elective group after Publish.
+
+## Verification
+
+With the solver running at `127.0.0.1:8000`, run:
+
+```powershell
+python solver/test_e2e.py
+npm.cmd run test:timetable-generation:e2e --prefix backend
+```
+
+The solver test prints PASS/FAIL for the 14-class II/III/IV fixture, the 11
+rooms, three shared lab venues, teacher/class/room/second-person clashes,
+weekly periods, labs, aligned electives, Honors, availability, and readable
+failure cases. The API E2E test uses a confirmed local HOD handoff, exercises
+Generate, draft review, locking, regenerate, Publish, compatibility rows,
+student elective selection/privacy and solver-unreachable messaging. It runs
+inside a database transaction and rolls back all test data on exit.
+
+The API E2E test uses the local handoff available in this workspace. The
+separate 14-class solver fixture is synthetic: no original sample timetable
+workbook or email attachment with II/III/IV CSE source rows was available.
+Replace that fixture with the source data when it is supplied.

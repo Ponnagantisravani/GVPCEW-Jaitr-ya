@@ -26,6 +26,7 @@ export const env = {
   attendanceVerifierKey: process.env.ATTENDANCE_VERIFIER_KEY || '',
   faceApiUrl: process.env.FACE_API_URL || '',
   faceServiceKey: process.env.FACE_SERVICE_KEY || '',
+  timetableSolverUrl: process.env.TIMETABLE_SOLVER_URL ? (/^https?:\/\//i.test(process.env.TIMETABLE_SOLVER_URL) ? process.env.TIMETABLE_SOLVER_URL.replace(/\/$/,'') : `http://${process.env.TIMETABLE_SOLVER_URL.replace(/\/$/,'')}`) : '',
   s3Bucket: process.env.S3_BUCKET || '',
   s3Region: process.env.S3_REGION || 'auto',
   s3Endpoint: process.env.S3_ENDPOINT || '',

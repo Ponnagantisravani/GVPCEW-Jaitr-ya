@@ -40,7 +40,34 @@ studentRouter.get('/marks',async(req,res)=>{
  res.json({marks:rows,sgpa:null,cgpa:null});
 });
 studentRouter.get('/timetable',async(req,res)=>{
- const {rows}=await pool.query(`select t.*,su.code,su.name subject,u.full_name faculty,c.room_code classroom from timetable t join subjects su on su.id=t.subject_id join faculty f on f.id=t.faculty_id join users u on u.id=f.user_id join classrooms c on c.id=t.classroom_id where t.academic_section_id=$1 and t.status='published' order by t.day_of_week,t.start_time`,[req.student.academic_section_id]);res.json({timetable:rows});
+ const s=req.student;const active=await pool.query(`select 1 from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_event_sections es on es.event_id=e.id where v.status='published' and es.academic_section_id=$1 limit 1`,[s.academic_section_id]);
+ if(active.rowCount){const {rows}=await pool.query(`select * from (
+  select e.id,e.day_of_week,(e.metadata->>'startTime')::time start_time,(e.metadata->>'endTime')::time end_time,e.entry_type,'published'::text status,
+   su.code,su.name subject,u.full_name faculty,coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_event_rooms er join classrooms c on c.id=er.classroom_id where er.event_id=e.id),'Lab venue') classroom,es.academic_section_id
+  from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_event_sections es on es.event_id=e.id left join subjects su on su.id=e.subject_id left join timetable_schedule_event_staff st on st.event_id=e.id and st.staff_role='main' left join faculty f on f.id=st.faculty_id left join users u on u.id=f.user_id where v.status='published' and e.event_type<>'elective_block' and es.academic_section_id=$1
+  union all
+  select e.id,e.day_of_week,(e.metadata->>'startTime')::time,(e.metadata->>'endTime')::time,e.entry_type,'published',su.code,su.name,u.full_name,
+   coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_elective_group_rooms gr join classrooms c on c.id=gr.classroom_id where gr.group_id=g.id),'Elective room'),gs.academic_section_id
+  from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_elective_groups g on g.event_id=e.id join timetable_schedule_elective_group_sections gs on gs.group_id=g.id join timetable_schedule_elective_group_students st on st.group_id=g.id and st.student_id=$2 join semester_subjects ss on ss.id=g.semester_subject_id join subjects su on su.id=ss.subject_id join faculty f on f.id=g.faculty_id join users u on u.id=f.user_id where v.status='published' and gs.academic_section_id=$1
+ ) x order by day_of_week,start_time`,[s.academic_section_id,s.id]);return res.json({timetable:rows});}
+ const {rows}=await pool.query(`select t.*,su.code,su.name subject,u.full_name faculty,c.room_code classroom from timetable t join subjects su on su.id=t.subject_id join faculty f on f.id=t.faculty_id join users u on u.id=f.user_id join classrooms c on c.id=t.classroom_id where t.academic_section_id=$1 and t.status='published' order by t.day_of_week,t.start_time`,[s.academic_section_id]);res.json({timetable:rows});
+});
+studentRouter.get('/elective-choices',async(req,res)=>{
+ const {rows}=await pool.query(`select ss.id subject_id,ss.elective_block_key block_key,ss.subject_code code,ss.subject_name name,ss.periods_per_week,
+  coalesce(a.confirmed_at is not null,false) confirmed, c.status choice_status
+  from semester_subjects ss join syllabus_structures st on st.id=ss.structure_id
+  join subject_assignments a on a.semester_subject_id=ss.id and a.section=$1 and a.confirmed_at is not null
+  left join student_elective_choices c on c.semester_subject_id=ss.id and c.student_id=$2 and c.block_key=ss.elective_block_key
+  where ss.elective_block_key is not null and st.status='confirmed' and ss.year=(select year_number from academic_sections where id=$1) and ss.semester=(select semester_number from academic_sections where id=$1)
+  order by ss.elective_block_key,ss.subject_code`,[req.student.academic_section_id,req.student.id]);
+ const blocks=Object.values(rows.reduce((out,row)=>{const key=row.block_key,block=out[key]??={blockKey:key,selected:null,options:[]};if(row.choice_status==='confirmed')block.selected=row.subject_id;block.options.push({id:row.subject_id,code:row.code,name:row.name,periodsPerWeek:Number(row.periods_per_week)});return out;},{}));res.json({blocks});
+});
+studentRouter.put('/elective-choices/:blockKey',async(req,res)=>{
+ const {semesterSubjectId}=req.body||{};if(typeof semesterSubjectId!=='string'||req.params.blockKey.length>100)return res.status(400).json({message:'Choose one of the elective options offered to your class.'});
+ const choice=await pool.query(`select ss.id,ss.elective_block_key from semester_subjects ss join syllabus_structures st on st.id=ss.structure_id join subject_assignments a on a.semester_subject_id=ss.id and a.section=$2 and a.confirmed_at is not null where ss.id=$1 and ss.elective_block_key=$3 and st.status='confirmed' and ss.year=(select year_number from academic_sections where id=$2) and ss.semester=(select semester_number from academic_sections where id=$2)`,[semesterSubjectId,req.student.academic_section_id,req.params.blockKey]);
+ if(!choice.rowCount)return res.status(404).json({message:'That subject is not offered to your class for this elective block.'});
+ await pool.query(`insert into student_elective_choices(student_id,academic_section_id,block_key,semester_subject_id,status,confirmed_by,confirmed_at)
+  values($1,$2,$3,$4,'confirmed',$5,now()) on conflict(student_id,block_key) do update set academic_section_id=excluded.academic_section_id,semester_subject_id=excluded.semester_subject_id,status='confirmed',confirmed_by=excluded.confirmed_by,confirmed_at=now()`,[req.student.id,req.student.academic_section_id,req.params.blockKey,semesterSubjectId,req.user.sub]);res.json({confirmed:true});
 });
 studentRouter.get('/assignments',async(req,res)=>{
  const s=req.student;

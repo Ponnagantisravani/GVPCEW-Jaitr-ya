@@ -13,6 +13,10 @@ import {
 import { TimetableManagement } from './TimetableManagement.jsx';
 import { RoomAllotment } from './RoomAllotment.jsx';
 import { RoomsLabs } from './RoomsLabs.jsx';
+import { TimetableWizard } from './TimetableWizard.jsx';
+import { TimetableReview } from './TimetableReview.jsx';
+import { StudentElectiveChoices } from './StudentElectiveChoices.jsx';
+import { ConflictDetection } from './ConflictDetection.jsx';
 import { AcademicCalendarManagement } from './AcademicCalendarManagement.jsx';
 import { SyllabusManagement } from './SyllabusManagement.jsx';
 import { ExamScheduleManagement } from './ExamScheduleManagement.jsx';
@@ -64,7 +68,7 @@ const menus = {
     'Academic Reports',
     'Exam Schedule'
   ],
-  academic_coordinator: ['HOD Assignment Sheets', 'Timetable Management', 'Conflict Detection', 'Rooms and Labs', 'Received from HOD', 'Timetable Settings', 'Generate and Review', 'Room Allotment', 'Syllabus', 'Class & Section Management', 'Academic Calendar', 'Exam Schedule', 'Academic Announcements', 'Academic Reports', 'Mobile Attendance Reports'],
+  academic_coordinator: ['HOD Assignment Sheets', 'Timetable Management', 'Conflict Detection', 'Rooms and Labs', 'Received from HOD', 'Timetable Settings', 'Generate Timetable', 'Generate and Review', 'Room Allotment', 'Syllabus', 'Class & Section Management', 'Academic Calendar', 'Exam Schedule', 'Academic Announcements', 'Academic Reports', 'Mobile Attendance Reports'],
   hod: ['Syllabus Structure', 'Preference Sheets', 'Preferences View', 'Assignments', 'Send to Coordinator', 'Notifications'],
   student: ['Academic Calendar', 'Mark Attendance', 'Syllabus', 'Exam Schedule', 'Digital ID', 'Student Profile', 'Attendance', 'My Timetable', 'My Subjects', 'My Faculty', 'Assignments', 'Internal Marks & Results', 'Leave Requests', 'Notices & Announcements', 'Notifications'],
   student_coordinator: ['Attendance Session', 'Class Timetable', 'Class Students', 'Class Attendance', 'Class Performance', 'Class Assignments', 'Class Announcements', 'Class Information', 'Syllabus', 'Academic Calendar', 'Exam Schedule', 'Notifications', 'Attendance Status']
@@ -1194,7 +1198,13 @@ function Workspace({ role, title, data, student, name, canPublish, canSessions, 
     content=<RoomAllotment/>;
   } else if(role==='academic_coordinator'&&title==='Rooms and Labs'){
     content=<RoomsLabs onNavigate={onNavigate}/>;
-  } else if(role==='academic_coordinator'&&['Received from HOD','Timetable Settings','Generate and Review'].includes(title)){
+  } else if(role==='academic_coordinator'&&title==='Generate Timetable'){
+    content=<TimetableWizard onNavigate={onNavigate}/>;
+  } else if(role==='academic_coordinator'&&title==='Generate and Review'){
+    content=<TimetableReview/>;
+  } else if(role==='academic_coordinator'&&title==='Conflict Detection'){
+    content=<ConflictDetection/>;
+  } else if(role==='academic_coordinator'&&['Received from HOD','Timetable Settings'].includes(title)){
     content=<TimetableManagement role={role} rows={data.timetable} reload={reload} student={student} initialView="grid"/>;
   } else if(role==='student_coordinator'&&['Class Students','Class Performance','Class Assignments','Class Information'].includes(title)){
     content=<CoordinatorWorkspace title={title}/>;
@@ -1207,7 +1217,7 @@ function Workspace({ role, title, data, student, name, canPublish, canSessions, 
   } else if (title === 'User Management') {
     content = <UserAccessManagement users={data.users || []} reload={reload} />;
   } else if (title === 'Timetable Management' || title.includes('Timetable') || title === 'Conflict Detection' || title.includes('Timetable Monitoring')) {
-    content = <TimetableManagement role={role} rows={data.timetable} reload={reload} student={student} initialView={title === 'Conflict Detection' ? 'conflicts' : 'grid'} />;
+    content = <>{role==='student'&&title==='My Timetable'&&<StudentElectiveChoices/>}<TimetableManagement role={role} rows={data.timetable} reload={reload} student={student} initialView={title === 'Conflict Detection' ? 'conflicts' : 'grid'} /></>;
   } else if (title === 'Class & Section Management') {
     content = <ClassSectionManagement />;
   } else if (title === 'Academic Reports') {

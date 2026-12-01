@@ -16,6 +16,7 @@ import {
 } from './utils/timetableSplitter.js';
 import { api } from './api.js';
 import { TimetableGenerator } from './TimetableGenerator.jsx';
+import { ConflictDetection } from './ConflictDetection.jsx';
 import { saveTimetableCache } from './timetable-cache.js';
 
 export function parseSpreadsheetText(text) {
@@ -1833,34 +1834,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
       )}
 
       {/* VIEW 3: CONFLICT DETECTION */}
-      {viewMode === 'conflicts' && (
-        <div className="timetable-conflicts-container">
-          <div className="conflicts-header">
-            <div>
-              <h3 style={{ fontSize: '15px', fontWeight: '800', margin: 0, color: '#0f172a' }}>
-                Institution-Wide Timetable Conflict &amp; Collision Detector
-              </h3>
-              <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#64748b' }}>
-                Scans all department sections (CSE, IT, AIML, ECE, EEE) for overlapping faculty assignments and classroom collisions.
-              </p>
-            </div>
-            <div className="conflict-tag clean">
-              <CheckCircle2 className="w-4 h-4 mr-1.5 text-emerald-600 inline" />
-              <span>All 6 Sections Validated — 0 Collisions</span>
-            </div>
-          </div>
-
-          <div className="no-conflicts-card">
-            <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto mb-2" />
-            <h4 style={{ margin: '0 0 4px', fontSize: '15px', color: '#0f172a', fontWeight: '800' }}>
-              Zero Timetable Conflicts Detected!
-            </h4>
-            <p style={{ margin: 0, fontSize: '12px', color: '#64748b', maxWidth: '480px', marginInline: 'auto' }}>
-              All faculty members have singular period assignments across Monday to Saturday. All laboratory rooms and classrooms have zero overlapping bookings.
-            </p>
-          </div>
-        </div>
-      )}
+      {viewMode === 'conflicts' && <ConflictDetection/>}
 
       {/* MODAL 1: LOAD TEMPLATE PRESETS */}
       {templateModalOpen && (
