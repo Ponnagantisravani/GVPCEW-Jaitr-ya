@@ -88,7 +88,12 @@ export async function bootstrapDatabase() {
     await appClient.query(await fs.readFile(path.resolve(__dirname, '../../database/production.sql'), 'utf8'));
     await appClient.query(await fs.readFile(path.resolve(__dirname, '../../database/subject-attendance.sql'), 'utf8'));
     await appClient.query(await fs.readFile(path.resolve(__dirname, '../../database/timetable-configuration.sql'), 'utf8'));
-    await appClient.query(await fs.readFile(path.resolve(__dirname, '../../database/timetable-schedule-versions.sql'), 'utf8'));
+    await appClient.query('begin');
+    try {
+      await appClient.query(await fs.readFile(path.resolve(__dirname, '../../database/timetable-schedule-versions.sql'), 'utf8'));
+      await appClient.query(await fs.readFile(path.resolve(__dirname, '../../database/timetable-reservations.sql'), 'utf8'));
+      await appClient.query('commit');
+    } catch (error) { await appClient.query('rollback'); throw error; }
     if (process.argv.includes('--seed-demo')) { await runSqlFile(appClient, seedPath); await appClient.query('insert into user_roles(user_id,role) select id,role from users on conflict do nothing'); }
     console.log("Schema and seed loaded successfully");
   } finally {

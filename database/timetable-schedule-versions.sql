@@ -32,10 +32,10 @@ CREATE OR REPLACE FUNCTION mark_timetable_out_of_date_on_hod_handoff() RETURNS t
 BEGIN
  UPDATE timetable_schedule_versions SET status='out_of_date',updated_at=now()
  WHERE structure_id=NEW.structure_id AND status='published' AND semester_number IN
-  (SELECT (item->>'semester')::integer FROM jsonb_array_elements(NEW.snapshot->'semesters') item);
+  (SELECT DISTINCT CASE WHEN (item->>'semester')::integer % 2=1 THEN 1 ELSE 2 END FROM jsonb_array_elements(NEW.snapshot->'semesters') item);
  UPDATE timetable SET status='draft',updated_at=now() WHERE generated_version_id IN
   (SELECT id FROM timetable_schedule_versions WHERE structure_id=NEW.structure_id AND status='out_of_date' AND semester_number IN
-   (SELECT (item->>'semester')::integer FROM jsonb_array_elements(NEW.snapshot->'semesters') item));
+   (SELECT DISTINCT CASE WHEN (item->>'semester')::integer % 2=1 THEN 1 ELSE 2 END FROM jsonb_array_elements(NEW.snapshot->'semesters') item));
  RETURN NEW;
 END $$;
 DROP TRIGGER IF EXISTS hod_handoff_stales_timetable ON hod_assignment_submissions;

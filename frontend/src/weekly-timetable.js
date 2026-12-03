@@ -1,5 +1,13 @@
 export const weekDays=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 export const clock=value=>String(value||'').slice(0,5);
+const addMinutes=(value,minutes)=>{const [hours,mins]=clock(value||'08:40').split(':').map(Number);const total=hours*60+mins+minutes;return `${String(Math.floor(total/60)%24).padStart(2,'0')}:${String(total%60).padStart(2,'0')}:00`;};
+export function configuredLunchRows(section){
+ if(!section)return [];
+ const settingsDays=Array.isArray(section.working_days)?section.working_days.map(Number):[1,2,3,4,5,6];
+ const first=section.first_period_start||'08:40',length=Number(section.period_length)||50,after=Number(section.lunch_after??3),duration=Number(section.lunch_duration)||50;
+ const start=addMinutes(first,length*after),end=addMinutes(start,duration);
+ return settingsDays.map(day=>({id:`configured-lunch-${section.section_id}-${day}`,section_id:section.section_id,day_of_week:day,start_time:start,end_time:end,subject:'Lunch',code:'Lunch',faculty:'',classroom:'',entry_type:'break'}));
+}
 export function sourceEntries(document,section){
  const payload=document?.payload;
  if(!payload?.sourceSection?.entries?.length)return [];
@@ -11,7 +19,7 @@ export function sourceEntries(document,section){
 }
 export function timetablePeriods(rows,referenceRows=[]){
  const boundaries=[...new Set([...rows,...referenceRows].flatMap(row=>[clock(row.start_time),clock(row.end_time)]).filter(Boolean))].sort();
- return boundaries.slice(0,-1).map((start,index)=>({start,end:boundaries[index+1]}));
+ return boundaries.slice(0,-1).map((start,index)=>{const end=boundaries[index+1];return {start,end,lunch:[...rows,...referenceRows].some(row=>row.entry_type==='break'&&clock(row.start_time)<end&&clock(row.end_time)>start)};});
 }
 export function dayCells(rows,day,periods){
  const today=rows.filter(row=>Number(row.day_of_week)===day);

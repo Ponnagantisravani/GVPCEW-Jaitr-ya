@@ -50,6 +50,9 @@
 .hod-add-form h3{grid-column:1/-1;margin:0;color:#193e32}
 .hod-add-form label{display:grid;gap:5px;font-size:13px;font-weight:650}
 .hod-add-form input,.hod-add-form select{height:38px;min-width:0;border:1px solid #d1cbb8;border-radius:6px;padding:6px 8px;font:inherit}
+.hod-review-card .hod-table-wrap table{min-width:1320px;table-layout:fixed}
+.hod-review-card th:nth-child(1){width:10%}.hod-review-card th:nth-child(2){width:29%}.hod-review-card th:nth-child(3){width:12%}.hod-review-card th:nth-child(4){width:8%}.hod-review-card th:nth-child(5){width:10%}.hod-review-card th:nth-child(6){width:8%}.hod-review-card th:nth-child(7){width:13%}.hod-review-card th:nth-child(8){width:10%}
+.hod-review-card th{height:54px}.hod-review-card td{height:68px}
 @media(max-width:900px){.hod-structure-form{grid-template-columns:repeat(2,minmax(0,1fr))}.hod-review-heading{display:block}.hod-review-summary{max-width:none;margin-top:6px}}
 @media(max-width:600px){.hod-syllabus{gap:12px}.hod-syllabus-card{padding:14px}.hod-structure-form{grid-template-columns:1fr}.hod-file-row{grid-template-columns:1fr}.hod-file-row>.hod-primary-button{width:100%}.hod-review-actions>.hod-primary-button{margin-left:0;width:100%}.hod-review-actions>*{max-width:100%}.hod-add-form{grid-template-columns:1fr}.hod-structures-table{min-width:720px}}
 

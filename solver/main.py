@@ -28,6 +28,7 @@ class SolveRequest(BaseModel):
     secondPersons: list[dict[str, Any]] = Field(default_factory=list)
     electiveBlocks: list[dict[str, Any]] = Field(default_factory=list)
     lockedCells: list[dict[str, Any]] = Field(default_factory=list)
+    blockedSlots: list[dict[str, Any]] = Field(default_factory=list)
     fixedEvents: list[dict[str, Any]] = Field(default_factory=list)
     previous: list[dict[str, Any]] = Field(default_factory=list)
     weights: dict[str, int] = Field(default_factory=dict)
@@ -65,6 +66,9 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
     choices: list[dict[str, Any]] = []
     by_task: dict[int, list[dict[str, Any]]] = {}
     windows = {tid: _teacher_windows(t, classes) for tid, t in teachers.items()}
+    blocked_teachers = {(str(x.get("teacherId")), int(x.get("day", 0)), int(x.get("period", 0))) for x in payload.blockedSlots if x.get("teacherId")}
+    blocked_rooms = {(str(x.get("roomId")), int(x.get("day", 0)), int(x.get("period", 0))) for x in payload.blockedSlots if x.get("roomId")}
+    blocked_classes = {(str(x.get("sectionId")), int(x.get("day", 0)), int(x.get("period", 0))) for x in payload.blockedSlots if x.get("sectionId")}
     room_ids = [str(r["id"]) for r in payload.rooms if r.get("active", True)]
     rooms_by_year: dict[int, list[str]] = {}
     for room in payload.rooms:
@@ -74,6 +78,10 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
     task_room_pools: dict[int, tuple[int, list[str]]] = {}
     pools_by_year: dict[int, set[tuple[str, ...]]] = {}
     for index, task in enumerate(payload.tasks):
+        if task.get("type") in ("library", "counselling"):
+            class_info = classes.get(str((task.get("classIds") or [None])[0]), {})
+            task_room_pools[index] = (int(class_info.get("year", 0)), [])
+            continue
         if int(task.get("periodCount", 1)) == 3:
             continue
         class_info = classes.get(str((task.get("classIds") or [None])[0]), {})
@@ -114,11 +122,18 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
         for tid in task["teacherIds"] + task.get("secondPersonIds", []):
             if tid not in windows or any((day, p) not in windows[tid] for p in range(start, start + length)):
                 return False
+            if any((tid, day, p) in blocked_teachers for p in range(start, start + length)):
+                return False
+        for cid in task["classIds"]:
+            if any((cid, day, p) in blocked_classes for p in range(start, start + length)):
+                return False
+        if candidate.get("labRoomIds") and any((rid, day, p) in blocked_rooms for rid in candidate["labRoomIds"] for p in range(start, start + length)):
+            return False
         return True
 
     for task_index, task in enumerate(payload.tasks):
         task = {**task, "classIds": [str(x) for x in task.get("classIds", [])], "teacherIds": [str(x) for x in task.get("teacherIds", [])], "secondPersonIds": [str(x) for x in task.get("secondPersonIds", [])]}
-        if not task["classIds"] or not task["teacherIds"]:
+        if not task["classIds"] or (not task["teacherIds"] and task.get("type") not in ("library", "counselling")):
             raise HTTPException(422, f"{task.get('subjectName', 'A teaching assignment')} is missing its class or teacher.")
         length = int(task.get("periodCount", 1))
         if length not in (1, 3):
@@ -150,9 +165,14 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
                     if length == 3:
                         eligible_venues = [v for v in payload.labVenues if v.get("active", True) and all(int(c.get("year", 0)) in v.get("years", [1, 2, 3, 4]) for c in (classes[x] for x in task["classIds"]))]
                         for venue in eligible_venues:
-                            specific = dict(row, venueId=str(venue["id"]))
-                            if eligible(specific):
-                                candidates.append(specific)
+                            room_options=sorted({str(x) for x in venue.get("roomIds",[])})
+                            for a in range(len(room_options)):
+                                for b in range(a+1,len(room_options)):
+                                    specific=dict(row,venueId=str(venue["id"]),labRoomIds=[room_options[a],room_options[b]])
+                                    if eligible(specific):candidates.append(specific)
+                    elif task.get("type") in ("library", "counselling"):
+                        specific=dict(row,roomId=None,roomCapacityYear=None,allowedRoomIds=[])
+                        if eligible(specific):candidates.append(specific)
                     else:
                         if compact_rooms:
                             specific = dict(row, roomId=None, roomCapacityYear=year, allowedRoomIds=list(compact_rooms))
@@ -178,7 +198,6 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
     # Resource collisions are encoded as at-most-one constraints per occupied
     # time slot, avoiding a quadratic candidate-pair expansion.
     claims=defaultdict(list)
-    lab_capacity_claims=defaultdict(list)
     room_capacity_claims=defaultdict(list)
     class_claims=defaultdict(lambda: {"regular": defaultdict(list), "elective": defaultdict(list)})
     aligned=defaultdict(list)
@@ -188,8 +207,7 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
         for candidate in candidates:
             task=candidate["task"]
             resources=[("person",x) for x in task["teacherIds"]+task["secondPersonIds"]]
-            if candidate["venueId"] is not None:
-                resources.append(("venue",candidate["venueId"]))
+            for room_id in candidate.get("labRoomIds",[]):resources.append(("room",room_id))
             if candidate.get("roomId") is not None:
                 resources.append(("room",candidate["roomId"]))
             for resource in resources:
@@ -198,9 +216,6 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
             if candidate.get("roomCapacityYear") is not None:
                 for period in range(candidate["period"],candidate["period"]+candidate["length"]):
                     room_capacity_claims[(candidate["roomCapacityYear"],candidate["day"],period)].append(candidate["var"])
-            if candidate["length"]==3:
-                for period in range(candidate["period"],candidate["period"]+candidate["length"]):
-                    lab_capacity_claims[(candidate["day"],period)].append(candidate["var"])
             for cid in task["classIds"]:
                 for period in range(candidate["period"],candidate["period"]+candidate["length"]):
                     slot=class_claims[(cid,candidate["day"],period)]
@@ -213,8 +228,6 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
             model.AddAtMostOne(variables)
     for (year,_,_),variables in room_capacity_claims.items():
         model.Add(sum(variables)<=len(compact_room_pools[year]))
-    for variables in lab_capacity_claims.values():
-        model.Add(sum(variables)<=3)
     for (class_id,day,period),slot in class_claims.items():
         occupied=[]
         for index,variables in enumerate(slot["regular"].values()):
@@ -244,6 +257,7 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
     # Per-teacher weekly and daily caps and first-period limits.
     soft_terms=[]
     first_counts=[]
+    gap_weight=int(payload.weights.get("teacherGaps",0))
     for tid, teacher in teachers.items():
         teacher_choices = [c for c in choices if tid in c["task"]["teacherIds"] or tid in c["task"]["secondPersonIds"]]
         if not teacher_choices:
@@ -255,13 +269,14 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
             if daily:
                 model.Add(sum(c["var"] * c["length"] for c in daily) <= int(teacher.get("maxPerDay", 12)))
         first = [c for c in teacher_choices if c["period"] == 1]
-        limit = int(teacher.get("firstPeriodLimit", 60))
+        published_first = sum(1 for blocked_tid, _, period in blocked_teachers if tid == blocked_tid and period == 1)
+        limit = min(6, max(0, int(teacher.get("firstPeriodLimit", 1))))
+        limit = max(0, limit - published_first)
         first_count=model.NewIntVar(0,len(first),f"first_count_{tid}")
         model.Add(first_count==sum(c["var"] for c in first))
         model.Add(first_count <= limit)
         first_counts.append(first_count)
         consecutive_weight=int(payload.weights.get("maxConsecutive",0))
-        gap_weight=int(payload.weights.get("teacherGaps",0))
         if consecutive_weight or gap_weight:
             max_period=max((int(c.get("periodsPerDay",6)) for c in classes.values()),default=6)
             for day in range(1,7):
@@ -286,6 +301,35 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
                         model.Add(gap>=before+after-occupied[index]-1)
                         soft_terms.append(gap*gap_weight)
 
+    # Prefer compact class days and use available morning periods before
+    # leaving them free. These are optimization preferences, not extra classes:
+    # the solver can only place teaching periods present in the HOD handoff.
+    if gap_weight:
+        for class_id, cls in classes.items():
+            max_period = int(cls.get("periodsPerDay", 6))
+            class_days = set(int(d) for d in cls.get("days", [1, 2, 3, 4, 5, 6]))
+            morning_end = min(max_period, int(cls.get("lunchAfter", 3)))
+            for day in sorted(class_days):
+                occupied = []
+                for period in range(1, max_period + 1):
+                    covering = [c["var"] for c in choices if class_id in c["task"]["classIds"] and c["day"] == day and c["period"] <= period < c["period"] + c["length"]]
+                    busy = model.NewBoolVar(f"class_busy_{class_id}_{day}_{period}")
+                    model.Add(sum(covering) == busy)
+                    occupied.append(busy)
+                    if period <= morning_end:
+                        soft_terms.append((1 - busy) * gap_weight)
+                for index in range(1, len(occupied) - 1):
+                    before = model.NewBoolVar(f"class_before_{class_id}_{day}_{index}")
+                    after = model.NewBoolVar(f"class_after_{class_id}_{day}_{index}")
+                    model.AddMaxEquality(before, occupied[:index])
+                    model.AddMaxEquality(after, occupied[index + 1:])
+                    gap = model.NewBoolVar(f"class_gap_{class_id}_{day}_{index}")
+                    model.Add(gap <= before)
+                    model.Add(gap <= after)
+                    model.Add(gap + occupied[index] <= 1)
+                    model.Add(gap >= before + after - occupied[index] - 1)
+                    soft_terms.append(gap * gap_weight)
+
     fairness_weight=int(payload.weights.get("firstPeriodFairness",0))
     if first_counts and fairness_weight:
         high=model.NewIntVar(0,len(choices),"first_period_high")
@@ -304,15 +348,20 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
     # Return the most useful teacher-capacity explanation before CP-SAT's
     # generic infeasible result where the reason is directly measurable.
     for tid, teacher in teachers.items():
-        required = sum(int(t.get("periodCount", 1)) for t in payload.tasks if tid in [str(x) for x in t.get("teacherIds", [])])
-        available = len(windows.get(tid, set()))
+        teacher_tasks=[t for t in payload.tasks if tid in [str(x) for x in t.get("teacherIds", [])]]
+        required = sum(int(t.get("periodCount", 1)) for t in teacher_tasks)
+        available = len({slot for slot in windows.get(tid, set()) if (tid,slot[0],slot[1]) not in blocked_teachers})
         if required > available:
-            return {"status":"infeasible","explanation":f"{teacher.get('name', tid)} has {available} available period slots for {required} assigned periods. Widen their teaching window or move assignments.","solveTimeMs":int((time.monotonic()-started)*1000),"events":[]}
+            sample=teacher_tasks[0] if teacher_tasks else {}
+            cls=classes.get(str((sample.get("classIds") or [""])[0]),{})
+            detail=f" for {sample.get('subjectName','the selected subjects')} in {cls.get('name','the selected year')}" if sample else ""
+            return {"status":"infeasible","explanation":f"{teacher.get('name', tid)} has only {available} free slots but needs {len(teacher_tasks)} classes/week{detail}. Widen the senior faculty availability window or move assignments.","solveTimeMs":int((time.monotonic()-started)*1000),"events":[]}
         if required > int(teacher.get("maxPerWeek", 60)):
             return {"status":"infeasible","explanation":f"{teacher.get('name', tid)} is assigned {required} periods but the weekly limit is {teacher.get('maxPerWeek')}.","solveTimeMs":int((time.monotonic()-started)*1000),"events":[]}
         fixed_first = sum(1 for t in payload.tasks if tid in [str(x) for x in t.get("teacherIds", [])] and int(t.get("fixedPeriod", 0) or 0) == 1)
-        if fixed_first > int(teacher.get("firstPeriodLimit", 60)):
-            return {"status":"infeasible","explanation":f"{teacher.get('name', tid)} needs {fixed_first} first periods, above the limit of {teacher.get('firstPeriodLimit')}.","solveTimeMs":int((time.monotonic()-started)*1000),"events":[]}
+        published_first = sum(1 for blocked_tid, _, period in blocked_teachers if tid == blocked_tid and period == 1)
+        if fixed_first + published_first > int(teacher.get("firstPeriodLimit", 60)):
+            return {"status":"infeasible","explanation":f"{teacher.get('name', tid)} needs {fixed_first} first periods and already has {published_first} published, exceeding the weekly limit of {teacher.get('firstPeriodLimit')}.","solveTimeMs":int((time.monotonic()-started)*1000),"events":[]}
 
     # Soft objectives: keep previous placements and avoid repeating a subject
     # for one class on the same day; cap long teacher runs with weighted slack.
@@ -359,6 +408,7 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
     selected=[candidate for candidate in choices if solver.BooleanValue(candidate["var"])]
     assigned_rooms={}
     occupied_rooms=defaultdict(set)
+    for room_id,day,period in blocked_rooms:occupied_rooms[room_id].add((day,period))
     last_room_by_class={}
     prior_room_by_task={str(x.get("taskKey")):str(x.get("roomId")) for x in payload.previous if x.get("roomId")}
     room_change_weight=int(payload.weights.get("fewerRoomChanges",0))
@@ -379,7 +429,7 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
     events=[]
     for candidate in selected:
         task=candidate["task"]
-        events.append({"key":task.get("key"),"classIds":task["classIds"],"subjectId":task.get("subjectId"),"subjectName":task.get("subjectName"),"type":task.get("type","theory"),"teacherIds":task["teacherIds"],"secondPersonIds":task["secondPersonIds"],"day":candidate["day"],"period":candidate["period"],"periodCount":candidate["length"],"labVenueId":candidate["venueId"],"roomId":candidate.get("roomId") or assigned_rooms.get(id(candidate)),"alignmentKey":task.get("alignmentKey")})
+        events.append({"key":task.get("key"),"classIds":task["classIds"],"subjectId":task.get("subjectId"),"subjectName":task.get("subjectName"),"type":task.get("type","theory"),"teacherIds":task["teacherIds"],"secondPersonIds":task["secondPersonIds"],"day":candidate["day"],"period":candidate["period"],"periodCount":candidate["length"],"labVenueId":candidate["venueId"],"labRoomIds":candidate.get("labRoomIds",[]),"roomId":candidate.get("roomId") or assigned_rooms.get(id(candidate)),"alignmentKey":task.get("alignmentKey")})
     return {"status":"feasible","solveTimeMs":elapsed,"events":events,"objective":int(solver.ObjectiveValue()) if objective else 0}
 
 

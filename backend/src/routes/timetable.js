@@ -30,24 +30,34 @@ async function publishedScheduleRows({sectionIds=null,user=null}={}){
   const useSections=Array.isArray(sectionIds),params=useSections?[sectionIds]:[user.sub,user.activeRole];
   const scope=useSections?'x.id=any($1::uuid[])':manageDepartmentScope('x.department_id');
   const normal=await pool.query(`select e.id,e.day_of_week,(e.metadata->>'startTime')::time start_time,(e.metadata->>'endTime')::time end_time,
-    'published'::text status,e.entry_type,es.academic_section_id section_id,v.academic_year,su.code,su.name subject,
+    'published'::text status,e.entry_type,es.academic_section_id section_id,v.academic_year,coalesce(su.code,e.title) code,coalesce(su.name,e.title) subject,
     coalesce(string_agg(distinct u.full_name,', ' order by u.full_name),'') faculty,
-    coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_event_rooms er join classrooms c on c.id=er.classroom_id where er.event_id=e.id),'Lab venue') classroom,
-    x.year_number,x.semester_number,x.section_name,d.name department
+    case when e.entry_type in('library','counselling') then '' else coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_event_rooms er join classrooms c on c.id=er.classroom_id where er.event_id=e.id),'Lab venue') end classroom,
+    x.year_number,x.semester_number,x.section_name,d.name department,
+    v.settings_snapshot->'years'->x.year_number::text->>'firstPeriodStart' first_period_start,
+    (v.settings_snapshot->'years'->x.year_number::text->>'periodLength')::int period_length,
+    (v.settings_snapshot->'years'->x.year_number::text->>'lunchAfter')::int lunch_after,
+    (v.settings_snapshot->'years'->x.year_number::text->>'lunchDuration')::int lunch_duration,
+    v.settings_snapshot->'years'->x.year_number::text->'days' working_days
     from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_event_sections es on es.event_id=e.id
     join academic_sections x on x.id=es.academic_section_id join departments d on d.id=x.department_id left join subjects su on su.id=e.subject_id
     left join timetable_schedule_event_staff st on st.event_id=e.id left join faculty f on f.id=st.faculty_id left join users u on u.id=f.user_id
     where v.status='published' and e.event_type<>'elective_block' and ${scope}
-    group by e.id,es.academic_section_id,v.academic_year,su.code,su.name,x.id,d.name`,params);
+    group by e.id,es.academic_section_id,v.academic_year,v.settings_snapshot,su.code,su.name,x.id,d.name`,params);
   const elective=await pool.query(`select e.id,e.day_of_week,(e.metadata->>'startTime')::time start_time,(e.metadata->>'endTime')::time end_time,
     'published'::text status,e.entry_type,gs.academic_section_id section_id,v.academic_year,su.code,su.name subject,
     u.full_name faculty,coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_elective_group_rooms gr join classrooms c on c.id=gr.classroom_id where gr.group_id=g.id),'Elective room') classroom,
-    x.year_number,x.semester_number,x.section_name,d.name department
+    x.year_number,x.semester_number,x.section_name,d.name department,
+    v.settings_snapshot->'years'->x.year_number::text->>'firstPeriodStart' first_period_start,
+    (v.settings_snapshot->'years'->x.year_number::text->>'periodLength')::int period_length,
+    (v.settings_snapshot->'years'->x.year_number::text->>'lunchAfter')::int lunch_after,
+    (v.settings_snapshot->'years'->x.year_number::text->>'lunchDuration')::int lunch_duration,
+    v.settings_snapshot->'years'->x.year_number::text->'days' working_days
     from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_elective_groups g on g.event_id=e.id
     join timetable_schedule_elective_group_sections gs on gs.group_id=g.id join semester_subjects ss on ss.id=g.semester_subject_id join subjects su on su.id=ss.subject_id
     join faculty f on f.id=g.faculty_id join users u on u.id=f.user_id join academic_sections x on x.id=gs.academic_section_id join departments d on d.id=x.department_id
     where v.status='published' and ${scope}
-    group by e.id,g.id,gs.academic_section_id,v.academic_year,su.code,su.name,u.full_name,x.id,d.name`,params);
+    group by e.id,g.id,gs.academic_section_id,v.academic_year,v.settings_snapshot,su.code,su.name,u.full_name,x.id,d.name`,params);
   return [...normal.rows,...elective.rows].sort((a,b)=>Number(a.day_of_week)-Number(b.day_of_week)||String(a.start_time).localeCompare(String(b.start_time)));
 }
 async function conflict(client, entry, skipId = null) {
@@ -67,7 +77,7 @@ timetableRouter.get('/student', allowRoles('student','student_coordinator'), asy
   if(active?.rowCount){
    const {rows}=await pool.query(`with items as (
     select e.id,e.day_of_week,(e.metadata->>'startTime')::time start_time,(e.metadata->>'endTime')::time end_time,'published'::text status,
-     e.entry_type,es.academic_section_id section_id,v.academic_year,su.code,su.name subject,u.full_name faculty,
+     e.entry_type,es.academic_section_id section_id,v.academic_year,coalesce(su.code,e.title) code,coalesce(su.name,e.title) subject,u.full_name faculty,
      coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_event_rooms er join classrooms c on c.id=er.classroom_id where er.event_id=e.id),'Lab venue') classroom,
      x.year_number,x.semester_number,x.section_name,d.name department
     from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_event_sections es on es.event_id=e.id
@@ -93,7 +103,7 @@ timetableRouter.get('/faculty', allowRoles('faculty'), async (req, res) => {
   const active=facultyId&&await pool.query(`select 1 from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_event_staff st on st.event_id=e.id where v.status='published' and st.faculty_id=$1 limit 1`,[facultyId]);
   if(active?.rowCount){const {rows}=await pool.query(`select * from (
     select e.id,e.day_of_week,(e.metadata->>'startTime')::time start_time,(e.metadata->>'endTime')::time end_time,'published'::text status,e.entry_type,
-     es.academic_section_id section_id,v.academic_year,su.code,su.name subject,u.full_name faculty,coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_event_rooms er join classrooms c on c.id=er.classroom_id where er.event_id=e.id),'Lab venue') classroom,x.year_number,x.semester_number,x.section_name,d.name department
+     es.academic_section_id section_id,v.academic_year,coalesce(su.code,e.title) code,coalesce(su.name,e.title) subject,u.full_name faculty,case when e.entry_type in('library','counselling') then '' else coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_event_rooms er join classrooms c on c.id=er.classroom_id where er.event_id=e.id),'Lab venue') end classroom,x.year_number,x.semester_number,x.section_name,d.name department
     from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_event_staff staff on staff.event_id=e.id and staff.faculty_id=$1
     join timetable_schedule_event_sections es on es.event_id=e.id join academic_sections x on x.id=es.academic_section_id join departments d on d.id=x.department_id
     left join subjects su on su.id=e.subject_id join faculty f on f.id=staff.faculty_id join users u on u.id=f.user_id where v.status='published' and e.event_type<>'elective_block'
@@ -197,7 +207,7 @@ timetableRouter.post('/publish', allowRoles('academic_coordinator','admin'), asy
   await syncTimetableAssignments(client, sections.rows.map(row => row.academic_section_id), req.user.sub);
   await client.query('commit');
   res.json({ published: rowCount });
-  } catch (e) { await client.query('rollback'); throw e; } finally { client.release(); }
+  } catch (e) { await client.query('rollback'); if(e.code==='23505')throw Object.assign(new Error('This timetable conflicts with a published teacher, classroom, or section slot. Reload availability and correct the conflict before publishing.'),{status:409}); throw e; } finally { client.release(); }
 });
 
 timetableRouter.post('/publish-grid', allowRoles('academic_coordinator','admin'), async (req, res) => {
@@ -424,7 +434,7 @@ timetableRouter.post('/publish-grid', allowRoles('academic_coordinator','admin')
   } catch (e) {
     await client.query('rollback');
     console.error('Error publishing timetable grid:', e);
-    res.status(e.status || 500).json({ message: e.message || 'Failed to publish timetable grid' });
+    res.status(e.status || (e.code==='23505'?409:500)).json({ message: e.code==='23505'?'This timetable conflicts with a published teacher, classroom, or section slot. Reload availability and correct the conflict before publishing.':e.message || 'Failed to publish timetable grid' });
   } finally {
     client.release();
   }

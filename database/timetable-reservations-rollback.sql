@@ -1,0 +1,18 @@
+DROP TRIGGER IF EXISTS timetable_reservation_section_cross_group ON timetable_reservations;
+DROP FUNCTION IF EXISTS prevent_timetable_section_cross_group();
+DROP TRIGGER IF EXISTS timetable_version_reservation_gate ON timetable_schedule_versions;
+DROP FUNCTION IF EXISTS require_reservations_before_timetable_publish();
+DROP TRIGGER IF EXISTS timetable_version_reservation_release ON timetable_schedule_versions;
+DROP FUNCTION IF EXISTS release_outdated_timetable_reservations();
+DROP INDEX IF EXISTS timetable_reservations_section_lab_group;
+DROP INDEX IF EXISTS timetable_reservations_section_regular;
+DROP INDEX IF EXISTS timetable_reservations_first_period_teacher;
+DROP INDEX IF EXISTS timetable_reservations_room_slot;
+DROP INDEX IF EXISTS timetable_reservations_teacher_slot;
+DROP INDEX IF EXISTS timetable_reservations_scope;
+DROP TABLE IF EXISTS timetable_reservations;
+DROP TABLE IF EXISTS timetable_reservation_migration_state;
+DROP TRIGGER IF EXISTS timetable_manual_reservation_mirror ON timetable;
+DROP FUNCTION IF EXISTS mirror_manual_timetable_reservation();
+DO $$ BEGIN IF to_regclass('timetable_versions') IS NOT NULL THEN EXECUTE 'DROP TRIGGER IF EXISTS timetable_legacy_publish_guard ON timetable_versions'; END IF; END $$;
+DROP FUNCTION IF EXISTS block_unmapped_legacy_timetable_publish();
