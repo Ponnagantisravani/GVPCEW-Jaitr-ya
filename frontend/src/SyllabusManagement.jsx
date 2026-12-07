@@ -1344,7 +1344,7 @@ export function SyllabusManagement({ role }) {
                               </td>
                               <td>
                                 <div style={{ fontWeight: 750, color: '#0f172a' }}>{cTitle}</div>
-                                <div style={{ fontSize: '11px', color: '#64748b' }}>{fName}</div>
+                                <div style={{ fontSize: 'var(--type-helper)', color: '#64748b' }}>{fName}</div>
                               </td>
                               <td style={{ textAlign: 'center' }}>
                                 <span className="syllabus-boundary-badge">{startP != null ? startP : '—'}</span>
@@ -1364,7 +1364,7 @@ export function SyllabusManagement({ role }) {
                               </td>
                               <td>
                                 <select
-                                  style={{ fontSize: '12px', padding: '5px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', maxWidth: '210px' }}
+                                  style={{ fontSize: 'var(--type-helper)', padding: '5px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', maxWidth: '210px' }}
                                   value={item.faculty_id || ''}
                                   onChange={e => {
                                     const val = e.target.value;
@@ -1529,7 +1529,7 @@ export function SyllabusManagement({ role }) {
                       </span>
                     </label>
                     {sectionIds.length === 0 && (
-                      <div className="syllabus-inline-warning" style={{ color: '#b91c1c', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '6px', fontWeight: 600 }}>
+                      <div className="syllabus-inline-warning" style={{ color: '#b91c1c', fontSize: 'var(--type-helper)', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '6px', fontWeight: 600 }}>
                         <AlertCircle size={14} /> Please select at least one class section in the Target Student Classes & Audience list above before publishing.
                       </div>
                     )}

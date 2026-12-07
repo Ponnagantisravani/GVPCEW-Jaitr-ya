@@ -1,6 +1,6 @@
 # Docker Desktop Kubernetes
 
-This deployment keeps PostgreSQL external, uses local-only Docker images, and does not run database migrations. It does not change the Render deployment or the mobile app's API URL.
+This deployment keeps PostgreSQL external and uses local-only Docker images for the portal and timetable solver. The solver runs as an in-cluster service, and the backend connects to `http://gvpcew-timetable-solver:8000`. The deploy script applies the production migrations from the project root to the database configured in `backend/.env` before updating the Kubernetes workloads. It does not change the Render deployment or the mobile app's API URL.
 
 ## Prerequisites
 
@@ -19,7 +19,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\deploy\kubernetes\deploy.ps1
 ```
 
-The script builds `gvpcew/backend:k8s-local` and `gvpcew/frontend:k8s-local`, applies the `gvpcew-campus` namespace, ConfigMap, Secret, Deployments, and Services, then waits for both Deployments and checks `http://localhost:30080/` and `/api/health` through Nginx. Images are not pushed to a registry.
+The script builds `gvpcew/backend:k8s-local`, `gvpcew/timetable-solver:k8s-local`, and `gvpcew/frontend:k8s-local`, runs `npm --prefix backend run db:migrate:production` against the database in `backend/.env`, applies the `gvpcew-campus` namespace, ConfigMap, Secret, Deployments, and Services, then waits for the solver and portal Deployments and checks `http://localhost:30080/` and `/api/health` through Nginx. Images are not pushed to a registry. The migration preserves existing records; make sure `DATABASE_URL` points to the intended database before running deploy.
 
 The Secret manifest is generated temporarily from `backend/.env`, applied to the local cluster, and removed in the script's `finally` block. It is excluded from Git. Do not commit generated Secret manifests or environment files.
 

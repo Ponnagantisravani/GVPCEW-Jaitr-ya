@@ -32,7 +32,15 @@ export function mountDashboard(expectedRole){
           if(!alive||e.code==='ERR_CANCELED')return;
           setSession(null);
           if(e.response?.status===401){localStorage.removeItem('gvpcew_session');window.location.replace('/index.html');}
-          else setError('Unable to verify dashboard access. Please retry.');
+          else {
+            const status=e.response?.status;
+            const detail=e.response?.data?.message;
+            setError(status
+              ? `Dashboard access check failed (${status})${detail?`: ${detail}`:'. Please retry.'}`
+              : e.code==='ECONNABORTED'
+                ? 'The campus server took too long to respond. Check the connection and retry.'
+                : 'Could not reach the campus API. Check the server connection and retry.');
+          }
         }
       };
       const changed=e=>{if(e.key==='gvpcew_session')verify();};

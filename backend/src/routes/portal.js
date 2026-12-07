@@ -31,7 +31,7 @@ portalRouter.get('/dashboard', requireAuth, async (req, res, next) => {
     const args=[req.user.sub,role];
     const [students, faculty, subjects, sessions, notices] = await Promise.all([
       pool.query(`select count(*)::int total from students s where ${manageDepartmentScope('s.department_id')} or ($2='faculty' and ${teachingScope('s.academic_section_id')}) or ($2='student' and s.user_id=$1) or ($2='student_coordinator' and ${sectionScope('s.academic_section_id')})`,args),
-      pool.query(`select count(*)::int total from faculty f where ${manageDepartmentScope('f.department_id')} or ($2='faculty' and f.user_id=$1) or ($2 in ('student','student_coordinator') and exists(select 1 from timetable t where t.faculty_id=f.id and t.status='published' and ${sectionScope('t.academic_section_id')}))`,args),
+      pool.query(`select count(*)::int total from faculty f where f.active and (${manageDepartmentScope('f.department_id')} or ($2='faculty' and f.user_id=$1) or ($2 in ('student','student_coordinator') and exists(select 1 from timetable t where t.faculty_id=f.id and t.status='published' and ${sectionScope('t.academic_section_id')})))`,args),
       pool.query(`select count(*)::int total from subjects s where ${subjectScope('s')}`,args),
       pool.query(`select count(*)::int total from attendance_sessions a where stopped_at is null and expires_at>now() and (${manageDepartmentScope('(select department_id from academic_sections where id=a.academic_section_id)')} or ($2='faculty' and a.coordinator_user_id=$1) or ($2 in ('student','student_coordinator') and ${sectionScope('a.academic_section_id')}))`,args),
       pool.query(`select count(*)::int total from notices n where (expires_at is null or expires_at>now()) and ${noticeScope('n')}`,args)

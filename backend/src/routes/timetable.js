@@ -136,7 +136,7 @@ timetableRouter.get('/catalog', allowRoles('academic_coordinator','admin'), asyn
   const [sections, subjects, faculty, classrooms] = await Promise.all([
     pool.query(`select x.id,x.academic_year,concat(d.name,' — Year ',x.year_number,' / Sem ',x.semester_number,' / ',x.section_name,' / ',x.academic_year) label from academic_sections x join departments d on d.id=x.department_id where $1 or x.department_id=any($2::uuid[]) order by d.name,x.year_number,x.section_name`,scope),
     pool.query('select id,code,name from subjects where $1 or department_id=any($2::uuid[]) order by code',scope),
-    pool.query('select f.id,u.full_name,u.email from faculty f join users u on u.id=f.user_id where $1 or f.department_id=any($2::uuid[]) order by u.full_name',scope),
+    pool.query('select f.id,u.full_name,f.short_form,u.email from faculty f join users u on u.id=f.user_id where f.active and ($1 or f.department_id=any($2::uuid[])) order by u.full_name',scope),
     pool.query('select id,room_code from classrooms where active=true order by room_code')
   ]);
   res.json({ sections: sections.rows, subjects: subjects.rows, faculty: faculty.rows, classrooms: classrooms.rows });
@@ -252,7 +252,7 @@ timetableRouter.post('/publish-grid', allowRoles('academic_coordinator','admin')
       client.query('select id, name from departments'),
       client.query('select id, department_id, year_number, semester_number, section_name, academic_year from academic_sections'),
       client.query('select id, code, name, department_id from subjects'),
-      client.query('select f.id, f.department_id, u.full_name, u.email from faculty f join users u on u.id=f.user_id'),
+      client.query('select f.id, f.department_id, u.full_name, u.email from faculty f join users u on u.id=f.user_id where f.active'),
       client.query('select id, room_code from classrooms')
     ]);
 

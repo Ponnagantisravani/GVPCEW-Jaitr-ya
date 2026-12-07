@@ -1352,7 +1352,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
               <button
                 type="button"
                 className={`timetable-btn ${facultyViewMode === 'schedule' ? 'publish' : 'outline'}`}
-                style={{ padding: '6px 14px', fontSize: '13px' }}
+                style={{ padding: '6px 14px', fontSize: 'var(--type-helper)' }}
                 onClick={() => setFacultyViewMode('schedule')}
               >
                 My Teaching Schedule
@@ -1360,7 +1360,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
               <button
                 type="button"
                 className={`timetable-btn ${facultyViewMode === 'class' ? 'publish' : 'outline'}`}
-                style={{ padding: '6px 14px', fontSize: '13px' }}
+                style={{ padding: '6px 14px', fontSize: 'var(--type-helper)' }}
                 onClick={() => setFacultyViewMode('class')}
               >
                 Class Timetable View
@@ -1483,7 +1483,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
             </div>
 
             <div className="slot-type-legend">
-              <span style={{ fontSize: '11px', fontWeight: '800', color: '#64748b' }}>Color Categories:</span>
+              <span style={{ fontSize: 'var(--type-helper)', fontWeight: '800', color: '#64748b' }}>Color Categories:</span>
               {Object.entries(SLOT_TYPES).map(([typeKey, typeObj]) => (
                 <span key={typeKey} className="legend-item">
                   <span className="legend-box" style={{ background: typeObj.color, borderColor: typeObj.border }}></span>
@@ -1514,7 +1514,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
                           <button
                             type="button"
                             className="no-print"
-                            style={{ border: 0, background: 'rgba(255,255,255,0.2)', color: '#fff', borderRadius: '3px', padding: '2px 4px', cursor: 'pointer', fontSize: '10px' }}
+                            style={{ border: 0, background: 'rgba(255,255,255,0.2)', color: '#fff', borderRadius: '3px', padding: '2px 4px', cursor: 'pointer', fontSize: 'var(--type-helper)' }}
                             onClick={(e) => { e.stopPropagation(); handleDeletePeriod(p.id); }}
                             title={`Delete column ${p.label}`}
                           >
@@ -1662,7 +1662,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
               <h3 style={{ fontSize: '15px', fontWeight: '800', margin: 0, color: '#0f172a' }}>
                 Official Timetable Document ({BRANCHES.find(b => b.key === selectedBranch)?.name})
               </h3>
-              <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#64748b' }}>
+              <p style={{ margin: '3px 0 0', fontSize: 'var(--type-helper)', color: '#64748b' }}>
                 Official signed circular issued by the Principal &amp; Academic Coordinator.
               </p>
             </div>
@@ -1712,8 +1712,8 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
                       <div className="excel-ribbon-left">
                         <FileSpreadsheet className="w-5 h-5" />
                         <div>
-                          <strong style={{ fontSize: '13px', display: 'block' }}>{currentImage.fileName}</strong>
-                          <span style={{ fontSize: '11px', opacity: 0.9 }}>Microsoft Excel / CSV Spreadsheet</span>
+                          <strong style={{ fontSize: 'var(--type-helper)', display: 'block' }}>{currentImage.fileName}</strong>
+                          <span style={{ fontSize: 'var(--type-helper)', opacity: 0.9 }}>Microsoft Excel / CSV Spreadsheet</span>
                         </div>
                       </div>
                       <span className="excel-app-tag">XLSX / CSV WORKBOOK</span>
@@ -1779,7 +1779,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
 
                     <div className="excel-sheet-footer-tabs">
                       <div className="excel-tab-pill">Sheet1 (Timetable)</div>
-                      <span style={{ color: '#64748b', marginLeft: 'auto', fontSize: '11px' }}>
+                      <span style={{ color: '#64748b', marginLeft: 'auto', fontSize: 'var(--type-helper)' }}>
                         ✓ Official Excel Dataset attached &amp; synced with class schedule
                       </span>
                     </div>
@@ -1800,8 +1800,8 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
               <div className="blueprint-top-bar">
                 <div>
                   <h3 style={{ font: '800 16px Manrope', margin: 0, color: '#0f2b48' }}>GAYATRI VIDYA PARISHAD COLLEGE OF ENGINEERING FOR WOMEN</h3>
-                  <p style={{ margin: '2px 0', fontSize: '12px', color: '#475569' }}>(Autonomous • Approved by AICTE • Affiliated to Andhra University)</p>
-                  <strong style={{ fontSize: '13px', color: '#1e40af', display: 'block', marginTop: '4px' }}>
+                  <p style={{ margin: '2px 0', fontSize: 'var(--type-helper)', color: '#475569' }}>(Autonomous • Approved by AICTE • Affiliated to Andhra University)</p>
+                  <strong style={{ fontSize: 'var(--type-helper)', color: '#1e40af', display: 'block', marginTop: '4px' }}>
                     OFFICIAL CLASS TIME TABLE — {BRANCHES.find(b => b.key === selectedBranch)?.name?.toUpperCase()}
                   </strong>
                 </div>
@@ -1814,7 +1814,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
               <div className="blueprint-preview-notice">
                 <FileText className="w-12 h-12 text-slate-400 mx-auto mb-2" />
                 <h4 style={{ margin: '0 0 4px', fontSize: '14px', color: '#0f172a' }}>Digital Timetable Active</h4>
-                <p style={{ margin: '0 0 14px', fontSize: '12px', color: '#64748b' }}>
+                <p style={{ margin: '0 0 14px', fontSize: 'var(--type-helper)', color: '#64748b' }}>
                   The weekly matrix is active and synced. {isEditor ? 'You can upload the scanned copy or PDF circular of the physical signed timetable and assign it to any class sections.' : 'Physical signed copy will be uploaded by the Academic Coordinator.'}
                 </p>
                 {isEditor && (
@@ -1845,7 +1845,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
                 <h3 style={{ fontSize: '16px', fontWeight: '800', margin: 0, color: '#0f172a' }}>
                   Load Timetable Preset Template
                 </h3>
-                <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#64748b' }}>
+                <p style={{ margin: '3px 0 0', fontSize: 'var(--type-helper)', color: '#64748b' }}>
                   Select an autonomous curriculum template or start from a blank customizable grid.
                 </p>
               </div>
@@ -1855,10 +1855,10 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
             <div className="preset-grid">
               <div className="preset-card">
                 <div className="preset-card-header">
-                  <h4 style={{ margin: 0, fontSize: '13px', fontWeight: '800', color: '#0f172a' }}>II B.Tech CSE (Section A) Standard</h4>
+                  <h4 style={{ margin: 0, fontSize: 'var(--type-helper)', fontWeight: '800', color: '#0f172a' }}>II B.Tech CSE (Section A) Standard</h4>
                   <span className="preset-badge">R24 Autonomous</span>
                 </div>
-                <p style={{ fontSize: '11px', color: '#475569', margin: '6px 0 10px' }}>
+                <p style={{ fontSize: 'var(--type-helper)', color: '#475569', margin: '6px 0 10px' }}>
                   Complete autonomous timetable with DBMS, DAA, FLAT, P&S, DBMS Lab, DAA Lab, Web Tech Lab, and Mentoring.
                 </p>
                 <button
@@ -1872,10 +1872,10 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
 
               <div className="preset-card">
                 <div className="preset-card-header">
-                  <h4 style={{ margin: 0, fontSize: '13px', fontWeight: '800', color: '#0f172a' }}>II B.Tech CSE (Section B) Standard</h4>
+                  <h4 style={{ margin: 0, fontSize: 'var(--type-helper)', fontWeight: '800', color: '#0f172a' }}>II B.Tech CSE (Section B) Standard</h4>
                   <span className="preset-badge">R24 Autonomous</span>
                 </div>
-                <p style={{ fontSize: '11px', color: '#475569', margin: '6px 0 10px' }}>
+                <p style={{ fontSize: 'var(--type-helper)', color: '#475569', margin: '6px 0 10px' }}>
                   Full schedule for Section B with alternating lab slots and DAA tutorial hours.
                 </p>
                 <button
@@ -1889,10 +1889,10 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
 
               <div className="preset-card" style={{ gridColumn: 'span 2', background: '#f0fdf9', borderColor: '#a7f3d0' }}>
                 <div className="preset-card-header">
-                  <h4 style={{ margin: 0, fontSize: '13px', fontWeight: '800', color: '#065f46' }}>Blank 6-Day Custom Timetable Grid</h4>
+                  <h4 style={{ margin: 0, fontSize: 'var(--type-helper)', fontWeight: '800', color: '#065f46' }}>Blank 6-Day Custom Timetable Grid</h4>
                   <span className="preset-badge" style={{ background: '#dcfce7', color: '#166534' }}>Custom Template</span>
                 </div>
-                <p style={{ fontSize: '11px', color: '#047857', margin: '6px 0 10px' }}>
+                <p style={{ fontSize: 'var(--type-helper)', color: '#047857', margin: '6px 0 10px' }}>
                   Initializes a clean, empty 6-day (Mon–Sat) grid with 7 periods and lunch break. You can customize all cells, add/delete rows and columns.
                 </p>
                 <button
@@ -1917,7 +1917,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
                 <h3 style={{ fontSize: '15px', fontWeight: '800', margin: 0, color: '#0f172a' }}>
                   Edit Class Slot ({isEditingCell.day} • {activePeriods.find(p => p.id === isEditingCell.periodId)?.label})
                 </h3>
-                <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#64748b' }}>
+                <p style={{ margin: '3px 0 0', fontSize: 'var(--type-helper)', color: '#64748b' }}>
                   {activePeriods.find(p => p.id === isEditingCell.periodId)?.time}
                 </p>
               </div>
@@ -1997,13 +1997,13 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
                     onChange={e => setIsEditingCell({ ...isEditingCell, data: { ...isEditingCell.data, customColor: e.target.value } })}
                     style={{ width: '42px', height: '32px', padding: 0, border: '1px solid #cbd5e1', borderRadius: '4px', cursor: 'pointer' }}
                   />
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>
+                  <span style={{ fontSize: 'var(--type-helper)', color: '#64748b' }}>
                     Choose custom color or leave default for category
                   </span>
                   {isEditingCell.data.customColor && (
                     <button
                       type="button"
-                      style={{ border: 0, background: 'transparent', color: '#dc2626', fontSize: '11px', fontWeight: 'bold', cursor: 'pointer', marginLeft: 'auto' }}
+                      style={{ border: 0, background: 'transparent', color: '#dc2626', fontSize: 'var(--type-helper)', fontWeight: 'bold', cursor: 'pointer', marginLeft: 'auto' }}
                       onClick={() => setIsEditingCell({ ...isEditingCell, data: { ...isEditingCell.data, customColor: '' } })}
                     >
                       Reset Color
@@ -2034,7 +2034,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
                 <h3 style={{ fontSize: '15px', fontWeight: '800', margin: 0, color: '#0f172a' }}>
                   Add New Day Row
                 </h3>
-                <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#64748b' }}>
+                <p style={{ margin: '3px 0 0', fontSize: 'var(--type-helper)', color: '#64748b' }}>
                   Add an additional instruction day or remedial session day to the timetable.
                 </p>
               </div>
@@ -2075,7 +2075,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
                 <h3 style={{ fontSize: '15px', fontWeight: '800', margin: 0, color: '#0f172a' }}>
                   Add New Period Column
                 </h3>
-                <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#64748b' }}>
+                <p style={{ margin: '3px 0 0', fontSize: 'var(--type-helper)', color: '#64748b' }}>
                   Add a new period slot (e.g. Period 8, Zero Hour, Remedial) across all days.
                 </p>
               </div>
@@ -2139,7 +2139,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
                   <Upload className="w-5 h-5 text-blue-600" />
                   <span>Upload &amp; Assign Timetable</span>
                 </h3>
-                <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#64748b' }}>
+                <p style={{ margin: '3px 0 0', fontSize: 'var(--type-helper)', color: '#64748b' }}>
                   Upload the official timetable document or scanned copy, set target classes &amp; sections, and publish live.
                 </p>
               </div>
@@ -2151,7 +2151,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
               <div className="form-group full">
                 <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span>1. Timetable Document, Excel (.xlsx, .csv), or Image (up to 15MB)</span>
-                  {uploadFile && <span style={{ color: '#166534', fontSize: '11px', fontWeight: '700' }}>✓ File Ready ({uploadFile.isExcel ? 'Excel' : uploadFile.isPdf ? 'PDF' : 'Image'})</span>}
+                  {uploadFile && <span style={{ color: '#166534', fontSize: 'var(--type-helper)', fontWeight: '700' }}>✓ File Ready ({uploadFile.isExcel ? 'Excel' : uploadFile.isPdf ? 'PDF' : 'Image'})</span>}
                 </label>
 
                 {uploadFile ? (
@@ -2231,7 +2231,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
 
                   {/* Section Tabs */}
                   <div style={{ marginBottom: '6px' }}>
-                    <label style={{ fontSize: '11.5px', fontWeight: '700', color: '#334155' }}>
+                    <label style={{ fontSize: 'var(--type-helper)', fontWeight: '700', color: '#334155' }}>
                       Preview Extracted Sections:
                     </label>
                     <div className="split-tabs-bar">
@@ -2244,7 +2244,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
                         >
                           <Layers className="w-3.5 h-3.5" />
                           <span>{sec.sectionName}</span>
-                          <span style={{ fontSize: '10px', opacity: 0.85 }}>({sec.roomNumber ? `Room ${sec.roomNumber}` : 'Room —'})</span>
+                          <span style={{ fontSize: 'var(--type-helper)', opacity: 0.85 }}>({sec.roomNumber ? `Room ${sec.roomNumber}` : 'Room —'})</span>
                         </button>
                       ))}
                     </div>
@@ -2376,7 +2376,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
                       >
                         <div>
                           <span style={{ display: 'block', fontWeight: isSelected ? '800' : '600' }}>{b.short}</span>
-                          <span style={{ fontSize: '10px', color: isSelected ? '#1e40af' : '#64748b' }}>{b.room}</span>
+                          <span style={{ fontSize: 'var(--type-helper)', color: isSelected ? '#1e40af' : '#64748b' }}>{b.room}</span>
                         </div>
                         {isSelected ? (
                           <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
@@ -2437,8 +2437,8 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
                       )}
                     </div>
                     <div>
-                      <strong style={{ display: 'block', fontSize: '13px', color: '#065f46' }}>Assign &amp; Publish Live</strong>
-                      <span style={{ fontSize: '11px', color: '#64748b' }}>
+                      <strong style={{ display: 'block', fontSize: 'var(--type-helper)', color: '#065f46' }}>Assign &amp; Publish Live</strong>
+                      <span style={{ fontSize: 'var(--type-helper)', color: '#64748b' }}>
                         Timetable goes live immediately on student and faculty dashboards.
                       </span>
                     </div>
@@ -2456,8 +2456,8 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
                       )}
                     </div>
                     <div>
-                      <strong style={{ display: 'block', fontSize: '13px', color: '#92400e' }}>Save as Draft</strong>
-                      <span style={{ fontSize: '11px', color: '#64748b' }}>
+                      <strong style={{ display: 'block', fontSize: 'var(--type-helper)', color: '#92400e' }}>Save as Draft</strong>
+                      <span style={{ fontSize: 'var(--type-helper)', color: '#64748b' }}>
                         Assign to sections for review; coordinator can publish later.
                       </span>
                     </div>
@@ -2467,7 +2467,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
 
               {uploadError && (
                 <div className="form-group full">
-                  <div className="timetable-alert error" style={{ padding: '8px 12px', fontSize: '12px' }}>
+                  <div className="timetable-alert error" style={{ padding: '8px 12px', fontSize: 'var(--type-helper)' }}>
                     <AlertTriangle className="w-4 h-4 shrink-0 text-red-600" />
                     <span>{uploadError}</span>
                   </div>

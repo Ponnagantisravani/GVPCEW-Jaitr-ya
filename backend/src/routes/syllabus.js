@@ -52,11 +52,11 @@ syllabusRouter.get('/metadata', allowRoles(...departmentEditors), asyncHandler(a
   const departmentIds = [...new Set(scope.sections.map(s => s.department_id))];
   const [facultyRes, subjectsRes, departmentsRes] = await Promise.all([
     pool.query(`
-      select f.id, f.user_id, f.employee_code, f.department_id, u.full_name, u.email, d.name as department
+      select f.id, f.user_id, f.employee_code, f.short_form, f.department_id, u.full_name, u.email, d.name as department
       from faculty f
       join users u on u.id = f.user_id
       left join departments d on d.id = f.department_id
-      where $1 or f.department_id = any($2::uuid[])
+      where f.active and ($1 or f.department_id = any($2::uuid[]))
       order by u.full_name
     `, [scope.wide, departmentIds]),
     pool.query(`

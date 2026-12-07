@@ -286,7 +286,7 @@ export function ExamScheduleManagement({ role = 'academic_coordinator' }) {
 
         {/* Branch Filter Tabs */}
         <div className="exam-filter-group" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '11px', fontWeight: '800', color: '#475569' }}>View Mode:</span>
+          <span style={{ fontSize: 'var(--type-helper)', fontWeight: '800', color: '#475569' }}>View Mode:</span>
           <button
             type="button"
             className={`branch-filter-btn ${selectedBranchFilter === 'all' ? 'active' : ''}`}
@@ -375,7 +375,7 @@ export function ExamScheduleManagement({ role = 'academic_coordinator' }) {
           <div className="exam-header-text">
             <h2>GAYATRI VIDYA PARISHAD COLLEGE OF ENGINEERING FOR WOMEN</h2>
             <p className="exam-sub-inst">(Autonomous • Approved by AICTE • Affiliated to Andhra University)</p>
-            <p style={{ fontSize: '11px', color: '#64748b', margin: '2px 0 6px', fontWeight: '700' }}>
+            <p style={{ fontSize: 'var(--type-helper)', color: '#64748b', margin: '2px 0 6px', fontWeight: '700' }}>
               Madhurawada, Visakhapatnam - 530048, Andhra Pradesh
             </p>
 
@@ -451,7 +451,7 @@ export function ExamScheduleManagement({ role = 'academic_coordinator' }) {
                               return { ...prev, [activeTab]: sch };
                             });
                           }}
-                          style={{ width: '100%', padding: '6px', fontSize: '11px', fontWeight: 'bold', border: '1px solid #cbd5e1', borderRadius: '4px' }}
+                          style={{ width: '100%', padding: '6px', fontSize: 'var(--type-helper)', fontWeight: 'bold', border: '1px solid #cbd5e1', borderRadius: '4px' }}
                         />
                       ) : (
                         <div className="date-badge-wrapper">
@@ -515,7 +515,7 @@ export function ExamScheduleManagement({ role = 'academic_coordinator' }) {
               <span className="single-branch-badge">
                 {BRANCHES.find(b => b.key === selectedBranchFilter)?.name} [{BRANCHES.find(b => b.key === selectedBranchFilter)?.short}]
               </span>
-              <span style={{ fontSize: '12px', color: '#64748b' }}>
+              <span style={{ fontSize: 'var(--type-helper)', color: '#64748b' }}>
                 Showing all scheduled examination dates
               </span>
             </div>
@@ -598,7 +598,7 @@ export function ExamScheduleManagement({ role = 'academic_coordinator' }) {
                 <h3 style={{ fontSize: '15px', fontWeight: '800', margin: 0, color: '#0f172a' }}>
                   Edit Examination Subject
                 </h3>
-                <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#64748b' }}>
+                <p style={{ margin: '3px 0 0', fontSize: 'var(--type-helper)', color: '#64748b' }}>
                   {editModal.branchName} • {currentSchedule.rows[editModal.rIdx]?.date}
                 </p>
               </div>

@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {api} from './api.js';
 import {errorMessage} from './LiveWorkspaces.jsx';
+import {facultyLabel} from './facultyNames.js';
 const ordinal=y=>`${y}${y===1?'st':y===2?'nd':y===3?'rd':'th'} Year`;
 const code=name=>String(name||'').split(/\s+/).map(x=>x[0]).join('').slice(0,5).toUpperCase();
 function Card({title,meta,value,onClick}){return <button type="button" className="class-section-card" onClick={onClick}><div className="class-section-card__top"><span>{title}</span><small>{meta}</small></div><strong>{title}</strong><div className="class-section-card__footer"><b>{value}</b><em>Open</em></div></button>;}
@@ -42,7 +43,7 @@ export function ClassSectionManagement(){
  <form className="portal-form" onSubmit={saveFaculty}>
   <label>Faculty<select value={facultyId} disabled={busy||!assignmentsReady} onChange={e=>setFacultyId(e.target.value)}>
    <option value="">{currentAssignment?'Unassign faculty':'Choose faculty'}</option>
-   {faculty.map(f=><option key={f.id} value={f.id}>{f.full_name}</option>)}
+   {faculty.map(f=><option key={f.id} value={f.id}>{facultyLabel(f)}</option>)}
   </select></label>
   <button disabled={busy||!assignmentsReady||(!facultyId&&!currentAssignment)||facultyId===(currentAssignment?.faculty_id||'')}>{busy?'Saving...':!facultyId&&currentAssignment?'Remove assignment':currentAssignment?'Save faculty change':'Assign faculty'}</button>
  </form>

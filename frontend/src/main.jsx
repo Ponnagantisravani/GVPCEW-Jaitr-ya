@@ -8,6 +8,7 @@ const nativeRuntime=()=>isNativeApp()||inCampusApp();
 const entryPath = view => nativeRuntime() ? '/index.html?view='+view : '/'+view;
 import './styles.css';
 import './mobile.css';
+import './type-scale.css';
 import {destinationForRole,preferredRole,assignedRoles} from './session.js';
 const paths={student:'/student.html',student_coordinator:'/student-coordinator.html',faculty:'/faculty.html',academic_coordinator:'/academic-coordinator.html',hod:'/hod.html',admin:'/admin.html'};
 function Login(){

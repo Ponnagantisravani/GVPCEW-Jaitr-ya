@@ -13,7 +13,9 @@ import {
 import { TimetableManagement } from './TimetableManagement.jsx';
 import { RoomAllotment } from './RoomAllotment.jsx';
 import { RoomsLabs } from './RoomsLabs.jsx';
+import { LabSetup } from './LabSetup.jsx';
 import { TimetableWizard } from './TimetableWizard.jsx';
+import { ActiveSemesterSettings } from './ActiveSemesterSettings.jsx';
 import { TimetableReview } from './TimetableReview.jsx';
 import { StudentElectiveChoices } from './StudentElectiveChoices.jsx';
 import { ConflictDetection } from './ConflictDetection.jsx';
@@ -24,6 +26,7 @@ import { DigitalIdCard } from './DigitalIdCard.jsx';
 import { StudentProfileView } from './StudentProfileView.jsx';
 import { FacultyDashboard } from './FacultyDashboard.jsx';
 import {HodWorkspace,FacultyPreferenceWorkspace,CoordinatorAssignmentSubmissions} from './HodWorkspace.jsx';
+import {CoordinatorAssignmentSheet} from './CoordinatorAssignmentSheet.jsx';
 import {AccessResponsibilities,CoordinatorWorkspace,MyFaculty} from './AccessWorkspaces.jsx';
 import {sectionLabel} from './PublicationAudience.jsx';
 import logoUrl from '../assets/gvpcew-official-logo.png';
@@ -68,7 +71,7 @@ const menus = {
     'Academic Reports',
     'Exam Schedule'
   ],
-  academic_coordinator: ['HOD Assignment Sheets', 'Timetable Management', 'Conflict Detection', 'Rooms and Labs', 'Received from HOD', 'Timetable Settings', 'Generate Timetable', 'Generate and Review', 'Room Allotment', 'Syllabus', 'Class & Section Management', 'Academic Calendar', 'Exam Schedule', 'Academic Announcements', 'Academic Reports', 'Mobile Attendance Reports'],
+  academic_coordinator: ['HOD Assignment Sheets', 'Timetable Management', 'Conflict Detection', 'Rooms and Labs', 'Lab setup', 'Received from HOD', 'Timetable Settings', 'Generate Timetable', 'Generate and Review', 'Syllabus', 'Class & Section Management', 'Academic Calendar', 'Exam Schedule', 'Academic Announcements', 'Academic Reports', 'Mobile Attendance Reports'],
   hod: ['Syllabus Structure', 'Preference Sheets', 'Preferences View', 'Assignments', 'Send to Coordinator', 'Notifications'],
   student: ['Academic Calendar', 'Mark Attendance', 'Syllabus', 'Exam Schedule', 'Digital ID', 'Student Profile', 'Attendance', 'My Timetable', 'My Subjects', 'My Faculty', 'Assignments', 'Internal Marks & Results', 'Leave Requests', 'Notices & Announcements', 'Notifications'],
   student_coordinator: ['Attendance Session', 'Class Timetable', 'Class Students', 'Class Attendance', 'Class Performance', 'Class Assignments', 'Class Announcements', 'Class Information', 'Syllabus', 'Academic Calendar', 'Exam Schedule', 'Notifications', 'Attendance Status']
@@ -446,7 +449,7 @@ function UserAccessManagement({ users = [], reload }) {
           <table>
             <thead><tr><th>{isStudentGroup ? 'Roll Number' : activeSection.value === 'faculty' ? 'Employee Code' : 'Portal ID'}</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>{filteredPeople.map((person) => <tr key={person.id}>
-              <td>{person.roll_number || person.employee_code || person.id.slice(0, 8).toUpperCase()}</td><td>{person.full_name}{isGroupedRole && <small className="student-group-caption">{person.department || 'Unassigned'}{isStudentGroup ? ` · Section ${person.section || 'Unassigned'}` : ''}</small>}</td><td>{person.email.endsWith('@students.invalid') ? 'Email not provided' : person.email}</td><td>{sectionLabel}</td><td><span style={{ display: 'inline-block', padding: '3px 9px', borderRadius: '999px', background: person.email.endsWith('@students.invalid') ? '#fff3d6' : '#dcfce7', color: person.email.endsWith('@students.invalid') ? '#805800' : '#166534', fontSize: '12px', fontWeight: '700' }}>{person.email.endsWith('@students.invalid') ? 'Setup needed' : 'Active'}</span></td>
+              <td>{person.roll_number || person.employee_code || person.id.slice(0, 8).toUpperCase()}</td><td>{person.full_name}{isGroupedRole && <small className="student-group-caption">{person.department || 'Unassigned'}{isStudentGroup ? ` · Section ${person.section || 'Unassigned'}` : ''}</small>}</td><td>{person.email.endsWith('@students.invalid') ? 'Email not provided' : person.email}</td><td>{sectionLabel}</td><td><span style={{ display: 'inline-block', padding: '3px 9px', borderRadius: '999px', background: person.email.endsWith('@students.invalid') ? '#fff3d6' : '#dcfce7', color: person.email.endsWith('@students.invalid') ? '#805800' : '#166534', fontSize: 'var(--type-helper)', fontWeight: '700' }}>{person.email.endsWith('@students.invalid') ? 'Setup needed' : 'Active'}</span></td>
               <td><div className="people-actions"><button type="button" className="people-action" onClick={() => setDetails(person)}>View Details</button><button type="button" className="people-action people-action-edit" onClick={() => startEdit(person)}>Edit</button><button type="button" className="people-action people-action-delete" disabled={savingId === person.id} onClick={() => deletePerson(person)}>{savingId === person.id ? 'Deleting...' : 'Delete'}</button></div></td>
             </tr>)}
             {!filteredPeople.length && <tr><td colSpan="6" className="muted">{query.trim() || branchFilter || sectionFilter ? 'No accounts match your search and filters.' : `No ${activeSection.title.toLowerCase()} have been added yet.`}</td></tr>}</tbody>
@@ -1123,7 +1126,7 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
               <div className="panel-head" style={{ marginBottom: '6px' }}>
                 <div>
                   <h2 style={{ fontSize: '16px', fontWeight: 800, color: '#111827', margin: 0 }}>{role === 'student' ? 'Today' : 'All Sections'}</h2>
-                  <p className="muted" style={{ fontSize: '12.5px', margin: '4px 0 0', color: '#6b7280' }}>
+                  <p className="muted" style={{ fontSize: 'var(--type-helper)', margin: '4px 0 0', color: '#6b7280' }}>
                     {role === 'student' ? 'Choose a task to continue. All other tools are in the menu.' : 'Open any of your portal sections below.'}
                   </p>
                 </div>
@@ -1171,6 +1174,13 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
   );
 }
 
+class LabSetupRenderBoundary extends React.Component {
+  state={error:null};
+  static getDerivedStateFromError(error){return {error};}
+  componentDidCatch(error,info){console.error('Lab setup render failed:',error,info.componentStack);}
+  render(){return this.state.error?<section className="panel" role="alert"><h2>Lab setup could not render</h2><p>{String(this.state.error?.message||this.state.error)}</p><p>Open the browser console and report this message if it persists after refresh.</p></section>:this.props.children;}
+}
+
 // Workspace Component rendering active sub-modules
 function Workspace({ role, title, data, student, name, canPublish, canSessions, reload, values, timetableAlerts, onNavigate }) {
   let content;
@@ -1193,18 +1203,22 @@ function Workspace({ role, title, data, student, name, canPublish, canSessions, 
   } else if(role==='hod'){
     content=<HodWorkspace title={title} onNavigate={name=>{}}/>;
   } else if(role==='academic_coordinator'&&title==='HOD Assignment Sheets'){
-    content=<CoordinatorAssignmentSubmissions/>;
+    content=<CoordinatorAssignmentSheet/>;
   } else if(role==='academic_coordinator'&&title==='Room Allotment'){
     content=<RoomAllotment/>;
   } else if(role==='academic_coordinator'&&title==='Rooms and Labs'){
     content=<RoomsLabs onNavigate={onNavigate}/>;
+  } else if(role==='academic_coordinator'&&title==='Lab setup'){
+    content=<LabSetupRenderBoundary><LabSetup onNavigate={onNavigate}/></LabSetupRenderBoundary>;
   } else if(role==='academic_coordinator'&&title==='Generate Timetable'){
     content=<TimetableWizard onNavigate={onNavigate}/>;
   } else if(role==='academic_coordinator'&&title==='Generate and Review'){
-    content=<TimetableReview/>;
+    content=<TimetableReview onNavigate={onNavigate}/>;
   } else if(role==='academic_coordinator'&&title==='Conflict Detection'){
     content=<ConflictDetection/>;
-  } else if(role==='academic_coordinator'&&['Received from HOD','Timetable Settings'].includes(title)){
+  } else if(role==='academic_coordinator'&&title==='Timetable Settings'){
+    content=<><ActiveSemesterSettings departmentId={data.departments?.[0]?.id} academicYear={new Date().getFullYear()+'-'+(new Date().getFullYear()+1)}/><TimetableManagement role={role} rows={data.timetable} reload={reload} student={student} initialView="grid"/></>;
+  } else if(role==='academic_coordinator'&&title==='Received from HOD'){
     content=<TimetableManagement role={role} rows={data.timetable} reload={reload} student={student} initialView="grid"/>;
   } else if(role==='student_coordinator'&&['Class Students','Class Performance','Class Assignments','Class Information'].includes(title)){
     content=<CoordinatorWorkspace title={title}/>;
@@ -1291,7 +1305,7 @@ function Workspace({ role, title, data, student, name, canPublish, canSessions, 
   }
 
   return (
-    <section className={role==='academic_coordinator'&&['Rooms and Labs','Room Allotment'].includes(title)?'grid room-workspace-grid':'grid'}>
+    <section className={role==='academic_coordinator'&&['Rooms and Labs','Room Allotment','Lab setup'].includes(title)?'grid room-workspace-grid':'grid'}>
       <article className="panel span2">
         <div className="panel-head">
           <h2>{title}</h2>

@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Manrope:wght@600;700;800;900&display=swap');
 
 :root {
+  font-size: 16px;
   font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color: #172a22;
   background: #f8f5ed;
@@ -10,6 +11,15 @@
   --accent-gold: #b77a16;
   --soft-sand: #f8f3e8;
   --soft-card: rgba(255, 253, 247, 0.9);
+  --type-body: 0.9375rem;
+  --type-title: 2rem;
+  --type-section: 1.25rem;
+  --type-subheading: 1rem;
+  --type-helper: 0.875rem;
+  --type-table: 0.875rem;
+  --type-table-heading: 0.8125rem;
+  --type-badge: 0.8125rem;
+  --space-card: 1.375rem;
 }
 
 * { box-sizing: border-box; }
@@ -21,9 +31,30 @@ body {
     linear-gradient(to right, rgba(195, 175, 135, 0.22) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(195, 175, 135, 0.22) 1px, transparent 1px);
   background-size: 28px 28px;
+  font-size: var(--type-body);
+  line-height: 1.5;
 }
 html { overflow-x: hidden; }
 button, input, select, textarea { font: inherit; }
+/* Shared portal type scale. Page styles can opt into the same tokens. */
+.shell { font-size: var(--type-body); line-height: 1.5; }
+.shell > .content > header h1,
+.shell > .content > header h1 span { font-size: var(--type-title); line-height: 1.2; font-weight: 750; }
+.shell .panel { padding: var(--space-card); }
+.shell :is(.panel, .portal-card, .tw-card, .tr-card, .hod-pref-card) > :is(h2, h3) { font-size: var(--type-section); line-height: 1.35; font-weight: 650; }
+.shell :is(label, .form-label, .sidebar-role-badge, .sidebar-nav a, .sidebar-nav button) { font-size: var(--type-subheading); }
+.shell :is(p, .muted, .helper-text, .description, [role=alert], .error, .success-message) { font-size: var(--type-helper); line-height: 1.5; }
+.shell :is(table th, .portal-table th) { font-size: var(--type-table-heading); letter-spacing: .04em; text-transform: uppercase; font-weight: 700; }
+.shell :is(table td, .portal-table td) { font-size: var(--type-table); }
+.shell :is(table th, table td, .portal-table th, .portal-table td) { padding-block: 0.6875rem; }
+.shell :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { min-height: 2.5rem; font-size: var(--type-body); }
+.shell :is(button, .button, a.button) { min-height: 2.5rem; font-size: var(--type-body); font-weight: 650; }
+.shell :is(input[type=checkbox], input[type=radio]) { width: 1.125rem; height: 1.125rem; }
+.shell :is(.badge, .chip, .status-badge) { font-size: var(--type-badge); }
+aside { width: 16rem; }
+aside :is(nav a, nav button, .sidebar-role-badge, select) { font-size: 0.875rem; }
+aside nav svg { width: 1.125rem; height: 1.125rem; }
+.shell :is(.portal-table, .tw-table, .tr-grid-wrap, .tr-events, .hod-pref-table-scroll, .hod-table-wrap) { max-width: 100%; overflow-x: auto; }
 .management-group-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 20px; }
 button.management-group-card { display: flex; flex-direction: column; align-items: flex-start; padding: 18px; min-height: 155px; border: 1px solid #d3e2fa; border-radius: 10px; background: #fff; color: #172438; text-align: left; cursor: pointer; box-shadow: 0 2px 6px #17243805; }
 button.management-group-card:hover { border-color: #0f9382; background: #fafffd; }
@@ -223,7 +254,7 @@ nav button.active svg { opacity: 1; }
 .content {
   width: calc(100% - 258px);
   margin-left: 258px;
-  padding: 32px max(4vw, 36px);
+  padding: 16px 20px;
   min-height: 100vh;
   position: relative;
   background: transparent;
@@ -441,7 +472,7 @@ h1, h2, h3, p, span, small, strong, td, th, button, label {
   flex-direction: column;
 }
 .stat-card p {
-  font-size: 12.5px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: #4b5563;
   margin: 0 0 4px;

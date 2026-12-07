@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {api} from './api.js';
 import {DataTable,errorMessage} from './LiveWorkspaces.jsx';
+import {facultyLabel} from './facultyNames.js';
 const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const label=s=>s.label||`${s.department} · Year ${s.year_number} · Semester ${s.semester_number} · ${s.section_name} · ${s.academic_year}`;
 export function LiveTimetable({role,initialView='grid',reload}){
@@ -16,7 +17,7 @@ export function LiveTimetable({role,initialView='grid',reload}){
  {editor&&catalog&&<><h3>Add a teaching period</h3>{initialView==='conflicts'&&<p>Class, faculty, and room conflicts are checked before every save and import.</p>}<form className="portal-form" onSubmit={e=>{e.preventDefault();act(()=>api.post('/timetables',form),'Draft teaching period saved. Select it above to publish.');}}>
  <label>Class<select required value={form.sectionId} onChange={e=>{const s=catalog.sections.find(x=>x.id===e.target.value);setForm({...form,sectionId:e.target.value,academicYear:s?.academic_year||''});}}><option value="">Select class</option>{catalog.sections.map(s=><option key={s.id} value={s.id}>{label(s)}</option>)}</select></label>
  <label>Subject<select required value={form.subjectId} onChange={e=>setForm({...form,subjectId:e.target.value})}><option value="">Select subject</option>{catalog.subjects.map(s=><option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}</select></label>
- <label>Faculty<select required value={form.facultyId} onChange={e=>setForm({...form,facultyId:e.target.value})}><option value="">Select faculty</option>{catalog.faculty.map(f=><option key={f.id} value={f.id}>{f.full_name}</option>)}</select></label>
+ <label>Faculty<select required value={form.facultyId} onChange={e=>setForm({...form,facultyId:e.target.value})}><option value="">Select faculty</option>{catalog.faculty.map(f=><option key={f.id} value={f.id}>{facultyLabel(f)}</option>)}</select></label>
  <label>Room<select required value={form.classroomId} onChange={e=>setForm({...form,classroomId:e.target.value})}><option value="">Select room</option>{catalog.classrooms.map(c=><option key={c.id} value={c.id}>{c.room_code}</option>)}</select></label>
  <label>Day<select value={form.dayOfWeek} onChange={e=>setForm({...form,dayOfWeek:Number(e.target.value)})}>{days.map((d,i)=><option key={d} value={i}>{d}</option>)}</select></label>
  <label>Start<input required type="time" value={form.startTime} onChange={e=>setForm({...form,startTime:e.target.value})}/></label><label>End<input required type="time" value={form.endTime} onChange={e=>setForm({...form,endTime:e.target.value})}/></label><label>Academic year<input readOnly value={form.academicYear}/></label><button disabled={busy}>Save draft period</button></form>

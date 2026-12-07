@@ -26,16 +26,17 @@ export function checkInput(input) {
       total += subject.hours;
       if (!subject.teachers?.length || subject.teachers.some(t => typeof t !== 'string' || !t.trim()) || new Set(subject.teachers).size !== subject.teachers?.length) reasons.push(`${section.name}/${subject.name}: enter distinct teacher names.`);
       if (subject.kind === 'lab' && (subject.hours % 3 || !subject.rooms?.length)) reasons.push(`${section.name}/${subject.name}: labs require rooms and hours in multiples of 3.`);
-      if(!['lab','theory'].includes(subject.kind))reasons.push(`${subject.name}: kind must be theory or lab.`);
+      if (subject.kind === 'continuous' && (!Number.isInteger(subject.blockLength||3) || (subject.blockLength||3)<1 || subject.hours % (subject.blockLength||3))) reasons.push(`${section.name}/${subject.name}: continuous periods must be a multiple of the block length.`);
+      if(!['lab','continuous','theory'].includes(subject.kind))reasons.push(`${subject.name}: kind must be theory, lab, or continuous.`);
       if(subject.kind==='lab'&&(!Array.isArray(subject.rooms)||subject.rooms.some(r=>!isValue(r))||new Set(subject.rooms).size!==subject.rooms.length))return [`${subject.name}: enter distinct valid lab rooms.`];
       if (['COUNSELLING','TERMPROJECT'].includes(subject.name.toUpperCase())) p6 += subject.hours;
       for (const teacher of subject.teachers || []) loads.set(teacher, (loads.get(teacher) || 0) + subject.hours);
-      for (const room of subject.kind === 'lab' ? subject.rooms || [] : [section.room]) rooms.set(room, (rooms.get(room) || 0) + subject.hours);
+      for (const room of subject.kind === 'lab' ? subject.rooms || [] : subject.kind==='continuous'?[]:[section.room]) rooms.set(room, (rooms.get(room) || 0) + subject.hours);
     }
     if (total > 36) reasons.push(`${section.name}: ${total} hours exceed 36 available periods. Reduce subject hours.`);
     if (p6 > 6) reasons.push(`${section.name}: counselling and term project exceed the six P6 slots.`);
-    const labBlocks=section.subjects.filter(s=>s.kind==='lab').reduce((n,s)=>n+s.hours/3,0);
-    if(labBlocks>12-p6)reasons.push(`${section.name}: lab blocks cannot fit alongside the required P6 subjects.`);
+    const labBlocks=section.subjects.filter(s=>['lab','continuous'].includes(s.kind)).reduce((n,s)=>n+s.hours/(s.kind==='lab'?3:(s.blockLength||3)),0);
+    if(labBlocks>12-p6)reasons.push(`${section.name}: lab and continuous blocks cannot fit alongside the required P6 subjects.`);
     for(const subject of section.subjects.filter(s=>s.kind==='lab')){
       let windows=0;
       for(let d=0;d<6;d++)for(const p of [1,4])if([0,1,2].every(offset=>subject.teachers.every(t=>!input.unavailable?.[t]?.includes(`${d}:${p+offset}`))&&subject.rooms.every(r=>!input.roomUnavailable?.[r]?.includes(`${d}:${p+offset}`))))windows++;
@@ -57,15 +58,17 @@ export function checkInput(input) {
 }
 
 function tasksFor(input) {
-  return input.sections.flatMap(section => section.subjects.flatMap(subject => Array.from({length:subject.hours/(subject.kind==='lab'?3:1)},()=>({section:section.name, subject:subject.name, teachers:subject.teachers, rooms:subject.kind==='lab'?subject.rooms:[section.room], kind:subject.kind==='lab'?'lab':'theory', span_len:subject.kind==='lab'?3:1}))));
+  return input.sections.flatMap(section => section.subjects.flatMap(subject => {const span=subject.kind==='lab'?3:subject.kind==='continuous'?(subject.blockLength||3):1;return Array.from({length:subject.hours/span},()=>({section:section.name, subject:subject.name, teachers:subject.teachers, rooms:subject.kind==='lab'?subject.rooms:[section.room], kind:subject.kind, span_len:span}));}));
 }
 
 function legal(task, day, period, placed, input) {
   if (day<0 || day>5 || period<1 || period+task.span_len-1>6) return false;
+  if (['lab','continuous'].includes(task.kind) && (period<1 || period+task.span_len-1>6 || period<=3&&period+task.span_len-1>3 || period>3&&period+task.span_len-1>6)) return false;
   if (task.kind==='lab' && ![1,4].includes(period)) return false;
   if (['COUNSELLING','TERMPROJECT'].includes(task.subject.toUpperCase()) && period!==6) return false;
   const sameDay=placed.filter(x=>x.day===day);
-  if (task.kind!=='lab' && sameDay.filter(x=>x.section===task.section && x.subject===task.subject).length>=2) return false;
+  if (!['lab','continuous'].includes(task.kind) && sameDay.filter(x=>x.section===task.section && x.subject===task.subject).length>=2) return false;
+  if(['lab','continuous'].includes(task.kind)&&sameDay.some(x=>x.section===task.section&&['lab','continuous'].includes(x.kind)))return false;
   for(const teacher of task.teachers) {
     const honours=input.honours&&!Array.isArray(input.honours)&&input.honours.teachers[input.honours.days[day]]===teacher?1:0;
     if (sameDay.filter(x=>x.teachers.includes(teacher)).reduce((n,x)=>n+x.span_len,0)+task.span_len+honours>5) return false;
@@ -114,7 +117,8 @@ export function generateTimetable(input, settings={}) {
         const t=tasks[i], key=`${t.section}/${t.subject}`;
         if(seen.has(key)) continue; seen.add(key);
         const possible=[];
-        for(let d=0;d<6;d++) for(const p of t.kind==='lab'?[1,4]:[1,2,3,4,5,6]) if(legal(t,d,p,placed,input)) {
+        const starts=t.kind==='lab'?[1,4]:t.kind==='continuous'?[...Array(Math.max(0,4-t.span_len+1))].map((_,i)=>i+1).concat([...Array(Math.max(0,3-t.span_len+1))].map((_,i)=>i+4)):[1,2,3,4,5,6];
+        for(let d=0;d<6;d++) for(const p of starts) if(legal(t,d,p,placed,input)) {
           const daily=placed.filter(x=>x.day===d);
           const cost=daily.filter(x=>x.section===t.section&&x.subject===t.subject).length*10+daily.filter(x=>x.section===t.section).length+daily.filter(x=>x.teachers.some(teacher=>t.teachers.includes(teacher))).reduce((n,x)=>n+x.span_len,0)+(p>3&&t.kind!=='lab'?1:0)+random();
           possible.push({day:d,period:p,cost});

@@ -27,13 +27,17 @@ CREATE TABLE IF NOT EXISTS teacher_availability (
 CREATE TABLE IF NOT EXISTS generation_rules (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   department_id uuid NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
+  program text NOT NULL DEFAULT 'B.Tech CSE',
   academic_year text NOT NULL,
   semester_number integer NOT NULL CHECK (semester_number BETWEEN 1 AND 8),
   rules jsonb NOT NULL DEFAULT '{}'::jsonb,
   updated_by uuid REFERENCES users(id) ON DELETE SET NULL,
   updated_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE(department_id, academic_year, semester_number)
+  UNIQUE(department_id, program, academic_year, semester_number)
 );
+ALTER TABLE generation_rules ADD COLUMN IF NOT EXISTS program text NOT NULL DEFAULT 'B.Tech CSE';
+ALTER TABLE generation_rules DROP CONSTRAINT IF EXISTS generation_rules_department_id_academic_year_semester_number_key;
+CREATE UNIQUE INDEX IF NOT EXISTS generation_rules_program_scope ON generation_rules(department_id,program,academic_year,semester_number);
 
 CREATE TABLE IF NOT EXISTS generation_runs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -55,9 +55,15 @@ Set `TIMETABLE_SOLVER_URL=http://127.0.0.1:8000` in `backend/.env`, then run
 the backend and frontend in separate terminals:
 
 ```powershell
+npm.cmd run dev:timetable-solver
 npm.cmd run dev --prefix backend
 npm.cmd run dev --prefix frontend
 ```
+
+The solver dependencies must be installed from `solver/requirements.txt` once.
+The local Kubernetes deployment builds and starts the solver automatically as
+the `gvpcew-timetable-solver` Service; the backend uses that in-cluster address
+instead of the host loopback URL.
 
 Docker is also supported:
 

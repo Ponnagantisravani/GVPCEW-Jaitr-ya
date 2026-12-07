@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS timetable_slots (
  section text NOT NULL, day integer NOT NULL CHECK(day BETWEEN 0 AND 5),
  period integer NOT NULL CHECK(period BETWEEN 1 AND 6), subject text NOT NULL,
  teachers text[] NOT NULL, room text[] NOT NULL, kind text NOT NULL,
- span_start integer NOT NULL, span_len integer NOT NULL CHECK(span_len IN (1,3)),
+ span_start integer NOT NULL, span_len integer NOT NULL CHECK(span_len BETWEEN 1 AND 6),
  UNIQUE(version_id,section,day,period)
 );
 -- Expanded occupancy provides database guarantees for every teacher and lab room.
@@ -26,10 +26,11 @@ BEGIN
    AND ((kind='teacher' AND resource=ANY(OLD.teachers)) OR (kind='room' AND resource=ANY(OLD.room)));
  END IF;
  IF TG_OP <> 'DELETE' THEN
-  IF cardinality(NEW.teachers)=0 OR cardinality(NEW.room)=0 OR NEW.kind NOT IN ('theory','lab')
+  IF cardinality(NEW.teachers)=0 OR cardinality(NEW.room)=0 OR NEW.kind NOT IN ('theory','lab','continuous')
     OR NEW.span_start NOT BETWEEN 1 AND 6 OR NEW.period NOT BETWEEN NEW.span_start AND NEW.span_start+NEW.span_len-1
     OR (NEW.kind='lab' AND (NEW.span_len<>3 OR NEW.span_start NOT IN (1,4)))
-    OR (NEW.kind='theory' AND (NEW.span_len<>1 OR NEW.span_start<>NEW.period)) THEN
+    OR (NEW.kind='theory' AND (NEW.span_len<>1 OR NEW.span_start<>NEW.period))
+    OR (NEW.kind='continuous' AND (NEW.span_len<2 OR NEW.span_start<>NEW.period OR (NEW.span_start<=3 AND NEW.span_start+NEW.span_len-1>3) OR NEW.span_start>3 AND NEW.span_start+NEW.span_len-1>6)) THEN
    RAISE EXCEPTION 'Invalid timetable slot or lab span' USING ERRCODE='23514';
   END IF;
   INSERT INTO timetable_generator_resources(version_id,day,period,kind,resource)

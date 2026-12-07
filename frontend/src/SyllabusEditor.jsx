@@ -317,7 +317,7 @@ export function SyllabusDocument({ record }) {
         </section>
       ))}
 
-      <p className="muted" style={{ marginTop: '24px', fontSize: '11.5px', textAlign: 'center' }}>
+      <p className="muted" style={{ marginTop: '24px', fontSize: 'var(--type-helper)', textAlign: 'center' }}>
         L: Lecture hours/week · P: Practical hours/week · Autonomous Scheme of Instruction
       </p>
     </article>

@@ -35,10 +35,10 @@ CREATE TABLE IF NOT EXISTS room_pool_classes (
  UNIQUE(academic_section_id)
 );
 INSERT INTO room_pool_classes(class_code,year_number,program,department_id,academic_section_id)
-SELECT DISTINCT ON (x.year_number,x.section_name) x.year_number||'CSE'||regexp_replace(x.section_name,'\D','','g'),x.year_number,'CSE',x.department_id,x.id
+SELECT DISTINCT ON (x.year_number||'CSE'||regexp_replace(x.section_name,'\D','','g')) x.year_number||'CSE'||regexp_replace(x.section_name,'\D','','g'),x.year_number,'CSE',x.department_id,x.id
 FROM academic_sections x JOIN departments d ON d.id=x.department_id
 WHERE x.year_number BETWEEN 2 AND 4 AND d.name ILIKE '%computer science%' AND d.name NOT ILIKE '%cyber%' AND d.name NOT ILIKE '%artificial%'
-ORDER BY x.year_number,x.section_name,x.academic_year DESC ON CONFLICT(class_code) DO UPDATE SET academic_section_id=excluded.academic_section_id,department_id=excluded.department_id;
+ORDER BY x.year_number||'CSE'||regexp_replace(x.section_name,'\D','','g'),x.academic_year DESC,x.department_id,x.section_name ON CONFLICT(class_code) DO UPDATE SET academic_section_id=excluded.academic_section_id,department_id=excluded.department_id;
 INSERT INTO room_pool_classes(class_code,year_number,program,department_id)
 SELECT '2CSC',2,'CSC',id FROM departments WHERE name ILIKE '%computer science%' AND name NOT ILIKE '%cyber%' AND name NOT ILIKE '%artificial%' ORDER BY name LIMIT 1
 ON CONFLICT(class_code) DO NOTHING;
@@ -49,9 +49,11 @@ CREATE TABLE IF NOT EXISTS lab_venues (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  venue_name text NOT NULL UNIQUE,
  year_numbers integer[] NOT NULL DEFAULT ARRAY[2,3,4],
+ subject_codes text[] NOT NULL DEFAULT ARRAY[]::text[],
  active boolean NOT NULL DEFAULT true,
  CHECK(cardinality(year_numbers)>0)
 );
+ALTER TABLE lab_venues ADD COLUMN IF NOT EXISTS subject_codes text[] NOT NULL DEFAULT ARRAY[]::text[];
 CREATE TABLE IF NOT EXISTS lab_venue_rooms (
  venue_id uuid NOT NULL REFERENCES lab_venues(id) ON DELETE CASCADE,
  classroom_id uuid NOT NULL REFERENCES classrooms(id) ON DELETE CASCADE,

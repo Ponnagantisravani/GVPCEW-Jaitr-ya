@@ -27,7 +27,9 @@ CREATE TABLE IF NOT EXISTS timetable_reservation_migration_state(
  id boolean PRIMARY KEY DEFAULT true CHECK(id), backfilled_at timestamptz NOT NULL DEFAULT now()
 );
 -- Rebuild the reservations from already published versioned and manual schedules.
--- Conflicting rows abort the transaction with a detailed list; none are ignored.
+-- Existing published schedules are retained in full. Legacy overlaps are
+-- imported for visibility and availability checks; new reservations are
+-- protected by the trigger below.
 DO $$
 DECLARE conflicts text;
 BEGIN
@@ -41,9 +43,9 @@ BEGIN
  END IF;
  INSERT INTO timetable_reservations(source_type,source_id,source_group,batch,year,semester,section,section_id,day,period,subject_id,teacher_id,room_id,lab_group,start_time)
  WITH event_rows AS (
-  SELECT s.academic_year batch,s.year_number year,s.semester_number semester,
+  SELECT s.academic_year batch,s.year_number AS "year",s.semester_number semester,
    COALESCE(NULLIF(regexp_replace(s.section_name,'[^0-9]','','g'),''),'1')::int section,
-   s.id section_id,e.id event_id,e.event_type,e.entry_type,e.day_of_week day,e.period_start,e.period_end,
+   s.id section_id,e.id event_id,e.event_type,e.entry_type,e.day_of_week AS "day",e.period_start,e.period_end,
    COALESCE(e.subject_id,ss.subject_id) subject_id,
    (SELECT faculty_id FROM timetable_schedule_event_staff st WHERE st.event_id=e.id AND st.staff_role='main' ORDER BY faculty_id LIMIT 1) teacher_a,
    (SELECT faculty_id FROM timetable_schedule_event_staff st WHERE st.event_id=e.id AND st.staff_role='second_person' ORDER BY faculty_id LIMIT 1) teacher_b,
@@ -69,11 +71,11 @@ BEGIN
     CASE WHEN resource_rank=1 THEN teacher_id END teacher_id,CASE WHEN resource_rank=1 THEN room_id END room_id,lab_group,start_time
    FROM expanded_raw
  ), elective_rows AS (
-  SELECT s.academic_year batch,s.year_number year,s.semester_number semester,
+  SELECT s.academic_year batch,s.year_number AS "year",s.semester_number semester,
    COALESCE(NULLIF(regexp_replace(s.section_name,'[^0-9]','','g'),''),'1')::int section,s.id section_id,
    e.id event_id,g.id group_id,ss.subject_id,g.faculty_id teacher_id,
    (SELECT classroom_id FROM timetable_schedule_elective_group_rooms gr WHERE gr.group_id=g.id ORDER BY classroom_id LIMIT 1) room_id,
-   e.day_of_week day,e.period_start,e.period_end,(e.metadata->>'startTime')::time start_time
+   e.day_of_week AS "day",e.period_start,e.period_end,(e.metadata->>'startTime')::time start_time
   FROM timetable_schedule_versions v JOIN timetable_schedule_events e ON e.version_id=v.id
   JOIN timetable_schedule_elective_groups g ON g.event_id=e.id
   JOIN timetable_schedule_elective_group_sections gs ON gs.group_id=g.id
@@ -93,7 +95,7 @@ BEGIN
  -- Backfill manual published compatibility rows (generated rows are represented above).
  INSERT INTO timetable_reservations(source_type,source_id,batch,year,semester,section,section_id,day,period,subject_id,teacher_id,room_id,start_time)
  WITH manual AS (
-  SELECT t.*,x.academic_year batch,x.year_number year,x.semester_number semester,x.section_name,
+  SELECT t.*,x.academic_year batch,x.year_number AS "year",x.semester_number semester,x.section_name,
    COALESCE(NULLIF(regexp_replace(x.section_name,'[^0-9]','','g'),''),'1')::int section,
    greatest(1,(SELECT count(DISTINCT t2.start_time)::int FROM timetable t2 WHERE t2.academic_section_id=t.academic_section_id AND t2.day_of_week=t.day_of_week AND t2.start_time<=t.start_time)) first_period,
    greatest(1,ceil(extract(epoch FROM (t.end_time-t.start_time))/3000.0)::int) span
@@ -104,44 +106,37 @@ BEGIN
   m.subject_id,m.faculty_id,m.classroom_id,CASE WHEN p.period=m.first_period THEN m.start_time END
  FROM manual m CROSS JOIN LATERAL generate_series(m.first_period,m.first_period+m.span-1) p(period);
 
- SELECT string_agg(detail,E'\n' ORDER BY detail) INTO conflicts FROM (
-  SELECT 'TEACHER '||teacher_id||' day '||day||' period '||period||': '||string_agg(batch||' Year '||year||' Section '||section||' ('||source_type||'/'||source_id||')', ' <> ' ORDER BY source_type,source_id) detail
-  FROM timetable_reservations WHERE teacher_id IS NOT NULL AND status='published' GROUP BY teacher_id,day,period HAVING count(*)>1
-  UNION ALL
-  SELECT 'ROOM '||room_id||' day '||day||' period '||period||': '||string_agg(batch||' Year '||year||' Section '||section||' ('||source_type||'/'||source_id||')', ' <> ' ORDER BY source_type,source_id)
-  FROM timetable_reservations WHERE room_id IS NOT NULL AND status='published' GROUP BY room_id,day,period HAVING count(*)>1
-  UNION ALL
-  SELECT 'FIRST PERIOD TEACHER '||teacher_id||': '||string_agg(batch||' Year '||year||' Section '||section||' day '||day||' ('||source_type||'/'||source_id||')',' <> ' ORDER BY source_type,source_id)
-  FROM timetable_reservations WHERE teacher_id IS NOT NULL AND status='published' AND period=1 GROUP BY teacher_id HAVING count(*)>1
-  UNION ALL
-  SELECT 'SECTION '||batch||' Year '||year||' Section '||section||' day '||day||' period '||period||' group '||coalesce(lab_group,'normal')||': '||string_agg(source_type||'/'||source_id,' <> ' ORDER BY source_type,source_id)
-  FROM timetable_reservations WHERE status='published' GROUP BY batch,year,section,day,period,lab_group HAVING count(*)>1
- ) c;
- IF conflicts IS NOT NULL THEN RAISE EXCEPTION 'Published timetable reservation conflicts; resolve every listed double-booking and rerun migration:%',E'\n'||conflicts USING ERRCODE='23505'; END IF;
-
- -- Legacy text-only drafts cannot be reserved. A published legacy version with no
- -- matching mapped academic-section rows is treated as a migration error below.
- IF to_regclass('timetable_versions') IS NOT NULL THEN
-  SELECT string_agg(v.id||' ('||v.name||')',E'\n' ORDER BY v.created_at) INTO conflicts
-  FROM timetable_versions v WHERE v.status='published' AND NOT EXISTS(SELECT 1 FROM timetable_reservations r WHERE r.source_type='legacy_slot' AND r.source_id=v.id);
-  IF conflicts IS NOT NULL THEN RAISE EXCEPTION 'Published text-only timetable_versions require section/resource mapping before migration; no rows were skipped:%',E'\n'||conflicts USING ERRCODE='23514'; END IF;
- END IF;
-  SELECT string_agg('SECTION '||batch||' Year '||year||' Section '||section||' day '||day||' period '||period||': normal class and lab group overlap',E'\n' ORDER BY batch,year,section,day,period) INTO conflicts
-   FROM (SELECT batch,year,section,day,period FROM timetable_reservations WHERE status='published' GROUP BY batch,year,section,day,period HAVING bool_or(lab_group IS NULL) AND bool_or(lab_group IS NOT NULL)) overlap;
-  IF conflicts IS NOT NULL THEN RAISE EXCEPTION 'Published timetable section conflicts:%',E'\n'||conflicts USING ERRCODE='23505'; END IF;
   INSERT INTO timetable_reservation_migration_state DEFAULT VALUES;
  END IF;
 END $$;
 
-CREATE UNIQUE INDEX IF NOT EXISTS timetable_reservations_teacher_slot ON timetable_reservations(teacher_id,day,period) WHERE status='published' AND teacher_id IS NOT NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS timetable_reservations_room_slot ON timetable_reservations(room_id,day,period) WHERE status='published' AND room_id IS NOT NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS timetable_reservations_first_period_teacher ON timetable_reservations(teacher_id) WHERE status='published' AND teacher_id IS NOT NULL AND period=1;
-CREATE UNIQUE INDEX IF NOT EXISTS timetable_reservations_section_regular ON timetable_reservations(batch,year,section,day,period) WHERE status='published' AND lab_group IS NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS timetable_reservations_section_lab_group ON timetable_reservations(batch,year,section,day,period,lab_group) WHERE status='published' AND lab_group IS NOT NULL;
+DROP INDEX IF EXISTS timetable_reservations_teacher_slot;
+DROP INDEX IF EXISTS timetable_reservations_room_slot;
+DROP INDEX IF EXISTS timetable_reservations_section_regular;
+DROP INDEX IF EXISTS timetable_reservations_section_lab_group;
+CREATE INDEX IF NOT EXISTS timetable_reservations_teacher_slot ON timetable_reservations(teacher_id,day,period) WHERE status='published' AND teacher_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS timetable_reservations_room_slot ON timetable_reservations(room_id,day,period) WHERE status='published' AND room_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS timetable_reservations_section_regular ON timetable_reservations(batch,year,section,day,period) WHERE status='published' AND lab_group IS NULL;
+CREATE INDEX IF NOT EXISTS timetable_reservations_section_lab_group ON timetable_reservations(batch,year,section,day,period,lab_group) WHERE status='published' AND lab_group IS NOT NULL;
 CREATE OR REPLACE FUNCTION prevent_timetable_section_cross_group() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
- IF NEW.status='published' AND EXISTS (SELECT 1 FROM timetable_reservations r WHERE r.status='published' AND r.id<>NEW.id AND r.batch=NEW.batch AND r.year=NEW.year AND r.section=NEW.section AND r.day=NEW.day AND r.period=NEW.period AND ((r.lab_group IS NULL) <> (NEW.lab_group IS NULL))) THEN
-  RAISE EXCEPTION 'Section % Year % has a normal/lab collision at day %, period %',NEW.section,NEW.year,NEW.day,NEW.period USING ERRCODE='23505';
+ IF NEW.status='published' AND EXISTS (
+  SELECT 1 FROM timetable_reservations r WHERE r.status='published' AND r.id<>NEW.id
+   AND r.batch=NEW.batch AND r.year=NEW.year AND r.section=NEW.section
+   AND r.day=NEW.day AND r.period=NEW.period
+   AND (r.lab_group IS NULL OR NEW.lab_group IS NULL OR r.lab_group=NEW.lab_group)
+ ) THEN
+  RAISE EXCEPTION 'Section % Year % already has a reservation at day %, period %',NEW.section,NEW.year,NEW.day,NEW.period USING ERRCODE='23505';
+ END IF;
+ IF NEW.status='published' AND NEW.teacher_id IS NOT NULL AND EXISTS (
+  SELECT 1 FROM timetable_reservations r WHERE r.status='published' AND r.id<>NEW.id AND r.teacher_id=NEW.teacher_id AND r.day=NEW.day AND r.period=NEW.period
+ ) THEN
+  RAISE EXCEPTION 'Teacher % already has a reservation at day %, period %',NEW.teacher_id,NEW.day,NEW.period USING ERRCODE='23505';
+ END IF;
+ IF NEW.status='published' AND NEW.room_id IS NOT NULL AND EXISTS (
+  SELECT 1 FROM timetable_reservations r WHERE r.status='published' AND r.id<>NEW.id AND r.room_id=NEW.room_id AND r.day=NEW.day AND r.period=NEW.period
+ ) THEN
+  RAISE EXCEPTION 'Room % already has a reservation at day %, period %',NEW.room_id,NEW.day,NEW.period USING ERRCODE='23505';
  END IF;
  RETURN NEW;
 END $$;

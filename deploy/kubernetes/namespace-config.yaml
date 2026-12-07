@@ -16,3 +16,4 @@ data:
   DATABASE_SSL_MODE: "disable"
   TRUST_PROXY: "1"
   ALLOWED_ORIGINS: "http://localhost:30080,http://127.0.0.1:30080"
+  TIMETABLE_SOLVER_URL: "http://gvpcew-timetable-solver:8000"

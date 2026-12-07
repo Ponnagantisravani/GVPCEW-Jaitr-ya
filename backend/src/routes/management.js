@@ -9,7 +9,7 @@ managementRouter.get('/catalog',async(req,res)=>{
  const access=await academicAccess(req),args=[access.institutionWide,access.departmentIds];
  const [departments,subjects,faculty,classrooms,sections,students,requests,sectionSubjects]=await Promise.all([
  pool.query('select * from departments where $1 or id=any($2::uuid[]) order by name',args),pool.query('select * from subjects where $1 or department_id=any($2::uuid[]) order by code',args),
- pool.query('select f.*,u.full_name from faculty f join users u on u.id=f.user_id where $1 or f.department_id=any($2::uuid[]) order by u.full_name',args),
+ pool.query('select f.*,u.full_name from faculty f join users u on u.id=f.user_id where f.active and ($1 or f.department_id=any($2::uuid[])) order by u.full_name',args),
  pool.query('select * from classrooms order by room_code'),
  pool.query(`select x.*,d.name department,(select count(*)::int from students where academic_section_id=x.id) students from academic_sections x join departments d on d.id=x.department_id where $1 or x.department_id=any($2::uuid[]) order by d.name,x.year_number,x.section_name`,args),
  pool.query('select s.id,s.roll_number,s.academic_section_id,u.full_name from students s join users u on u.id=s.user_id where $1 or s.department_id=any($2::uuid[]) order by s.roll_number',args),
@@ -32,14 +32,14 @@ managementRouter.post('/catalog/:type',async(req,res)=>{
  const access=await academicAccess(req);
  if(['departments','classrooms'].includes(type)&&!access.institutionWide)throw forbidden('Only institution-wide administrators can create departments or rooms.');
  if(parsed.data.department_id)await requireDepartment(req,parsed.data.department_id);
- if(parsed.data.faculty_id){const assigned=await pool.query('select department_id from faculty where id=$1',[parsed.data.faculty_id]);if(!assigned.rows[0])throw forbidden();await requireDepartment(req,assigned.rows[0].department_id);}
+ if(parsed.data.faculty_id){const assigned=await pool.query('select department_id from faculty where id=$1 and active',[parsed.data.faculty_id]);if(!assigned.rows[0])throw forbidden();await requireDepartment(req,assigned.rows[0].department_id);}
  const keys=Object.keys(parsed.data),table=type==='sections'?'academic_sections':type;
  const {rows}=await pool.query(`insert into ${table}(${keys.join(',')}) values(${keys.map((_,i)=>'$'+(i+1)).join(',')}) returning *`,Object.values(parsed.data));res.status(201).json({record:rows[0]});
 });
 managementRouter.patch('/subjects/:id',async(req,res)=>{
  const parsed=z.object({facultyId:z.string().uuid().nullable()}).safeParse(req.body);if(!parsed.success)return res.status(400).json({message:'Choose a faculty member.'});
  const original=await pool.query('select department_id from subjects where id=$1',[req.params.id]);if(!original.rows[0])throw forbidden();await requireDepartment(req,original.rows[0].department_id);
- if(parsed.data.facultyId){const faculty=await pool.query('select department_id from faculty where id=$1',[parsed.data.facultyId]);if(!faculty.rows[0])throw forbidden();await requireDepartment(req,faculty.rows[0].department_id);}
+ if(parsed.data.facultyId){const faculty=await pool.query('select department_id from faculty where id=$1 and active',[parsed.data.facultyId]);if(!faculty.rows[0])throw forbidden();await requireDepartment(req,faculty.rows[0].department_id);}
  const {rowCount}=await pool.query('update subjects set faculty_id=$2 where id=$1',[req.params.id,parsed.data.facultyId]);if(!rowCount)return res.status(404).json({message:'Subject not found.'});res.json({message:'Faculty assignment updated.'});
 });
 managementRouter.post('/sections/:id/students',allowRoles('admin'),async(req,res)=>{
@@ -52,7 +52,7 @@ managementRouter.get('/reports',async(req,res)=>{
  const access=await academicAccess(req);
  const {rows}=await pool.query(`select d.name department,
  (select count(*)::int from students s where s.department_id=d.id) students,
- (select count(*)::int from faculty f where f.department_id=d.id) faculty,
+ (select count(*)::int from faculty f where f.department_id=d.id and f.active) faculty,
  (select count(*)::int from subjects s where s.department_id=d.id) subjects,
  (select round(100.0*count(*) filter(where a.status in ('present','late'))/nullif(count(*),0),1) from attendance a join students s on s.id=a.student_id where s.department_id=d.id) attendance,
  (select round(avg(100.0*m.score/nullif(m.maximum_score,0)),1) from marks m join students s on s.id=m.student_id where s.department_id=d.id) marks

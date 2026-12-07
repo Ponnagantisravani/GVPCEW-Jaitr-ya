@@ -1,0 +1,10 @@
+import React,{useEffect,useState} from 'react';
+import {api} from './api.js';
+
+const roman=['I','II','III','IV'];
+export function ActiveSemesterSettings({departmentId,program='B.Tech',academicYear,onActiveChange}){
+ const [values,setValues]=useState({}),[meta,setMeta]=useState([]),[saving,setSaving]=useState(false),[error,setError]=useState('');
+ useEffect(()=>{if(!departmentId||!academicYear)return;api.get('/timetable/active-semesters',{params:{departmentId,program,academicYear}}).then(({data})=>{setValues(data.activeSemesters||{});onActiveChange?.(data.activeSemesters||{});setMeta(data.years||[]);}).catch(e=>setError(e.response?.data?.message||'Active semesters could not be loaded.'));},[departmentId,program,academicYear]);
+ async function choose(year,semester){const info=meta.find(x=>Number(x.year_number)===year);if(info?.has_versions&&!window.confirm('Changing the semester will not delete the existing timetable, but a new one must be generated. Continue?'))return;const next={...values,[year]:semester};setSaving(true);setError('');try{const {data}=await api.put('/timetable/active-semesters',{departmentId,program,academicYear,activeSemesters:next});setValues(next);onActiveChange?.(next);if(data.yearsWithExistingTimetables?.includes(year))setError(`Year ${roman[year-1]} has saved timetables. They were kept; generate a new timetable for the active semester.`);}catch(e){setError(e.response?.data?.message||'Active semester could not be saved.');}finally{setSaving(false);}}
+ return <section className="tw-card"><h2>Active semester by year {saving&&<small>Saving…</small>}</h2><div className="tw-resource-grid">{[1,2,3,4].map(year=><label key={year}>Year {roman[year-1]} · Sem {values[year]||year*2-1} (active)<select value={values[year]||year*2-1} disabled={saving||!departmentId||!academicYear} onChange={e=>choose(year,Number(e.target.value))}><option value={year*2-1}>Sem {year*2-1}</option><option value={year*2}>Sem {year*2}</option></select></label>)}</div>{error&&<p role="status">{error}</p>}{!departmentId&&<p>Choose a department to set active semesters.</p>}</section>;
+}

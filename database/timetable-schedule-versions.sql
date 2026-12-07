@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS timetable_schedule_versions (
   semester_number integer NOT NULL CHECK(semester_number BETWEEN 1 AND 8),
   structure_id uuid REFERENCES syllabus_structures(id) ON DELETE SET NULL,
   handoff_submission_id uuid REFERENCES hod_assignment_submissions(id) ON DELETE SET NULL,
+  coordinator_sheet_id uuid REFERENCES coordinator_assignment_sheets(id) ON DELETE SET NULL,
   version_number integer NOT NULL,
   status text NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published','out_of_date')),
   settings_snapshot jsonb NOT NULL DEFAULT '{}'::jsonb,
@@ -23,6 +24,8 @@ CREATE TABLE IF NOT EXISTS timetable_schedule_versions (
   published_at timestamptz,
   UNIQUE(department_id,academic_year,semester_number,version_number)
 );
+ALTER TABLE timetable_schedule_versions
+ ADD COLUMN IF NOT EXISTS coordinator_sheet_id uuid REFERENCES coordinator_assignment_sheets(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS timetable_schedule_versions_scope
  ON timetable_schedule_versions(department_id,academic_year,semester_number,created_at DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS timetable_schedule_one_published_scope

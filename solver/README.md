@@ -14,7 +14,9 @@ second persons are resource IDs, never display names.
 The solver enforces class, teacher, second-person, room, and lab-venue
 collisions; working days, teacher availability and weekly/daily/first-period
 limits; aligned elective/Honors blocks; classroom capacity; and three-period
-labs that fit within one half-day with at most three running at once. Responses
+labs that fit within one half-day with at most three running at once. Continuous
+blocks use the section classroom, need no assistant or lab room, and stay on one
+side of lunch. Responses
 are `feasible`, `infeasible`, or `timeout`, with a readable explanation where
 there is no schedule. PostgreSQL storage and publication remain in the Node API.
 

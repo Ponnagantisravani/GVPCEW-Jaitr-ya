@@ -17,7 +17,7 @@ if(['localhost','127.0.0.1','[::1]'].includes(databaseUrl.hostname.toLowerCase()
  databaseUrl.hostname='host.docker.internal';
  values.DATABASE_URL=databaseUrl.href;
 }
-const runtimeKeys=new Set(['NODE_ENV','PORT','DATABASE_SSL_MODE','TRUST_PROXY','ALLOWED_ORIGINS']);
+const runtimeKeys=new Set(['NODE_ENV','PORT','DATABASE_SSL_MODE','TRUST_PROXY','ALLOWED_ORIGINS','TIMETABLE_SOLVER_URL']);
 const data=Object.fromEntries(Object.entries(values).filter(([key,value])=>!runtimeKeys.has(key)&&value!==''));
 const encoded=Object.fromEntries(Object.entries(data).map(([key,value])=>[key,Buffer.from(value,'utf8').toString('base64')]));
 const manifest={apiVersion:'v1',kind:'Secret',metadata:{name:'gvpcew-backend-secrets',namespace:'gvpcew-campus'},type:'Opaque',data:encoded};

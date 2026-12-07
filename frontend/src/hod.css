@@ -15,3 +15,118 @@
 .hod-assignment-progress{display:grid;gap:4px;max-width:560px;padding:10px 13px;border-radius:8px;font-size:13px;line-height:1.4}.hod-assignment-progress.incomplete{background:#fff3d5;color:#704d00}.hod-assignment-progress.complete{background:#e8f3ed;color:#174d3d}.hod-assignment-progress strong{font-size:14px}.hod-assignment-footer{align-items:flex-start}.hod-assignment-footer .hod-actions{align-items:flex-start}
 .hod-assignment-footer .hod-assignment-save{background:#fff;color:#174d3d;border:1px solid #174d3d}
 .hod-coordinator-draft-label{color:#805300!important;font-weight:700;font-size:10px!important}
+
+/* The editable coordinator sheet is a full-width workspace rather than a report card. */
+.coordinator-assignment-reference{gap:0;background:#fff;border:1px solid #e5e0d3;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(31,48,39,.04)}
+.coordinator-assignment-heading{display:grid;gap:3px;margin:0;padding:18px 20px 14px;border-bottom:1px solid #e5e0d3}
+.coordinator-assignment-heading h2{font-size:22px;line-height:1.25}
+.coordinator-assignment-heading .hod-assignment-subtitle{font-size:12px}
+.coordinator-assignment-settings{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:0;border-radius:0;border-bottom:1px solid #e5e0d3;padding:14px 16px!important}
+.coordinator-assignment-settings label{display:flex;align-items:center;gap:5px;color:#33443b;font-size:12px;font-weight:500;white-space:nowrap}
+.coordinator-assignment-settings select,.coordinator-assignment-settings input:not([type=checkbox]){min-height:32px;padding:5px 7px;border:1px solid #cfc9bc;border-radius:4px;background:#fff;color:#172f28;font-size:12px}
+.coordinator-assignment-settings label:first-child select{width:220px}
+.coordinator-assignment-settings label:nth-child(2) input{width:110px}
+.coordinator-assignment-settings label:nth-child(3) input{width:110px}
+.coordinator-assignment-settings label:nth-child(6) select{width:190px}
+.coordinator-assignment-settings button,.coordinator-assignment-toolbar button{min-height:30px;padding:5px 9px;border:1px solid #bdb8ad;border-radius:4px;background:#f8f8f7;color:#162d24;font-size:12px;font-weight:600}
+.coordinator-save-state{font-size:12px;color:#126b4f}
+.coordinator-edit-state{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;white-space:nowrap}
+.coordinator-edit-state input{width:16px;height:16px}
+.coordinator-assignment-tabs{padding:0 14px;border-bottom:1px solid #e5e0d3}
+.coordinator-assignment-tabs button{padding:10px 12px;font-size:12px}
+.coordinator-assignment-reference>.coordinator-assignment-toolbar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:9px 14px;border-bottom:1px solid #e5e0d3}
+.coordinator-assignment-toolbar span{margin-left:4px;color:#53675d;font-size:11px}
+.coordinator-assignment-reference>.coordinator-assignment-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 14px 0;padding:10px 12px!important;border-radius:9px}
+.coordinator-assignment-meta h3{margin-right:8px;font-size:15px}
+.coordinator-assignment-meta label{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:500}
+.coordinator-assignment-meta input{min-height:30px!important;padding:4px 6px!important;font-size:12px!important}
+.coordinator-assignment-reference>.hod-pref-table-scroll{margin:12px 14px 0}
+.coordinator-assignment-reference>.hod-pref-table-scroll:last-of-type{margin-bottom:10px}
+.coordinator-assignment-reference .hod-coordinator-table{min-width:760px}
+.coordinator-assignment-reference>p:last-child{margin:5px 14px 12px;color:#53675d;font-size:11px}
+.coordinator-assignment-reference>.coordinator-bulk-preview{margin:10px 14px;padding:12px!important}
+@media(max-width:760px){.coordinator-assignment-settings{align-items:stretch}.coordinator-assignment-settings label{flex-wrap:wrap}.coordinator-edit-state{margin-left:0}.coordinator-assignment-heading{padding:14px}.coordinator-assignment-meta{align-items:flex-start!important}}
+
+/* Compact coordinator overview shown in the assignment sheet reference. */
+.coordinator-assignment-reference{gap:0;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
+.coordinator-assignment-context{margin:0 0 26px;color:#53675d;font-size:11px!important;line-height:1.3}
+.coordinator-assignment-tabs{min-height:34px;padding:0 8px;border:1px solid #e5e0d3;border-bottom:1px solid #e5e0d3;border-radius:9px 9px 0 0;background:#fff}
+.coordinator-assignment-tabs button{min-height:33px;padding:7px 12px;font-size:10px}
+.coordinator-assignment-tabs button.active{border-bottom-width:2px}
+.coordinator-overview-year{display:grid;gap:12px;padding-top:12px}
+.coordinator-overview-term{display:grid;gap:7px;min-width:0}
+.coordinator-overview-term-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:16px}
+.coordinator-overview-term-heading h3{margin:0;color:#17362a;font-size:12px;font-weight:700}
+.coordinator-overview-term-heading span{color:#627166;font-size:9px}
+.coordinator-overview-scroll{border-radius:7px}
+.coordinator-overview-scroll .hod-coordinator-table{min-width:700px;table-layout:fixed}
+.coordinator-overview-scroll .hod-coordinator-table th:first-child,.coordinator-overview-scroll .hod-coordinator-table td:first-child{width:22%;text-align:left}
+.coordinator-overview-scroll .hod-coordinator-table th:nth-child(2){width:11%}
+.coordinator-overview-scroll .hod-coordinator-table th:nth-child(3){width:11%}
+.coordinator-overview-scroll .hod-coordinator-table th:nth-child(n+4){width:auto}
+.coordinator-overview-scroll .hod-coordinator-table th,.coordinator-overview-scroll .hod-coordinator-table td{padding:7px 8px;border-color:#e3ddcf}
+.coordinator-overview-scroll .hod-coordinator-table th{font-size:8px;letter-spacing:.06em;background:#fbfaf5}
+.coordinator-overview-scroll .hod-coordinator-table td{font-size:9px;line-height:1.3}
+.coordinator-overview-scroll .hod-coordinator-table td:first-child{font-size:9px}
+.coordinator-overview-scroll .hod-coordinator-table td:first-child small{margin-top:2px;font-size:8px}
+.coordinator-overview-scroll .hod-coordinator-table th small{margin-top:3px;font-size:7px}
+.coordinator-overview-scroll .hod-coordinator-table td .hod-coordinator-missing{font-size:9px}
+.coordinator-overview-term .hod-coordinator-empty{padding:10px;font-size:10px}
+@media(max-width:700px){.coordinator-assignment-context{margin-bottom:16px}.coordinator-overview-term-heading{align-items:flex-start}.coordinator-overview-year{gap:10px}}
+
+/* Semester-at-a-time coordinator assignment editor. */
+.coordinator-semester-sheet{display:grid;gap:12px;min-width:0}
+.coordinator-sheet-heading{display:grid;gap:3px;margin:0 0 2px}
+.coordinator-sheet-heading h2{font-size:clamp(24px,2vw,32px);text-transform:none}
+.coordinator-sheet-heading>p:last-child{margin:0;color:#596c62;font-size:13px}
+.coordinator-sheet-settings{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 14px;border:1px solid #d8ceb5;border-radius:10px;background:#fff}
+.coordinator-sheet-settings label,.coordinator-section-row label{display:flex;align-items:center;gap:8px;color:#53675d;font-size:12px;font-weight:600}
+.coordinator-sheet-settings select,.coordinator-sheet-settings input,.coordinator-section-row input{min-height:34px;padding:5px 9px;border:1px solid #cfc5ab;border-radius:6px;background:#fff;color:#20352b}
+.coordinator-sheet-settings label:first-child select{width:min(28vw,360px)}
+.coordinator-sheet-settings label:nth-child(2) input,.coordinator-sheet-settings label:nth-child(3) input{width:130px}
+.coordinator-sheet-settings strong{color:#187342;font-size:13px}
+.coordinator-year-tabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.coordinator-year-tabs button{min-height:38px;padding:8px 14px;border:0;border-radius:8px;background:transparent;color:#596c62;font-weight:600}
+.coordinator-year-tabs button.active{background:#e8e3d2;color:#1f3229}
+.coordinator-semester-controls{display:grid;grid-template-columns:minmax(420px,.95fr) minmax(300px,1.15fr);gap:18px;align-items:center}
+.coordinator-semester-switch{display:grid;grid-template-columns:1fr 1fr;padding:4px;border:1px solid #d8ceb5;border-radius:10px;background:#fff}
+.coordinator-semester-switch button{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px;padding:8px 12px;border:0;border-radius:8px;background:transparent;color:#293b32;text-align:left;font-weight:650}
+.coordinator-semester-switch button span{color:#6a7d72;font-size:11px;font-weight:500;white-space:nowrap}
+.coordinator-semester-switch button b{position:absolute;right:8px;top:-8px;padding:2px 6px;border-radius:8px;background:#e3f1e7;color:#187342;font-size:9px}
+.coordinator-semester-switch button.active{background:#1c5b47;color:#fff}
+.coordinator-semester-switch button.active span{color:#e0ede6}
+.coordinator-active-toggle{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 13px;border:1px solid #a5d3b2;border-radius:10px;background:#e8f4eb;color:#187342;font-size:13px;font-weight:700}
+.coordinator-active-toggle input{width:20px;height:20px;accent-color:#187342}
+.coordinator-assignment-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.coordinator-assignment-toolbar button,.coordinator-bulk-preview button{min-height:36px;padding:7px 12px;border:1px solid #cfc5ab;border-radius:7px;background:#fff;color:#25372e;font-size:12px;font-weight:650}
+.coordinator-assignment-toolbar button:disabled{opacity:.55}
+.coordinator-assignment-toolbar span{margin-left:auto;color:#197343;font-size:12px;font-weight:600}
+.coordinator-section-row{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:10px 14px;border:1px solid #d8ceb5;border-radius:9px;background:#fff}
+.coordinator-section-row h3{margin:0 auto 0 0;color:#24372d;font-size:16px}
+.coordinator-section-row label input[type=number]{width:65px}
+.coordinator-section-row label input:not([type=number]){width:180px}
+.coordinator-edit-table-wrap{border-radius:9px;background:#fff}
+.coordinator-edit-table{min-width:900px;table-layout:fixed}
+.coordinator-edit-table th:first-child,.coordinator-edit-table td:first-child{width:21%;text-align:left}
+.coordinator-edit-table th:nth-child(2){width:8%}.coordinator-edit-table th:nth-child(3){width:7%}
+.coordinator-edit-table th:nth-child(n+4){width:auto}
+.coordinator-edit-table td{vertical-align:middle}
+.coordinator-edit-table td:first-child>input{width:100%;min-height:29px;padding:4px 6px;border:1px solid #d5cbb6;border-radius:5px;font-size:11px}
+.coordinator-edit-table td:first-child>input[aria-label="Subject code"]{margin-top:4px}
+.coordinator-edit-table td>select,.coordinator-edit-table td>input[type=number]{max-width:100%;min-height:32px;padding:4px 6px;border:1px solid #d5cbb6;border-radius:5px;font-size:11px}
+.coordinator-teacher-cell{position:relative;min-width:110px}
+.coordinator-teacher-cell>input{width:100%;min-height:36px;padding:6px 8px;border:1px solid #cfc5ab;border-radius:6px;background:#fff;color:#24372d;font-size:11px}
+.coordinator-teacher-cell.unassigned>input{border-color:#ee8b8b;background:#fff2f2;color:#b52828;font-weight:650}
+.coordinator-teacher-options{position:absolute;z-index:4;top:100%;left:0;right:0;display:none;max-height:190px;overflow:auto;padding:5px;border:1px solid #d5cbb6;border-radius:6px;background:#fff;box-shadow:0 4px 14px #20352b24}
+.coordinator-teacher-cell:focus-within .coordinator-teacher-options{display:grid;gap:2px}
+.coordinator-teacher-options label{display:flex;align-items:center;gap:6px;padding:4px;font-size:10px;font-weight:500;white-space:normal}
+.coordinator-teacher-options input{width:13px;height:13px;accent-color:#17674e}
+.coordinator-teacher-values{display:flex;flex-wrap:wrap;gap:4px;font-size:14px}.coordinator-teacher-values span{display:inline-flex;align-items:center;gap:5px}.coordinator-teacher-values em,.coordinator-teacher-options em{font-size:11px;font-style:normal;color:#17674e;background:#e5f3e9;border-radius:8px;padding:2px 6px}.coordinator-teacher-options>button,.teacher-similar button,.teacher-name-warning button{border:0;background:white;text-align:left;padding:7px 9px;font-size:13px;cursor:pointer;color:#18352b}.coordinator-teacher-options>button:hover,.teacher-similar button:hover{background:#eef5ff}.teacher-similar,.teacher-name-warning{display:grid;gap:5px;border-top:1px solid #ded6c6;padding:7px;font-size:12px}.teacher-name-warning{color:#875719;background:#fff9ed}.teacher-add-option{font-weight:600!important;color:#1553a0!important}.coordinator-new-teachers{padding:12px;border:1px solid #d9d0bf;border-radius:8px;background:#fff}.coordinator-new-teachers article{display:flex;align-items:center;gap:8px;border-top:1px solid #eee7d8;padding:9px 0;font-size:14px}.coordinator-new-teachers article div{flex:1}.coordinator-new-teachers article small{display:block;color:#68766f;font-size:12px}.coordinator-new-teachers button{font-size:12px}.coordinator-edit-table .coordinator-teacher-cell input{font-size:14px;min-height:32px}
+.coordinator-sheet-help{margin:0 12px;color:#62756b;font-size:11px}
+.coordinator-bulk-preview{display:flex;gap:8px;align-items:center}.coordinator-bulk-preview textarea{flex:1;min-height:65px}
+@media(max-width:900px){.coordinator-semester-controls{grid-template-columns:1fr}.coordinator-assignment-toolbar span{margin-left:0}.coordinator-sheet-settings label:first-child select{width:min(70vw,360px)}}
+@media(max-width:600px){.coordinator-semester-switch button{align-items:flex-start;flex-direction:column}.coordinator-section-row{gap:10px}.coordinator-section-row h3{width:100%}.coordinator-sheet-settings{align-items:flex-start}.coordinator-sheet-settings label{flex-wrap:wrap}}
+.coordinator-edit-table td:first-child>input,.coordinator-edit-table td>select,.coordinator-edit-table td>input[type=number]{font-size:14px}
+.coordinator-teacher-options>button,.teacher-similar,.teacher-name-warning,.teacher-similar button,.teacher-name-warning button{font-size:14px}
+.coordinator-lab-count{display:block;color:#53675d;font-size:12px;font-weight:650}
+.coordinator-teacher-values span button{padding:0 4px;border:0;border-radius:4px;background:#f4eee3;color:#704d32;font-size:11px;cursor:pointer}

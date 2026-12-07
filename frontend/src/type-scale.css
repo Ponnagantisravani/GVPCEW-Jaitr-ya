@@ -1,0 +1,94 @@
+:root {
+  --type-body: 0.9375rem;
+  --type-title: 2rem;
+  --type-section: 1.25rem;
+  --type-subheading: 1rem;
+  --type-helper: 0.875rem;
+  --type-table: 0.875rem;
+  --type-table-heading: 0.8125rem;
+  --type-badge: 0.8125rem;
+  --space-card: 1.375rem;
+}
+
+html { font-size: 16px; }
+body, .shell { font-size: var(--type-body); line-height: 1.5; }
+
+.shell > .content > header h1,
+.shell > .content > header h1 span { font-size: var(--type-title); line-height: 1.2; font-weight: 750; }
+.shell .panel,
+.shell .tw-card,
+.shell .tr-card,
+.shell .hod-pref-card { padding: var(--space-card); }
+.shell :is(.panel, .tw-card, .tr-card, .hod-pref-card) > :is(h2, h3) {
+  font-size: var(--type-section);
+  line-height: 1.35;
+  font-weight: 650;
+}
+.shell label,
+.shell .form-label { font-size: var(--type-subheading); font-weight: 650; }
+.shell :is(p, .muted, .helper-text, .description, [role=alert], .error, .success-message) {
+  font-size: var(--type-helper);
+  line-height: 1.5;
+}
+.shell :is(table th, .portal-table th) {
+  font-size: var(--type-table-heading);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.shell :is(table td, .portal-table td) { font-size: var(--type-table); }
+.shell :is(table th, table td, .portal-table th, .portal-table td) { padding-block: .6875rem; }
+.shell :is(input:not([type=checkbox]):not([type=radio]), select, textarea) {
+  min-height: 2.5rem;
+  font-size: var(--type-body);
+}
+.shell :is(button, .button, a.button) { min-height: 2.5rem; font-size: var(--type-body); font-weight: 650; }
+.shell :is(input[type=checkbox], input[type=radio]) { width: 1.125rem; height: 1.125rem; }
+.shell :is(.badge, .chip, .status-badge) { font-size: var(--type-badge); }
+
+.shell > aside { width: 258px; }
+.shell > aside nav button,
+.shell > aside nav a,
+.shell > aside .sidebar-role-badge,
+.shell > aside select { font-size: .875rem; }
+.shell > aside nav svg { width: 1.125rem; height: 1.125rem; }
+.shell > .content { width: calc(100% - 258px); margin-left: 258px; }
+.shell :is(.portal-table, .tw-table, .tr-grid-wrap, .tr-events, .hod-pref-table-scroll, .hod-table-wrap) {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.shell .tw-table table { min-width: 56.25rem; }
+.shell .tw-data-used .tw-resource-grid>div:last-child { max-height: 12.5rem; overflow: auto; font-size: .875rem; line-height: 1.6; }
+.shell .tw-data-used .tw-resource-grid>div:last-child span { font-size: .875rem; line-height: 1.6; }
+.shell .timetable-wizard > header > p { font-size: var(--type-helper); letter-spacing: .04em; }
+.shell .timetable-wizard > header nav button { min-height: 2.5rem; font-size: .875rem; }
+.shell .tw-toolbar label,
+.shell .tw-card label { font-size: .875rem; }
+.shell .tw-card input[name=special],
+.shell .tw-toolbar input[name=special] { width: min(30rem, 100%); min-width: min(18rem, 100%); }
+
+@media screen {
+  .shell :is(*, *::before, *::after) { font-size: max(0.75rem, 1em); }
+  .shell :is(table td, .portal-table td) { font-size: var(--type-table); }
+  .shell > aside :is(nav button, nav a, .sidebar-role-badge, select) { font-size: .875rem; }
+  .shell :is(.tw-data-used .tw-resource-grid>div:last-child, .tw-data-used .tw-resource-grid>div:last-child span) { font-size: .875rem; }
+  .shell .digital-id-container :is(*, *::before, *::after) { font-size: revert; }
+}
+
+.shell .stats .stat-card > span,
+.shell .stats .stat-card label { font-size: .875rem; }
+.shell .stats .stat-card strong { font-size: 2rem; }
+.shell .stats .stat-card small { font-size: .8125rem; }
+
+@media screen and (max-width: 900px) {
+  .shell > .content { width: 100%; margin-left: 0; }
+  .shell > .content > header h1 { font-size: 1.5rem; }
+  .shell > aside { width: min(20rem, 88vw); }
+  .shell .panel, .shell .tw-card, .shell .tr-card, .shell .hod-pref-card { padding: 1.125rem; }
+}
+
+@media screen and (max-width: 600px) {
+  .shell > .content > header h1 { font-size: 1.375rem; }
+  .shell :is(.portal-table, .tw-table, .tr-grid-wrap, .tr-events, .hod-pref-table-scroll, .hod-table-wrap) { overscroll-behavior-x: contain; }
+}
