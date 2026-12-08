@@ -88,7 +88,7 @@ BEGIN
     RETURNING id INTO new_user;
     INSERT INTO user_roles(user_id,role) VALUES(new_user,'faculty') ON CONFLICT DO NOTHING;
     INSERT INTO faculty(user_id,department_id,employee_code,designation,normalized_name,short_form,active,needs_review)
-    VALUES(new_user,'11111111-1111-1111-1111-111111111111',code_value,'Faculty',
+    VALUES(new_user,NULL,code_value,'Faculty',
       regexp_replace(lower(m.full_name),'[^[:alnum:]]','','g'),m.short_form,true,true)
     RETURNING id INTO new_faculty;
     UPDATE official_faculty_choice SET faculty_id=new_faculty WHERE full_name=m.full_name;
@@ -126,13 +126,17 @@ BEGIN
       archive_reason := 'Outside the official master; retained for historical references';
     END IF;
     FOR ref_row IN
-      SELECT c.conrelid::regclass AS table_name,a.attname AS column_name
+      SELECT c.conrelid::regclass AS table_name,
+        string_agg(format('r.%I=f.%I',src.attname,dst.attname),' AND ' ORDER BY ck.ord) AS join_condition
       FROM pg_constraint c
-      JOIN unnest(c.conkey) WITH ORDINALITY ck(attnum,ord) ON true
-      JOIN pg_attribute a ON a.attrelid=c.conrelid AND a.attnum=ck.attnum
+      JOIN unnest(c.conkey,c.confkey) WITH ORDINALITY ck(source_attnum,target_attnum,ord) ON true
+      JOIN pg_attribute src ON src.attrelid=c.conrelid AND src.attnum=ck.source_attnum
+      JOIN pg_attribute dst ON dst.attrelid=c.confrelid AND dst.attnum=ck.target_attnum
       WHERE c.confrelid='faculty'::regclass AND c.contype='f'
+      GROUP BY c.oid,c.conrelid
     LOOP
-      EXECUTE format('SELECT EXISTS(SELECT 1 FROM %s WHERE %I=$1)',ref_row.table_name,ref_row.column_name)
+      EXECUTE format('SELECT EXISTS(SELECT 1 FROM %s r JOIN faculty f ON %s WHERE f.id=$1)',
+        ref_row.table_name,ref_row.join_condition)
         INTO has_ref USING person.id;
       IF has_ref THEN ref_count:=ref_count+1; END IF;
     END LOOP;
