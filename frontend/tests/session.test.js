@@ -1,6 +1,6 @@
 import {test, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import {readSession, rememberAttendanceLink, destinationForRole,preferredRole,roleForPath,accountStorageKey,assignedRoles} from '../src/session.js';
+import {readSession, rememberAttendanceLink, destinationForRole,preferredRole,roleForPath,accountStorageKey,assignedRoles,rolePaths} from '../src/session.js';
 const storage = () => { const values = new Map(); return {getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value)),removeItem:key=>values.delete(key)}; };
 beforeEach(()=>{globalThis.localStorage=storage();globalThis.sessionStorage=storage();globalThis.window={location:{pathname:'/student.html',search:''}};});
 test('malformed and incomplete sessions return to sign-in',()=>{
@@ -9,6 +9,15 @@ test('malformed and incomplete sessions return to sign-in',()=>{
 test('only known portal roles are used for navigation',()=>{
  localStorage.setItem('gvpcew_session',JSON.stringify({token:'abc',user:{roles:['unknown','student']}}));
  assert.deepEqual(readSession().user.roles,['student']);
+});
+test('role names are normalized and every assigned role has a dashboard destination',()=>{
+ const roles=assignedRoles({roles:['HOD','Academic Coordinator','student-coordinator','Faculty','hod','unknown']});
+ assert.deepEqual(roles,['hod','academic_coordinator','student_coordinator','faculty']);
+ assert.equal(destinationForRole('hod'),'/hod.html');
+ assert.equal(destinationForRole('HOD'),'/hod.html');
+ assert.equal(preferredRole({role:'HOD',roles:['HOD','Faculty']},'hod'),'hod');
+ assert.deepEqual(assignedRoles({roles:'hod'}),[]);
+ for(const [role,path] of Object.entries(rolePaths)){assert.equal(destinationForRole(role),path);assert.equal(roleForPath(path),role);}
 });
 
 test('native campus session replaces another account cached in the web dashboard',()=>{

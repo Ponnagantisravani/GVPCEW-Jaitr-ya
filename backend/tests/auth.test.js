@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import jwt from 'jsonwebtoken';
+import bcrypt from 'bcrypt';
 
 // No external database is contacted: simulate only the account lookup.
 process.env.DATABASE_URL = 'postgresql://test:test@127.0.0.1:5432/test';
@@ -13,8 +14,11 @@ test('API authentication enforces current access and separates enrollment tokens
   const originalQuery = pool.query;
   let roles = ['student'];
   let lookups = 0;
-  pool.query = async () => {
+  const passwordHash=await bcrypt.hash('test-password',4);
+  pool.query = async (sql) => {
     lookups++;
+    if(sql.includes('u.password_hash'))return {rows:[{id:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',full_name:'Test Student',email:'test@example.invalid',role:'student',password_hash:passwordHash,face_enrollment_status:'completed',roles}]};
+    if(sql.includes('from hod_departments'))return {rows:[{department_ids:[]}]};
     return { rows: [{ id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', full_name: 'Test Student',
       email: 'test@example.invalid', role: 'student', roles }] };
   };
@@ -27,7 +31,7 @@ test('API authentication enforces current access and separates enrollment tokens
   });
   const base = `http://127.0.0.1:${server.address().port}/api`;
   const token = claims => jwt.sign({ sub: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', ...claims }, env.jwtSecret, { expiresIn: '5m' });
-  const get = (path, value) => fetch(base + path, { headers: value ? { Authorization: `Bearer ${value}` } : {} });
+  const get = (path, value, role) => fetch(base + path, { headers: value ? { Authorization: `Bearer ${value}`, ...(role?{'X-Portal-Role':role}:{}) } : {} });
 
   assert.equal((await get('/health')).status, 200);
   assert.equal((await get('/auth/me')).status, 401);
@@ -35,7 +39,17 @@ test('API authentication enforces current access and separates enrollment tokens
   assert.equal((await get('/auth/me', token({ purpose: 'face-enrollment', studentId: 'test' }))).status, 401);
   assert.equal(lookups, 0);
 
+  roles=['hod','faculty'];
+  const login=await fetch(base+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'test@example.invalid',password:'test-password'})});
+  assert.equal(login.status,200);
+  const loginData=await login.json();
+  assert.deepEqual(loginData.user.roles,['hod','faculty']);
+  assert.deepEqual((await (await get('/auth/me',loginData.token,'hod')).json()).user.roles,['hod','faculty']);
+  assert.equal((await get('/hod/catalog',loginData.token,'hod')).status,200);
+  assert.equal((await get('/hod/catalog',loginData.token,'admin')).status,403);
+
   const session = token({ roles: ['admin'] });
+  roles=['student'];
   const response = await get('/auth/me', session);
   assert.equal(response.status, 200);
   assert.deepEqual((await response.json()).user.roles, ['student']);

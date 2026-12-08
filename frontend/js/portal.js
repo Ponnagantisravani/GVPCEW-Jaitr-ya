@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RoleDashboard } from '../src/RoleDashboards.jsx';
 import '../css/admin.css';
-import {readSession, rememberAttendanceLink, destinationForRole, preferredRole} from '../src/session.js';
+import {readSession, rememberAttendanceLink, destinationForRole, preferredRole, rolePaths} from '../src/session.js';
 import {api} from '../src/api.js';
 
-export const paths={admin:'/admin.html',faculty:'/faculty.html',academic_coordinator:'/academic-coordinator.html',student:'/student.html',student_coordinator:'/student-coordinator.html'};
+export const paths=rolePaths;
 export function mountDashboard(expectedRole){
   function Page(){
     const [session,setSession]=useState(null),[error,setError]=useState(''),[attempt,setAttempt]=useState(0);

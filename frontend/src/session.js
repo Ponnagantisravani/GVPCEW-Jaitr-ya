@@ -3,11 +3,17 @@ export const rolePaths = {
   faculty: '/faculty.html', academic_coordinator: '/academic-coordinator.html', hod: '/hod.html', admin: '/admin.html'
 };
 
+export function normalizePortalRole(value) {
+  if (typeof value !== 'string') return null;
+  const role = value.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  return Object.hasOwn(rolePaths, role) ? role : null;
+}
+
 export function assignedRoles(user) {
   // Older API versions return a single role. An explicit empty roles list
   // still means access has not been assigned.
   const roles = user?.roles === undefined ? [user?.role] : user.roles;
-  return Array.isArray(roles) ? roles.filter(role => Object.hasOwn(rolePaths, role)) : [];
+  return Array.isArray(roles) ? [...new Set(roles.map(normalizePortalRole).filter(Boolean))] : [];
 }
 
 export function readSession() {
@@ -26,7 +32,8 @@ export function readSession() {
 
 export function preferredRole(user, requested) {
   const roles=assignedRoles(user);
-  return roles.includes(requested)?requested:roles.includes(user?.role)?user.role:roles[0];
+  const requestedRole=normalizePortalRole(requested),primaryRole=normalizePortalRole(user?.role);
+  return roles.includes(requestedRole)?requestedRole:roles.includes(primaryRole)?primaryRole:roles[0];
 }
 export function roleForPath(path) {
   return Object.keys(rolePaths).find(role=>rolePaths[role]===path) || ({'/student':'student','/faculty':'faculty','/admin':'admin','/student-coordinator':'student_coordinator','/academic-coordinator':'academic_coordinator','/hod':'hod','/student-dashboard':'student','/faculty-dashboard':'faculty','/admin-dashboard':'admin','/student/coordinator':'student_coordinator','/academic-coordinator/dashboard':'academic_coordinator'})[path];
@@ -41,10 +48,11 @@ export function rememberAttendanceLink() {
 }
 
 export function destinationForRole(role) {
+  const normalizedRole=normalizePortalRole(role);
   const code = sessionStorage.getItem('gvpcew_attendance_code');
-  if (role === 'student' && /^[A-Z0-9]{10}$/.test(code || '')) {
+  if (normalizedRole === 'student' && /^[A-Z0-9]{10}$/.test(code || '')) {
     sessionStorage.removeItem('gvpcew_attendance_code');
     return rolePaths.student + '?attendanceCode=' + encodeURIComponent(code);
   }
-  return rolePaths[role] || '/index.html';
+  return rolePaths[normalizedRole] || '/index.html';
 }
