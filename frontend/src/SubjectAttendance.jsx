@@ -25,7 +25,7 @@ export function DefaultClassAttendance({section,subjects=[]}){
 export function SubjectAttendanceControl(){
  const catalog=useReport('/attendance/subjects'),current=useReport('/attendance/sessions/current');
  const [subject,setSubject]=useState(''),[period,setPeriod]=useState('1'),[batch,setBatch]=useState(''),[duration,setDuration]=useState('10'),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
- const c=catalog.data,availableSubjects=c?.subjects.filter(s=>c.slots.some(slot=>slot.subject_id===s.subject_id))||[],chosen=availableSubjects.find(s=>s.subject_id===subject),subjectPeriods=[...new Set((c?.slots||[]).filter(slot=>slot.subject_id===subject).map(slot=>slot.period))],session=current.data?.session;
+ const c=catalog.data,availableSubjects=c?.subjects||[],chosen=availableSubjects.find(s=>s.subject_id===subject),subjectPeriods=[1,2,3,4,5],session=current.data?.session;
  const seconds=Math.round(Number(duration)*60),validDuration=Number.isFinite(Number(duration))&&Number(duration)>=.5&&Number(duration)<=30&&Number.isInteger(Number(duration)*60);
  useEffect(()=>{if(!availableSubjects.some(s=>s.subject_id===subject))setSubject(availableSubjects[0]?.subject_id||'');},[availableSubjects,subject]);
  useEffect(()=>{if(subjectPeriods.length&&!subjectPeriods.includes(Number(period)))setPeriod(String(subjectPeriods[0]));},[subjectPeriods,period]);
@@ -39,14 +39,15 @@ export function SubjectAttendanceControl(){
  <label>Current period<select required value={period} onChange={e=>setPeriod(e.target.value)} disabled={!subject}><option value="">Choose…</option>{subjectPeriods.map(p=><option key={p} value={p}>Period {p}</option>)}</select></label>
  <label>Verification<select value="face" disabled><option value="face">Face + blink</option></select></label>
  {chosen?.kind==='lab'&&c.batches.length>0&&<label className="coordinator-session-batch">Lab batch<select required value={batch} onChange={e=>setBatch(e.target.value)}><option value="">Choose…</option>{c.batches.map(b=><option key={b.id} value={b.id}>{b.name} · {b.student_count} students</option>)}</select></label>}
- <p className="coordinator-session-help">Students verify their own face and blink once. Labs cover up to three consecutive periods.</p>
+ <p className="coordinator-session-help">Students verify their own face and blink once. Choose any period, whether or not it appears in today's timetable. Labs cover up to three consecutive periods.</p>
  <label>Duration (minutes)<input required type="number" min="0.5" max="30" step="0.5" value={duration} onChange={e=>setDuration(e.target.value)}/></label>
- <button className="coordinator-session-start" type="submit" disabled={busy||!subject||!period||!validDuration||(chosen?.kind==='lab'&&c.batches.length>0&&!batch)}>{busy?'Starting…':'Start session'}</button>
+ <button className="coordinator-session-start" type="submit" disabled={busy||!c.demo||!subject||!period||!validDuration||(chosen?.kind==='lab'&&c.batches.length>0&&!batch)}>{busy?'Starting…':'Start session'}</button>
  </form>
+ {!c.demo&&<p className="coordinator-session-help coordinator-session-empty-state" role="alert">Laptop webcam testing is disabled on this backend. Stop it and run <code>npm.cmd --prefix backend run dev:local-demo</code>, then refresh this page. This starts a separate local attendance demo for face and blink capture; this screen currently routes to Android attendance.</p>}
  {open&&c.demo&&<aside className="coordinator-demo-signal" role="status"><strong>Room signal · simulated</strong><span>Student dashboard receives the demo session; the live webcam blink and face comparison can be tested.</span><small>Browser preview only · no Bluetooth radio broadcast is sent.</small></aside>}
  {inCampusApp()&&<button type="button" onClick={openNativeAttendance}>Open Bluetooth broadcasting and face verification</button>}<p className="coordinator-session-description">Students in the selected {batch?'batch':'section'} can open Attendance to complete face verification. Unmarked students stay Pending until the session closes.</p>
  {c.demo&&<p className="coordinator-session-demo">Local webcam demo · Results are stored separately from official attendance.</p>}
- {!availableSubjects.length&&<p className="coordinator-session-help coordinator-session-empty-state" role="status">{c.slots.length===0?"No mapped subjects have a published period in today's timetable for this section.":'No mapped subjects have a published period in today’s timetable for this section.'}</p>}
+ {!availableSubjects.length&&<p className="coordinator-session-help coordinator-session-empty-state" role="status">No subjects are configured for this class yet. Ask the academic coordinator to map subjects to this section.</p>}
  {open?<div className="coordinator-session-live"><span><strong>{session.subject_name}</strong> · Periods {session.periods.join(', ')} · Open</span><button type="button" disabled={busy} onClick={()=>act('/attendance/sessions/'+session.id+'/end',{})}>End session</button></div>:<p className="coordinator-session-empty">No active subject sessions.</p>}
  {current.error&&<p role="alert">{current.error}</p>}{message&&<p role="status">{message}</p>}
  </section>;

@@ -32,6 +32,7 @@
     "start": "node src/server.js",
     "test:syllabus": "node scripts/test-syllabus.js",
     "db:migrate:production": "node scripts/migrate-production.js",
+    "test:production-migrations": "node scripts/test-production-migrations.mjs",
     "db:create-admin": "node scripts/create-admin.js",
     "test": "node --test tests/*.test.js",
     "test:student-profile": "node scripts/check-student-profile.js",

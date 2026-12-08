@@ -6,6 +6,25 @@ INSERT INTO classrooms(room_code,building_name,room_name,active,room_type,is_tes
  ('104','Academic Block','Room 104',true,'classroom',false),('116','Academic Block','Room 116',true,'classroom',false)
 ON CONFLICT(room_code) DO NOTHING;
 
+-- Base persistence used by backend/src/routes/roomAllotment.js. This table was
+-- referenced by the additive room settings below and by timetable-schedule-versions.sql,
+-- but had no creation migration. Keep drafts nullable at published_at: only a
+-- published allotment receives a publication timestamp.
+CREATE TABLE IF NOT EXISTS room_allotments (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ week_start date NOT NULL,
+ week_end date NOT NULL,
+ published_by uuid NOT NULL REFERENCES users(id),
+ section_ids uuid[] NOT NULL,
+ cells jsonb NOT NULL DEFAULT '[]'::jsonb,
+ published_at timestamptz,
+ status text NOT NULL DEFAULT 'published' CHECK(status IN ('draft','published','out_of_date')),
+ timetable_signature text,
+ generated_at timestamptz,
+ updated_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE(week_start,published_by)
+);
+
 CREATE TABLE IF NOT EXISTS room_year_pools (
  year_number integer NOT NULL CHECK(year_number BETWEEN 1 AND 4),
  classroom_id uuid NOT NULL REFERENCES classrooms(id) ON DELETE CASCADE,
