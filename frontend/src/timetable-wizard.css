@@ -40,3 +40,5 @@
 .tw-faculty-search input{width:100%;min-height:38px;padding:8px 11px;border:1px solid #c9c3b2;border-radius:6px;background:#fff;color:#25372f;font:inherit;font-weight:400}
 .tw-faculty-search input:focus{outline:2px solid #1c6048;outline-offset:1px}
 @media(max-width:560px){.tw-faculty-search{grid-template-columns:1fr;gap:5px}}
+
+.timetable-wizard>header>.tw-intro{max-width:850px;margin:0;color:#586963;font-size:15px;font-weight:400;letter-spacing:normal;line-height:1.5}

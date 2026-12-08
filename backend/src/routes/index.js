@@ -15,6 +15,7 @@ import { syllabusRouter } from './syllabus.js';
 
 export const router = Router();
 import { timetableGeneratorRouter } from './timetableGenerator.js';
+import { timetableRulesRouter } from './timetableRules.js';
 import { assignmentSheetsRouter } from './assignmentSheets.js';
 
 router.use("/health", healthRouter);
@@ -25,6 +26,7 @@ router.use('/students', studentRouter);
 router.use('/coordinator',coordinatorRouter);
 router.use('/', portalRouter);
 router.use('/timetable', timetableGeneratorRouter);
+router.use('/timetable', timetableRulesRouter);
 router.use('/assignment-sheets',assignmentSheetsRouter);
 router.use('/attendance-sessions', attendanceSessionRouter);
 router.use('/timetables', timetableRouter);
