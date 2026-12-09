@@ -33,7 +33,7 @@ test('rule updates and deletions keep before-and-after audit entries',async()=>{
  const db={query:async(sql,args=[])=>{
   if(sql.includes('select * from timetable_rules'))return {rows:current?[current]:[]};
   if(sql.includes('update timetable_rules')){current={...current,params:JSON.parse(args[1]),mode:args[2],weight:args[3],note:args[4]};return {rows:[current]};}
-  if(sql.includes('insert into rule_change_log')){changes.push({action:args[2]||'delete',oldValue:args[2]==='update'?JSON.parse(args[3]):args[2]==='delete'?JSON.parse(args[2]):null,newValue:args[2]==='update'?JSON.parse(args[4]):null});return {rows:[]};}
+  if(sql.includes('insert into rule_change_log')){if(sql.includes("'update'"))changes.push({action:'update',oldValue:JSON.parse(args[2]),newValue:JSON.parse(args[3])});else changes.push({action:'delete',oldValue:JSON.parse(args[2]),newValue:null});return {rows:[]};}
   if(sql.includes('delete from timetable_rules')){current=null;return {rows:[]};}
   throw new Error(`Unexpected query in test: ${sql}`);
  }};

@@ -3,6 +3,7 @@ import { env } from '../config/env.js';
 import { pool } from '../config/db.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import crypto from 'node:crypto';
+import {authDiagnostic} from '../utils/authDiagnostics.js';
 export const tokenHash = req => crypto.createHash('sha256').update((req.headers.authorization||'').slice(7)).digest('hex');
 
 function decode(req) {
@@ -19,9 +20,16 @@ export const requireAuth = asyncHandler(async (req, res, next) => {
     coalesce(array_agg(r.role) filter(where r.role is not null),'{}'::text[]) roles
     from users u left join user_roles r on r.user_id=u.id where u.id=$1 and u.active
     and not exists(select 1 from revoked_auth_tokens rt where rt.token_hash=$2 and rt.expires_at>now()) group by u.id`, [token.sub,tokenHash(req)]);
-  if (!rows[0] || !rows[0].roles.length) return res.status(401).json({ message: 'Portal access is no longer available. Contact your administrator.' });
+  if (!rows[0] || !rows[0].roles.length) {
+    authDiagnostic(req,'authorization-decision',{decision:'deny',status:401,requestedRole:req.get('X-Portal-Role')||null,reason:rows[0]?'no-assigned-roles':'account-not-found-or-inactive'});
+    return res.status(401).json({ message: 'Portal access is no longer available. Contact your administrator.' });
+  }
   const activeRole = req.get('X-Portal-Role');
-  if (activeRole && !rows[0].roles.includes(activeRole)) return res.status(403).json({message:'This dashboard is not assigned to your account.'});
+  if (activeRole && !rows[0].roles.includes(activeRole)) {
+    authDiagnostic(req,'authorization-decision',{decision:'deny',status:403,requestedRole:activeRole,assignedRoles:rows[0].roles,reason:'requested-role-not-assigned'});
+    return res.status(403).json({message:'This dashboard is not assigned to your account.'});
+  }
+  if(activeRole==='hod'||req.baseUrl?.includes('/hod'))authDiagnostic(req,'authorization-decision',{decision:'allow',status:200,requestedRole:activeRole||null,assignedRoles:rows[0].roles});
   req.user = { sub: rows[0].id, name: rows[0].full_name, email: rows[0].email, role: rows[0].role,
     activeRole: activeRole || (rows[0].roles.includes(rows[0].role) ? rows[0].role : rows[0].roles[0]),
     roles: activeRole ? [activeRole] : rows[0].roles };

@@ -1,6 +1,7 @@
 import {test, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {readSession, rememberAttendanceLink, destinationForRole,preferredRole,roleForPath,accountStorageKey,assignedRoles,rolePaths} from '../src/session.js';
+import {authDiagnosticId,diagnosticRoute} from '../src/authDiagnostics.js';
 const storage = () => { const values = new Map(); return {getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value)),removeItem:key=>values.delete(key)}; };
 beforeEach(()=>{globalThis.localStorage=storage();globalThis.sessionStorage=storage();globalThis.window={location:{pathname:'/student.html',search:''}};});
 test('malformed and incomplete sessions return to sign-in',()=>{
@@ -18,6 +19,12 @@ test('role names are normalized and every assigned role has a dashboard destinat
  assert.equal(preferredRole({role:'HOD',roles:['HOD','Faculty']},'hod'),'hod');
  assert.deepEqual(assignedRoles({roles:'hod'}),[]);
  for(const [role,path] of Object.entries(rolePaths)){assert.equal(destinationForRole(role),path);assert.equal(roleForPath(path),role);}
+});
+test('auth diagnostics are opt-in and redact resource IDs and query values from routes',()=>{
+ assert.equal(authDiagnosticId(),null);
+ sessionStorage.setItem('gvpcew_auth_diagnostics','true');
+ assert.match(authDiagnosticId(),/^[a-zA-Z0-9-]{8,80}$/);
+ assert.equal(diagnosticRoute('/hod/structures/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/subjects?token=secret'),'/hod/structures/:id/subjects');
 });
 
 test('native campus session replaces another account cached in the web dashboard',()=>{

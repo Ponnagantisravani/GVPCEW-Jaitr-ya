@@ -32,7 +32,7 @@ import {sectionLabel} from './PublicationAudience.jsx';
 import logoUrl from '../assets/gvpcew-official-logo.png';
 
 import { api } from './api.js';
-import {accountStorageKey} from './session.js';
+import {accountStorageKey, readSession} from './session.js';
 import {settlePortalRequests} from './portal-data.js';
 
 function getSidebarIcon(item) {
@@ -282,8 +282,9 @@ function UserAccessManagement({ users = [], reload }) {
         .some((value) => String(value || '').toLowerCase().includes(term))));
   }, [query, people, isGroupedRole, branchFilter, sectionFilter]);
   const sectionOptions = [...new Set(people.filter(person => !branchFilter || (person.department || '__unassigned') === branchFilter).map(person => person.section).filter(Boolean))].sort();
-  const searchResults = filteredUsers.filter((user) => accessSections.some((section) =>
-    (user.roles || [user.role]).includes(section.value)));
+  const searchResults = query.trim() ? filteredUsers : [];
+
+  const allPortalRoles = ['admin', 'hod', 'faculty', 'academic_coordinator', 'student_coordinator', 'student'];
 
   async function updateRoles(user, nextRoles) {
     setSavingId(user.id);
@@ -404,9 +405,12 @@ function UserAccessManagement({ users = [], reload }) {
           <thead><tr><th>Name</th><th>Email</th><th>Manage access</th></tr></thead>
           <tbody>{searchResults.map((user) => <tr key={user.id}>
             <td>{user.full_name}</td><td>{user.email}</td>
-            <td><div className="people-actions">{accessSections.filter((section) => (user.roles || [user.role]).includes(section.value)).map((section) =>
-              <button key={section.value} type="button" className="people-action" onClick={() => openSection(section)}>Open {section.title}</button>
-            )}</div></td>
+            <td><div className="people-actions">{allPortalRoles.map((role) => <label key={role}>
+              <input type="checkbox" checked={(user.roles || [user.role]).includes(role)} disabled={savingId === user.id || user.id === readSession()?.user?.id && role === 'admin'} onChange={(event) => {
+                const current = user.roles || [user.role];
+                void updateRoles(user, event.target.checked ? [...new Set([...current, role])] : current.filter(value => value !== role));
+              }} /> {role.replaceAll('_', ' ')}
+            </label>)}</div></td>
           </tr>)}</tbody>
         </table></div>}
       </section>}

@@ -4,6 +4,7 @@ import { RoleDashboard } from '../src/RoleDashboards.jsx';
 import '../css/admin.css';
 import {readSession, rememberAttendanceLink, destinationForRole, preferredRole, rolePaths} from '../src/session.js';
 import {api} from '../src/api.js';
+import {authDiagnostic} from '../src/authDiagnostics.js';
 
 export const paths=rolePaths;
 export function mountDashboard(expectedRole){
@@ -18,18 +19,21 @@ export function mountDashboard(expectedRole){
         const saved=readSession();
         setSession(previous=>previous?.token===saved?.token?previous:null);
         if(!saved){rememberAttendanceLink();window.location.replace('/index.html');return;}
+        authDiagnostic('dashboard-route-entry',{expectedRole,recognizedRoles:saved.user.roles,activeRole:saved.activeRole||null,route:window.location.pathname});
         try{
           const {data}=await api.get('/auth/me',{signal:controller.signal,headers:{Authorization:'Bearer '+saved.token}});
           if(!alive||readSession()?.token!==saved.token)return;
           const target=preferredRole(data.user,expectedRole);
+          authDiagnostic('dashboard-role-check',{expectedRole,reportedRoles:Array.isArray(data.user?.roles)?data.user.roles.filter(role=>typeof role==='string'&&/^(admin|faculty|academic[_ -]?coordinator|hod|head of department|student|student[_ -]?coordinator)$/i.test(role)).slice(0,10):null,recognizedRoles:data.user?.roles,selectedRole:target||null});
           if(!target){localStorage.removeItem('gvpcew_session');window.location.replace('/index.html');return;}
           const verified={token:saved.token,user:data.user,activeRole:preferredRole(data.user,saved.activeRole)};
           const encoded=JSON.stringify(verified);
           if(localStorage.getItem('gvpcew_session')!==encoded)localStorage.setItem('gvpcew_session',encoded);
-          if(target!==expectedRole){window.location.replace(destinationForRole(target));return;}
+          if(target!==expectedRole){const destination=destinationForRole(target);authDiagnostic('dashboard-role-redirect',{expectedRole,selectedRole:target,destination});window.location.replace(destination);return;}
           setSession(verified);
         }catch(e){
           if(!alive||e.code==='ERR_CANCELED')return;
+          authDiagnostic('dashboard-verification-failure',{expectedRole,status:e.response?.status||0,networkError:!e.response});
           setSession(null);
           if(e.response?.status===401){localStorage.removeItem('gvpcew_session');window.location.replace('/index.html');}
           else {

@@ -7,6 +7,7 @@ import { env } from "../config/env.js";
 import { requireAuth, requireEnrollmentAuth, tokenHash } from '../middleware/auth.js';
 import {contextFor} from '../services/academicAccess.js';
 import {randomUUID} from 'node:crypto';
+import {authDiagnostic} from '../utils/authDiagnostics.js';
 
 export const authRouter = Router();
 
@@ -48,6 +49,7 @@ authRouter.post("/login", async (req, res) => {
   if (!ok) {
     return res.status(401).json({ message: "Invalid credentials" });
   }
+  authDiagnostic(req,'login-role-lookup',{roles:user.roles,hodAssigned:user.roles.includes('hod')});
   // Provisioned students already have portal access. Browser signup enrollment
   // is only a gate for accounts awaiting their first role assignment.
   // Mobile face enrollment and attendance face checks remain separate gates.
@@ -73,6 +75,7 @@ authRouter.post("/login", async (req, res) => {
 authRouter.get('/me', requireAuth, async (req, res) => {
   const { rows } = await pool.query(`select u.id,u.full_name,u.email,u.role,coalesce(array_agg(ur.role) filter(where ur.role is not null),'{}'::text[]) roles from users u left join user_roles ur on ur.user_id=u.id where u.id=$1 group by u.id`, [req.user.sub]);
   if (!rows[0]) return res.status(401).json({ message: 'Session user no longer exists' });
+  authDiagnostic(req,'session-role-lookup',{roles:rows[0].roles,hodAssigned:rows[0].roles.includes('hod')});
   res.json({ user: { id: rows[0].id, fullName: rows[0].full_name, email: rows[0].email, role: rows[0].role, roles: rows[0].roles } });
 });
 authRouter.get('/context',requireAuth,async(req,res)=>res.json(await contextFor(req)));
