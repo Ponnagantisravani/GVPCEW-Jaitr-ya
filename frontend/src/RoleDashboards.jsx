@@ -226,7 +226,7 @@ function Stat({ label, value, index, note = 'live data' }) {
   );
 }
 
-function UserAccessManagement({ users = [], reload }) {
+export function UserAccessManagement({ users = [], reload }) {
   const accessSections = [
     { value: 'student', title: 'Students', description: 'Students who can sign in to the Student Portal.' },
     { value: 'student_coordinator', title: 'Student Coordinators', description: 'Students approved to manage class coordination tasks.' },
@@ -282,7 +282,7 @@ function UserAccessManagement({ users = [], reload }) {
         .some((value) => String(value || '').toLowerCase().includes(term))));
   }, [query, people, isGroupedRole, branchFilter, sectionFilter]);
   const sectionOptions = [...new Set(people.filter(person => !branchFilter || (person.department || '__unassigned') === branchFilter).map(person => person.section).filter(Boolean))].sort();
-  const searchResults = query.trim() ? filteredUsers : [];
+  const searchResults = filteredUsers;
 
   const allPortalRoles = ['admin', 'hod', 'faculty', 'academic_coordinator', 'student_coordinator', 'student'];
 
@@ -399,7 +399,7 @@ function UserAccessManagement({ users = [], reload }) {
         {error && <p className="error" style={{ margin: 0 }}>{error}</p>}
       </div>
 
-      {!activeSection && query.trim() && <section className="panel" style={{ margin: 0 }} aria-label="Account search results">
+      {!activeSection && <section className="panel" style={{ margin: 0 }} aria-label="Account search results">
         <p className="muted" role="status">{searchResults.length ? `${searchResults.length} matching account${searchResults.length === 1 ? '' : 's'}` : 'No accounts match your search.'}</p>
         {searchResults.length > 0 && <div style={{ overflowX: 'auto' }}><table>
           <thead><tr><th>Name</th><th>Email</th><th>Manage access</th></tr></thead>
@@ -417,10 +417,9 @@ function UserAccessManagement({ users = [], reload }) {
 
       {!activeSection ? <div className="access-role-grid">
         {accessSections.map((section, index) => {
-          const RoleIcon = [GraduationCap, Users, BookOpen, ShieldCheck][index];
           const count = users.filter((user) => (user.roles || [user.role]).includes(section.value)).length;
           return <button key={section.value} type="button" className={`access-role-card access-role-${index}`} onClick={() => openSection(section)}>
-            <div className="access-card-top"><span className="access-role-icon"><RoleIcon size={23} aria-hidden="true" /></span><span className="access-count">{count} assigned</span></div>
+            <div className="access-card-top"><span className="access-role-icon"><span aria-hidden="true">{['🎓', '👥', '📘', '🛡'][index]}</span></span><span className="access-count">{count} assigned</span></div>
             <div className="access-card-copy">
               <h3>{section.title}</h3>
               <p>{section.description}</p>
