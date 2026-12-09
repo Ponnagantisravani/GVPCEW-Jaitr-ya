@@ -68,6 +68,8 @@ router.use('/local-attendance-demo',localAttendanceDemoRouter);
 
 import {subjectAttendanceRouter} from './subjectAttendance.js';
 router.use('/attendance',subjectAttendanceRouter);
+import {testAttendanceSessionsRouter} from './testAttendanceSessions.js';
+router.use('/attendance/test-sessions',testAttendanceSessionsRouter);
 
 import {hodRouter} from './hod.js';
 router.use('/hod',hodRouter);

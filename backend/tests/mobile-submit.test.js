@@ -18,7 +18,7 @@ test('real submit route verifies server match, integrity hash and challenge then
   if(sql.startsWith('select * from attendance_sessions'))return result([a]);
   if(sql.startsWith('select * from subject_attendance_sessions'))return result([]);
   if(sql.startsWith('select 1 from session_roster'))return result([],member?1:0);
-  if(sql.startsWith('select slot from ble_tokens'))return result(args[1]==='a'.repeat(24)?[{slot:tokenSlot}]:[]);
+  if(sql.startsWith('select slot,valid_from,valid_to from ble_tokens'))return result(args[1]==='a'.repeat(24)?[{slot:tokenSlot,valid_from:new Date(a.starts_at.getTime()+tokenSlot*8000),valid_to:new Date(a.starts_at.getTime()+(tokenSlot+1)*8000)}]:[]);
   if(sql.startsWith('select 1 from attendance_records'))return result([],record&&['PRESENT','LATE'].includes(record.status)?1:0);
   if(sql.startsWith('select count(*)::int n from mobile_attendance_challenges'))return result([{n:challengeCount}]);
   if(sql.startsWith('insert into mobile_attendance_challenges')){ch={...ch,challenge_type:args[3],method:args[4]};return result([{id:ch.id,challenge_type:ch.challenge_type,expires_at:ch.expires_at}]);}

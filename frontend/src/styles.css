@@ -1420,6 +1420,40 @@ td { padding: 12px; border-bottom: 1px solid #edf0f5; white-space: normal; verti
 .form-group input, .form-group select { padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 13px; color: #0f172a; }
 .form-group input:focus, .form-group select:focus { outline: 2px solid #2563eb; border-color: #2563eb; }
 .modal-actions { grid-column: span 2; display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 10px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
+.user-access-modal-backdrop { background: rgba(8, 27, 32, .78); backdrop-filter: blur(4px); }
+.user-access-modal { max-width: 525px; padding: 0; overflow: hidden auto; border-radius: 16px; }
+.user-access-modal-header { margin: 0; padding: 14px 22px; align-items: center; background: #15544f; border: 0; color: #fff; }
+.user-access-modal-heading { display: flex; align-items: center; gap: 12px; }
+.user-access-modal-heading-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; color: #53ead6; background: rgba(255,255,255,.12); border-radius: 12px; }
+.user-access-modal-header h2 { margin: 0 0 4px; color: #fff; font-size: 16px; font-weight: 700; }
+.user-access-modal-header p { margin: 0; color: #b8e8df; font-size: 12px; }
+.user-access-modal-header .modal-close-btn { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; color: #fff; background: rgba(255,255,255,.14); border-radius: 8px; }
+.user-access-modal-header .modal-close-btn:hover { background: rgba(255,255,255,.25); color: #fff; }
+.user-access-modal-form { padding: 20px 22px 22px; gap: 14px 16px; }
+.user-access-form-section { grid-column: 1 / -1; margin: 2px 0 -7px; color: #087f79; font-size: 11px; font-weight: 600; letter-spacing: .2px; }
+.user-access-modal-form > label { display: grid; gap: 6px; min-width: 0; color: #28433e; font-size: 11px; font-weight: 600; }
+.user-access-input-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid #ded8c9; border-radius: 10px; background: #fff; color: #008c88; }
+.user-access-input-wrap:focus-within { outline: 2px solid #19a895; outline-offset: 1px; border-color: #0d9b89; }
+.user-access-modal-form .user-access-input-wrap input, .user-access-modal-form .user-access-input-wrap select { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: #172e39; font-size: 12px; }
+.user-access-modal-form .user-access-input-wrap select { appearance: none; }
+.user-access-modal-form .user-access-input-wrap input:focus, .user-access-modal-form .user-access-input-wrap select:focus { outline: 0; }
+.user-access-password-toggle { display: grid; place-items: center; padding: 4px; border: 0; background: transparent; color: #557184; cursor: pointer; }
+.user-access-modal-form > label input:focus { outline: 2px solid #19a895; outline-offset: 1px; border-color: #0d9b89; }
+.user-access-modal-form .user-access-password { grid-column: auto; }
+.user-access-modal-form .student-group-field { gap: 6px; }
+.user-access-modal-form .student-group-field input { height: 40px; background: #f1f5f8; }
+.user-access-modal-form .modal-actions { grid-column: 1 / -1; margin: 2px -22px -22px; padding: 16px 22px; background: #f4f0e4; border-color: #e5dfd0; }
+.user-access-modal-form .modal-actions button { min-height: 40px; padding: 0 18px; border-radius: 9px; font-size: 12px; }
+.user-access-modal-form .modal-actions button:not(.secondary) { background: #079b89; border-color: #079b89; }
+.user-access-field-error, .user-access-modal-error { color: #b42318; font-size: 11px; font-weight: 500; }
+.user-access-modal-error { grid-column: 1 / -1; margin: 0; }
+.user-access-toast { position: fixed; z-index: 1200; top: 20px; right: 20px; max-width: min(420px, calc(100vw - 32px)); padding: 12px 18px; border: 1px solid #dce7df; border-radius: 10px; background: #fff; color: #187347; box-shadow: 0 8px 24px rgba(20, 50, 42, .14); font-size: 13px; font-weight: 650; }
+@media (max-width: 600px) {
+  .user-access-modal { width: 100%; max-width: 525px; border-radius: 16px; }
+  .user-access-modal-form { grid-template-columns: minmax(0, 1fr); padding: 18px; }
+  .user-access-modal-form > * { grid-column: 1 / -1 !important; }
+  .user-access-toast { top: max(12px, env(safe-area-inset-top)); right: 12px; }
+}
 
 .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .preset-card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; background: #f8fafc; }

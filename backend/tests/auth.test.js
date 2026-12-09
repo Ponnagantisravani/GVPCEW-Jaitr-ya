@@ -16,6 +16,7 @@ test('API authentication enforces current access and separates enrollment tokens
   let lookups = 0;
   const passwordHash=await bcrypt.hash('test-password',4);
   pool.query = async (sql) => {
+    if (sql.trim().toLowerCase() === 'select 1') return { rows: [{ '?column?': 1 }] };
     lookups++;
     if(sql.includes('u.password_hash'))return {rows:[{id:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',full_name:'Test Student',email:'test@example.invalid',role:'student',password_hash:passwordHash,face_enrollment_status:'completed',roles}]};
     if(sql.includes('from hod_departments'))return {rows:[{department_ids:[]}]};

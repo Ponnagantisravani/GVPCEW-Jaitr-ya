@@ -30,6 +30,7 @@ export async function closeExpiredSessions(db=pool,sectionId=null){
   for(const {id} of sessions){
    await c.query("insert into attendance_records(session_id,student_id,status,created_at) select r.session_id,r.student_id,'ABSENT',a.expires_at from session_roster r join attendance_sessions a on a.id=r.session_id where r.session_id=$1 on conflict(session_id,student_id) do nothing",[id]);
    await c.query("update attendance_sessions set status='closed',stopped_at=coalesce(stopped_at,expires_at) where id=$1",[id]);
+   await c.query("update test_attendance_session_details set status='closed' where session_id=$1",[id]);
    await c.query("update mobile_push_outbox set state='expired',last_error='session_closed' where session_id=$1 and state='pending'",[id]);
    await c.query("insert into audit_log(event,session_id,details) values('session_auto_closed',$1,'{}')",[id]);
   }
@@ -39,8 +40,9 @@ export async function closeExpiredSessions(db=pool,sectionId=null){
 
 // Called by both the mobile route and timetable worker. The advisory lock scopes
 // duplicate protection to one section; unrelated sections proceed independently.
-export async function startMobileSession({userId,deviceId,sectionId,timetableId,defaultAttendance=false,manualPeriod=false,source='coordinator',durationSeconds=60,subjectSetup=null},db=pool){
- durationSeconds=parseAttendanceDuration(durationSeconds);
+export async function startMobileSession({userId,deviceId,sectionId,timetableId,defaultAttendance=false,manualPeriod=false,source='coordinator',durationSeconds=60,subjectSetup=null,manualTestSession=null},db=pool){
+ if(manualTestSession){if(![3600,10800].includes(durationSeconds))fail(400,'Choose a theory or lab session duration.');}
+ else durationSeconds=parseAttendanceDuration(durationSeconds);
  requireMobileStartReady();
  // Release old session row locks before the new roster takes enrollment FK locks.
  await closeExpiredSessions(db,sectionId);
@@ -49,7 +51,7 @@ export async function startMobileSession({userId,deviceId,sectionId,timetableId,
   // Native starts and timetable starts must feed the same subject reports as
   // starts from the coordinator dashboard. Take the subject lock first in all
   // paths so racing dashboard/native starts cannot invert lock order.
-  if(!setup&&!defaultAttendance){
+  if(!setup&&!defaultAttendance&&!manualTestSession){
    const mapped=(await c.query('select t.subject_id from timetable t join subject_attendance_subjects sa on sa.subject_id=t.subject_id where t.id=$1 and t.academic_section_id=$2',[timetableId,sectionId])).rows[0];
    if(mapped?.subject_id){
     const slot=(await timetableSlots(c,sectionId)).find(p=>p.id===timetableId);
@@ -73,18 +75,25 @@ export async function startMobileSession({userId,deviceId,sectionId,timetableId,
    if(!section)fail(403,'Section access required.');
    const subject=(await c.query("insert into subjects(department_id,code,name) values($1,$2,'Default attendance') on conflict(code) do update set name=excluded.name returning id",[section.department_id,'DEFAULT-ATTENDANCE-'+sectionId])).rows[0];
    t={id:'default:'+crypto.randomUUID(),subject_id:subject.id,section_name:section.section_name,classroom_id:null,faculty_id:null};
+  }else if(manualTestSession){
+   if(source!=='coordinator'||subjectSetup||timetableId||defaultAttendance||manualPeriod)fail(400,'Invalid manual test session configuration.');
+   const section=(await c.query('select * from academic_sections where id=$1',[sectionId])).rows[0];
+   if(!section)fail(403,'Section access required.');
+   const subject=(await c.query('insert into subjects(department_id,code,name) values($1,$2,$3) returning id',[section.department_id,'TEST-ATTENDANCE-'+crypto.randomUUID(),manualTestSession.subjectName])).rows[0];
+   t={id:'test:'+crypto.randomUUID(),subject_id:subject.id,section_name:manualTestSession.sectionLabel,classroom_id:null,faculty_id:null};
   }else if(manualPeriod){
    if(!setup||source!=='coordinator'||!subjectSetup)fail(400,'Choose one of the configured subject periods.');
    t={id:`manual-period-${subjectSetup.period}`,subject_id:setup.subject.subject_id,section_name:setup.section.section_name,classroom_id:null,faculty_id:setup.subject.faculty_id};
   }else t=(await c.query("select t.*,x.section_name from timetable t join academic_sections x on x.id=t.academic_section_id where t.id=$1 and t.academic_section_id=$2 and t.status='published' and t.entry_type in ('class','lab') and t.day_of_week=extract(dow from clock_timestamp() at time zone 'Asia/Kolkata') and (clock_timestamp() at time zone 'Asia/Kolkata')::time>=t.start_time and (clock_timestamp() at time zone 'Asia/Kolkata')::time<t.end_time for share of t",[timetableId,sectionId])).rows[0];
   if(!t)fail(409,'Choose the current published timetable period.');
-  if((await c.query("select 1 from attendance_sessions where mobile_mode and academic_section_id=$1 and (status='open' or (period=$2 and (starts_at at time zone 'Asia/Kolkata')::date=(clock_timestamp() at time zone 'Asia/Kolkata')::date))",[sectionId,t.id])).rowCount)fail(409,defaultAttendance?'Attendance is already open for your section.':'This period already has a session.');
+  if((await c.query("select 1 from attendance_sessions where mobile_mode and academic_section_id=$1 and (status='open' or (period=$2 and (starts_at at time zone 'Asia/Kolkata')::date=(clock_timestamp() at time zone 'Asia/Kolkata')::date))",[sectionId,t.id])).rowCount)fail(409,defaultAttendance||manualTestSession?'Attendance is already open for your section.':'This period already has a session.');
   if(setup&&setup.section.id!==sectionId)fail(403,'Subject class differs from your own class.');
   const a=(await c.query("insert into attendance_sessions(coordinator_user_id,subject_id,section,session_code,academic_section_id,classroom_id,faculty_id,verification_mode,mobile_mode,period,starts_at,expires_at,late_expires_at,start_source) values($1,$2,$3,$4,$5,$6,$7,'mobile_ble',true,$8,statement_timestamp(),statement_timestamp()+($10::integer*interval '1 second'),statement_timestamp()+(($10::integer+120)*interval '1 second'),$9) returning *",[userId,t.subject_id,t.section_name,crypto.randomBytes(16).toString('hex'),sectionId,t.classroom_id,t.faculty_id,t.id,source,durationSeconds])).rows[0];
   await c.query("insert into session_roster select $1,s.id from students s join users u on u.id=s.user_id and u.active where s.academic_section_id=$2 and s.face_enrolled and s.enrollment_status='approved' and s.embedding_model=$3 and s.bound_device_id is not null",[a.id,sectionId,MODEL]);
   if(setup){await c.query('delete from session_roster where session_id=$1 and not(student_id=any($2::uuid[]))',[a.id,setup.roster.map(s=>s.id)]);}
   const subjectSession=setup?await attachSubjectSession(c,a,'official',setup,userId):null;
-  for(let slot=0;slot<Math.ceil(durationSeconds/8);slot++)await c.query("insert into ble_tokens(session_id,slot,token,valid_from,valid_to) values($1,$2::integer,$3,$4::timestamptz+($2::integer*interval '8 seconds'),least($5::timestamptz,$4::timestamptz+(($2::integer+1)*interval '8 seconds')))",[a.id,slot,crypto.randomBytes(12).toString('hex'),a.starts_at,a.expires_at]);
+  for(let slot=0;slot<Math.min(8,Math.ceil(durationSeconds/8));slot++)await c.query("insert into ble_tokens(session_id,slot,token,valid_from,valid_to) values($1,$2::integer,$3,$4::timestamptz+($2::integer*interval '8 seconds'),least($5::timestamptz,$4::timestamptz+(($2::integer+1)*interval '8 seconds')))",[a.id,slot,crypto.randomBytes(12).toString('hex'),a.starts_at,a.expires_at]);
+  if(manualTestSession)await c.query('insert into test_attendance_session_details(session_id,subject_name,section_label,class_year,session_type,created_by) values($1,$2,$3,$4,$5,$6)',[a.id,manualTestSession.subjectName,manualTestSession.sectionLabel,manualTestSession.classYear,manualTestSession.sessionType,userId]);
   await c.query('insert into broadcasters select r.session_id,r.student_id from session_roster r join students s on s.id=r.student_id join users u on u.id=s.user_id and u.active join mobile_fcm_devices d on d.user_id=s.user_id and d.device_id=s.bound_device_id and d.can_advertise where r.session_id=$1 and r.student_id<>$2 order by random() limit 3',[a.id,s.id]);
   await enqueueSessionPushes(c,a.id);
   await c.query('insert into audit_log(event,actor_id,session_id,details) values($1,$2,$3,$4)',['session_started',userId,a.id,JSON.stringify({section_id:sectionId,source,default_attendance:defaultAttendance})]);

@@ -15,9 +15,9 @@ const manageableListingRoles = [...manageableRoles, 'hod'];
 async function ensureFacultyProfile(client, userId) {
   await client.query(
     `insert into faculty(user_id, employee_code, department_id)
-     select $1, 'AUTO-' || $1::text,
-       (select department_id from students where user_id=$1)
-     where not exists (select 1 from faculty where user_id=$1)
+     select $1::uuid, 'AUTO-' || $1::text,
+       (select department_id from students where user_id=$1::uuid)
+     where not exists (select 1 from faculty where user_id=$1::uuid)
      on conflict (user_id) do nothing`,
     [userId]
   );
@@ -190,17 +190,17 @@ portalRouter.patch('/admin/people/:id', requireAuth, allowRoles('admin'), async 
   const client = await pool.connect();
   try {
     await client.query('begin');
-    const account = await client.query('update users set full_name=$2,email=$3 where id=$1 returning id', [req.params.id, fullName.trim(), email.trim().toLowerCase()]);
+    const account = await client.query('update users set full_name=$2,email=$3 where id=$1::uuid returning id', [req.params.id, fullName.trim(), email.trim().toLowerCase()]);
     if (!account.rowCount) {
       await client.query('rollback');
       return res.status(404).json({ message: 'User account was not found.' });
     }
-    if (password) await client.query('update users set password_hash=$2 where id=$1', [req.params.id, await bcrypt.hash(password, 12)]);
+    if (password) await client.query('update users set password_hash=$2 where id=$1::uuid', [req.params.id, await bcrypt.hash(password, 12)]);
     if (rollNumber?.trim()) {
       const departmentId = await resolveStudentDepartment(client, department);
-      const updatedStudent = await client.query(`update students set roll_number=$2,section=$3,
-        academic_section_id=case when section<>$3 or ($5 and department_id is distinct from $4::uuid) then null else academic_section_id end,
-        department_id=case when $5 then $4::uuid else department_id end where user_id=$1`,
+      const updatedStudent = await client.query(`update students set roll_number=$2,section=$3::text,
+        academic_section_id=case when section<>$3::text or ($5::boolean and department_id is distinct from $4::uuid) then null else academic_section_id end,
+        department_id=case when $5::boolean then $4::uuid else department_id end where user_id=$1::uuid`,
         [req.params.id, rollNumber.trim(), section?.trim().toUpperCase() || 'A', departmentId, department !== undefined]);
       if (!updatedStudent.rowCount) {
         const studentRole = await client.query("select 1 from user_roles where user_id=$1 and role in ('student','student_coordinator')", [req.params.id]);
