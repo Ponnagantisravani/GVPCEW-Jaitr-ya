@@ -102,6 +102,7 @@ button.access-role-card:focus-visible { outline: 3px solid #0f766e; outline-offs
 
 /* Admin User Management follows the cream and forest-green portal layout. */
 .content:has(.access-management--admin){padding:30px 40px;background:#f4f0e2}
+.content:has(.student-management--admin){padding:24px 28px;background:#f4f0e2}
 .admin-access-page-subtitle{margin:5px 0 0;color:#5e665b;font-size:14px;line-height:1.5}
 .access-management--admin{gap:22px;padding:0;color:#26342c}
 .admin-access-search-panel{display:grid;gap:7px;padding:16px 20px;background:#fff;border:1px solid #e4dbc5;border-radius:15px}

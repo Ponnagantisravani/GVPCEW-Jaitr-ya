@@ -390,7 +390,7 @@ export function UserAccessManagement({ users = [], reload, role = 'admin' }) {
     await Promise.allSettled([reload?.(),refreshRosterCount(),activeSection?refreshPeople():Promise.resolve()]);
   }
 
-  if(rosterOpen)return <StudentManagement onBack={()=>setRosterOpen(false)} onChanged={async()=>{await Promise.all([reload?.(),refreshRosterCount()]);}}/>;
+  if(rosterOpen)return <StudentManagement onBack={()=>setRosterOpen(false)} onSelectRole={section=>{setRosterOpen(false);openSection(section);}} onChanged={async()=>{await Promise.all([reload?.(),refreshRosterCount()]);}}/>;
   return (
     <div className={`access-management ${role==='admin'?'access-management--admin':''}`}>
       {!activeSection&&<>
