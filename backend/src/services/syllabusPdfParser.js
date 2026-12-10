@@ -172,25 +172,6 @@ export function parseCourseStructure(pages, defaults = {}) {
       lastStructurePageIndex = Math.max(lastStructurePageIndex, pIdx);
     }
 
-    // Detect Year & Semester headings in course structure table
-    const yrSemMatch = /(?:([IVX]+|[1-4])\s*(?:B\.?\s*TECH|YEAR))\s*[-–,\s]+\s*([IVX]+|[1-2])\s*(?:SEMESTER|SEM)/i.exec(text)
-      || /(?:SEMESTER|SEM)\s*[-:]?\s*([1-8]|I|II|III|IV|V|VI|VII|VIII)\b/i.exec(text);
-
-    if (yrSemMatch) {
-      if (yrSemMatch[2]) {
-        const y = romanMap[yrSemMatch[1].toUpperCase()] || Number(yrSemMatch[1]) || currentYear;
-        const s = romanMap[yrSemMatch[2].toUpperCase()] || Number(yrSemMatch[2]) || currentSem;
-        currentYear = Math.min(Math.max(y, 1), 4);
-        currentSem = (currentYear - 1) * 2 + Math.min(Math.max(s, 1), 2);
-        currentSemLabel = `${['I', 'II', 'III', 'IV'][currentYear - 1]} Year - ${['I', 'II'][(currentSem - 1) % 2]} Semester (Sem ${currentSem})`;
-      } else if (yrSemMatch[1]) {
-        const s = romanMap[yrSemMatch[1].toUpperCase()] || Number(yrSemMatch[1]) || currentSem;
-        currentSem = s;
-        currentYear = Math.ceil(s / 2);
-        currentSemLabel = `${['I', 'II', 'III', 'IV'][currentYear - 1]} Year - ${['I', 'II'][(currentSem - 1) % 2]} Semester (Sem ${currentSem})`;
-      }
-    }
-
     // Match table rows: Course Code, Category, Title, L, P, Internal, External, Total, Credits
     for (let lIdx = 0; lIdx < lines.length; lIdx++) {
       const line = lines[lIdx];
@@ -240,19 +221,20 @@ export function parseCourseStructure(pages, defaults = {}) {
             .trim();
         }
 
-        const numbers = (line.match(/\b\d+(?:\.\d+)?\b/g) || []).map(Number);
-        let l = '3', p = '0', internal = '30', external = '70', total = '100', credits = '3';
-        if (numbers.length >= 4) {
-          l = String(numbers[0] ?? 3);
-          p = String(numbers[1] ?? 0);
-          if (numbers.length >= 6) {
-            internal = String(numbers[2] ?? 30);
-            external = String(numbers[3] ?? 70);
-            total = String(numbers[4] ?? 100);
-            credits = String(numbers[5] ?? (Number(l) + Number(p) / 2));
-          } else {
-            credits = String(numbers[numbers.length - 1] ?? 3);
-          }
+        const numbers = (line.replace(code,' ').match(/\b\d+(?:\.\d+)?\b/g) || []).map(Number);
+        let l = '3', t = '0', p = '0', internal = '30', external = '70', total = '100', credits = '3';
+        if (numbers.length >= 7) {
+          [l,t,p]=numbers.slice(0,3).map(String);
+          [internal,external,total]=numbers.slice(-4,-1).map(String);
+          credits=String(numbers.at(-1));
+        } else if (numbers.length >= 6) {
+          l=String(numbers[0]);p=String(numbers[1]);
+          [internal,external,total]=numbers.slice(-4,-1).map(String);
+          credits=String(numbers.at(-1));
+        } else if (numbers.length >= 4) {
+          [l,t,p,credits]=numbers.slice(-4).map(String);
+        } else if (numbers.length >= 3) {
+          [l,p,credits]=numbers.slice(-3).map(String);
         }
 
         if (title && title.length >= 2) {
@@ -266,6 +248,7 @@ export function parseCourseStructure(pages, defaults = {}) {
             semester: currentSemLabel,
             semester_number: currentSem,
             l,
+            t,
             p,
             internal,
             external,

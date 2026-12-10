@@ -100,6 +100,37 @@ button.access-role-card:focus-visible { outline: 3px solid #0f766e; outline-offs
 @media (max-width: 700px) { .access-toolbar { grid-template-columns: 1fr; gap: 16px; } .access-role-grid { grid-template-columns: 1fr; } button.access-role-card { padding: 20px; } }
 @media (prefers-reduced-motion: reduce) { button.access-role-card { transition: none; } button.access-role-card:hover { transform: none; } }
 
+/* Admin User Management follows the cream and forest-green portal layout. */
+.content:has(.access-management--admin){padding:30px 40px;background:#f4f0e2}
+.content:has(.student-management--admin){padding:24px 28px;background:#f4f0e2}
+.admin-access-page-subtitle{margin:5px 0 0;color:#5e665b;font-size:14px;line-height:1.5}
+.access-management--admin{gap:22px;padding:0;color:#26342c}
+.admin-access-search-panel{display:grid;gap:7px;padding:16px 20px;background:#fff;border:1px solid #e4dbc5;border-radius:15px}
+.admin-access-search-panel>label{color:#646451;font-size:11px;font-weight:800;letter-spacing:.65px;text-transform:uppercase}
+.admin-access-search-row{display:flex;align-items:center;gap:14px}
+.admin-access-search-row .access-search{flex:1;min-height:44px;padding:0 14px;border:1px solid #d9ceb4;border-radius:11px;box-shadow:none;color:#6c746b}
+.admin-access-search-row .access-search:focus-within{border-color:#276b50;box-shadow:0 0 0 3px #276b5015}
+.admin-access-search-row .access-search input{font-size:14px;color:#1c3e30}
+.admin-access-search-row .access-search input::placeholder{color:#797d78}
+.admin-access-search-row .admin-access-refresh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 17px;border:1px solid #d9ceb4;border-radius:11px;background:#fff;color:#283a30;font-size:13px;font-weight:650;white-space:nowrap}
+.admin-access-search-row .admin-access-refresh:hover{background:#f8f5ed;border-color:#b8aa8a}
+.admin-access-section-label{margin-bottom:-8px;color:#176344;font-size:11px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase}
+.access-management--admin .access-role-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.access-management--admin button.access-role-card{display:flex;min-height:211px;padding:23px 22px;border:1px solid #e3dac4;border-radius:17px;background:#fffefa;color:#183d30;box-shadow:none;gap:0;transition:border-color .16s,box-shadow .16s,transform .16s}
+.access-management--admin button.access-role-card:hover{transform:translateY(-2px);border-color:#b7c9b6;background:#fffefa;box-shadow:0 8px 20px #183d3010}
+.access-management--admin .admin-access-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;width:100%}
+.access-management--admin .admin-access-card-heading h3{margin:2px 0 0;color:#173f32;font-size:19px;line-height:1.3;font-weight:750;letter-spacing:-.25px}
+.admin-access-card-count{display:grid;justify-items:end;flex:none;color:#173f32}
+.admin-access-card-count strong{font-size:29px;line-height:1;font-weight:750}
+.admin-access-card-count small{margin-top:4px;color:#666752;font-size:11px;line-height:1.2}
+.access-management--admin .admin-access-card-description{margin-top:12px;color:#5d5e50;font-size:14px;line-height:1.55}
+.access-management--admin .admin-access-card-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding:10px 15px;border:1px solid #d8ccb1;border-radius:10px;color:#12623f;font-size:13px;font-weight:700;line-height:1.3}
+.access-management--admin .admin-access-card-footer svg{flex:none}
+.access-management--admin .access-toolbar{grid-template-columns:minmax(0,1fr) auto;padding:18px 20px;border:1px solid #e4dbc5;border-radius:15px;background:#fff}
+.access-management--admin .access-search{border-color:#d9ceb4}
+@media(max-width:1100px){.content:has(.access-management--admin){padding-inline:26px}.access-management--admin .access-role-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.content:has(.access-management--admin){padding:22px 16px 90px}.admin-access-search-panel{padding:13px}.admin-access-search-row{align-items:stretch;gap:8px}.admin-access-search-row .admin-access-refresh{padding-inline:12px}.access-management--admin .access-role-grid{grid-template-columns:1fr;gap:12px}.access-management--admin button.access-role-card{min-height:185px;padding:19px}.access-management--admin .admin-access-card-heading h3{font-size:17px}.admin-access-card-count strong{font-size:25px}}
+
 .people-actions { display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; }
 button.people-action {
   display: inline-flex;
@@ -1420,6 +1451,40 @@ td { padding: 12px; border-bottom: 1px solid #edf0f5; white-space: normal; verti
 .form-group input, .form-group select { padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 13px; color: #0f172a; }
 .form-group input:focus, .form-group select:focus { outline: 2px solid #2563eb; border-color: #2563eb; }
 .modal-actions { grid-column: span 2; display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 10px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
+.user-access-modal-backdrop { background: rgba(8, 27, 32, .78); backdrop-filter: blur(4px); }
+.user-access-modal { max-width: 525px; padding: 0; overflow: hidden auto; border-radius: 16px; }
+.user-access-modal-header { margin: 0; padding: 14px 22px; align-items: center; background: #15544f; border: 0; color: #fff; }
+.user-access-modal-heading { display: flex; align-items: center; gap: 12px; }
+.user-access-modal-heading-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; color: #53ead6; background: rgba(255,255,255,.12); border-radius: 12px; }
+.user-access-modal-header h2 { margin: 0 0 4px; color: #fff; font-size: 16px; font-weight: 700; }
+.user-access-modal-header p { margin: 0; color: #b8e8df; font-size: 12px; }
+.user-access-modal-header .modal-close-btn { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; color: #fff; background: rgba(255,255,255,.14); border-radius: 8px; }
+.user-access-modal-header .modal-close-btn:hover { background: rgba(255,255,255,.25); color: #fff; }
+.user-access-modal-form { padding: 20px 22px 22px; gap: 14px 16px; }
+.user-access-form-section { grid-column: 1 / -1; margin: 2px 0 -7px; color: #087f79; font-size: 11px; font-weight: 600; letter-spacing: .2px; }
+.user-access-modal-form > label { display: grid; gap: 6px; min-width: 0; color: #28433e; font-size: 11px; font-weight: 600; }
+.user-access-input-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid #ded8c9; border-radius: 10px; background: #fff; color: #008c88; }
+.user-access-input-wrap:focus-within { outline: 2px solid #19a895; outline-offset: 1px; border-color: #0d9b89; }
+.user-access-modal-form .user-access-input-wrap input, .user-access-modal-form .user-access-input-wrap select { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: #172e39; font-size: 12px; }
+.user-access-modal-form .user-access-input-wrap select { appearance: none; }
+.user-access-modal-form .user-access-input-wrap input:focus, .user-access-modal-form .user-access-input-wrap select:focus { outline: 0; }
+.user-access-password-toggle { display: grid; place-items: center; padding: 4px; border: 0; background: transparent; color: #557184; cursor: pointer; }
+.user-access-modal-form > label input:focus { outline: 2px solid #19a895; outline-offset: 1px; border-color: #0d9b89; }
+.user-access-modal-form .user-access-password { grid-column: auto; }
+.user-access-modal-form .student-group-field { gap: 6px; }
+.user-access-modal-form .student-group-field input { height: 40px; background: #f1f5f8; }
+.user-access-modal-form .modal-actions { grid-column: 1 / -1; margin: 2px -22px -22px; padding: 16px 22px; background: #f4f0e4; border-color: #e5dfd0; }
+.user-access-modal-form .modal-actions button { min-height: 40px; padding: 0 18px; border-radius: 9px; font-size: 12px; }
+.user-access-modal-form .modal-actions button:not(.secondary) { background: #079b89; border-color: #079b89; }
+.user-access-field-error, .user-access-modal-error { color: #b42318; font-size: 11px; font-weight: 500; }
+.user-access-modal-error { grid-column: 1 / -1; margin: 0; }
+.user-access-toast { position: fixed; z-index: 1200; top: 20px; right: 20px; max-width: min(420px, calc(100vw - 32px)); padding: 12px 18px; border: 1px solid #dce7df; border-radius: 10px; background: #fff; color: #187347; box-shadow: 0 8px 24px rgba(20, 50, 42, .14); font-size: 13px; font-weight: 650; }
+@media (max-width: 600px) {
+  .user-access-modal { width: 100%; max-width: 525px; border-radius: 16px; }
+  .user-access-modal-form { grid-template-columns: minmax(0, 1fr); padding: 18px; }
+  .user-access-modal-form > * { grid-column: 1 / -1 !important; }
+  .user-access-toast { top: max(12px, env(safe-area-inset-top)); right: 12px; }
+}
 
 .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .preset-card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; background: #f8fafc; }

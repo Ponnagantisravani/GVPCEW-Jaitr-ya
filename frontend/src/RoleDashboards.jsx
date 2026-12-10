@@ -1,14 +1,18 @@
 import {StudentSubjectAttendance,FacultySubjectAttendance} from './SubjectAttendance.jsx';
-import {LocalAttendanceAlerts,CoordinatorMobileAttendance,MobileAttendanceHistory,MobileAttendanceReports} from './MobileAttendance.jsx';
+import {LocalAttendanceAlerts,MobileAttendanceHistory,MobileAttendanceReports} from './MobileAttendance.jsx';
+import {ManualCoordinatorAttendance,TestAttendanceFacultyDashboard} from './TestAttendanceDashboards.jsx';
 import { AcademicManagement as LiveAcademicManagement, AcademicReports as LiveAcademicReports, NotificationCenter, SectionAssignment, StudentAssignments, AttendanceSessionControl, StudentCheckIn } from './LiveWorkspaces.jsx';
 import { ClassSectionManagement } from './ClassSectionManagement.jsx';
+import {FacultyDirectory} from './FacultyDirectory.jsx';
+import {StudentManagement} from './StudentManagement.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import {
   Bell, BookOpen, Calendar, GraduationCap, Home, IdCard, LayoutDashboard,
   LogOut, Menu, RefreshCw, UserRound, X, CheckCircle2, AlertTriangle,
   Clock, MapPin, Award, FileText, Upload, Plus, Trash2, Eye, ShieldCheck,
-  TrendingUp, Users, Check, Printer, QrCode, ClipboardList, BookMarked, Search, ArrowRight, ChevronDown
+  TrendingUp, Users, Check, Printer, QrCode, ClipboardList, BookMarked, Search, ArrowRight, ChevronDown,
+  Mail, ContactRound, LockKeyhole, Building2, LayoutGrid, EyeOff
 } from 'lucide-react';
 import { TimetableManagement } from './TimetableManagement.jsx';
 import { RoomAllotment } from './RoomAllotment.jsx';
@@ -56,7 +60,7 @@ function getSidebarIcon(item) {
 }
 
 const menus = {
-  admin: ['User Management', 'Responsibilities & Access', 'Academic Management', 'Section Assignment', 'Timetable Monitoring', 'Attendance Monitoring', 'Syllabus', 'Academic Calendar', 'Exam Schedule', 'Notices & Announcements', 'Notifications'],
+  admin: ['User Management', 'Faculty', 'Responsibilities & Access', 'Academic Management', 'Section Assignment', 'Timetable Monitoring', 'Attendance Monitoring', 'Syllabus', 'Academic Calendar', 'Exam Schedule', 'Notices & Announcements', 'Notifications'],
   faculty: [
     'My Profile', 'My Subjects', 'Subject Preferences', 'My Classes', 'My Timetable', 'Syllabus', 'Academic Calendar', 'Notifications',
     'Attendance',
@@ -71,8 +75,8 @@ const menus = {
     'Academic Reports',
     'Exam Schedule'
   ],
-  academic_coordinator: ['HOD Assignment Sheets', 'Timetable Management', 'Conflict Detection', 'Rooms and Labs', 'Lab setup', 'Received from HOD', 'Timetable Settings', 'Generate Timetable', 'Generate and Review', 'Syllabus', 'Class & Section Management', 'Academic Calendar', 'Exam Schedule', 'Academic Announcements', 'Academic Reports', 'Mobile Attendance Reports'],
-  hod: ['Syllabus Structure', 'Preference Sheets', 'Preferences View', 'Assignments', 'Send to Coordinator', 'Notifications'],
+  academic_coordinator: ['Students','HOD Assignment Sheets', 'Timetable Management', 'Conflict Detection', 'Rooms and Labs', 'Lab setup', 'Received from HOD', 'Timetable Settings', 'Generate Timetable', 'Generate and Review', 'Syllabus', 'Class & Section Management', 'Academic Calendar', 'Exam Schedule', 'Academic Announcements', 'Academic Reports', 'Mobile Attendance Reports'],
+  hod: ['Faculty', 'Syllabus Structure', 'Preference Sheets', 'Preferences View', 'Assignments', 'Send to Coordinator', 'Notifications'],
   student: ['Academic Calendar', 'Mark Attendance', 'Syllabus', 'Exam Schedule', 'Digital ID', 'Student Profile', 'Attendance', 'My Timetable', 'My Subjects', 'My Faculty', 'Assignments', 'Internal Marks & Results', 'Leave Requests', 'Notices & Announcements', 'Notifications'],
   student_coordinator: ['Attendance Session', 'Class Timetable', 'Class Students', 'Class Attendance', 'Class Performance', 'Class Assignments', 'Class Announcements', 'Class Information', 'Syllabus', 'Academic Calendar', 'Exam Schedule', 'Notifications', 'Attendance Status']
 };
@@ -226,13 +230,13 @@ function Stat({ label, value, index, note = 'live data' }) {
   );
 }
 
-export function UserAccessManagement({ users = [], reload }) {
+export function UserAccessManagement({ users = [], reload, role = 'admin' }) {
   const accessSections = [
-    { value: 'student', title: 'Students', description: 'Students who can sign in to the Student Portal.' },
-    { value: 'student_coordinator', title: 'Student Coordinators', description: 'Students approved to manage class coordination tasks.' },
-    { value: 'faculty', title: 'Faculty', description: 'Teachers who can sign in to the Faculty Portal.' },
+    { value: 'hod', title: 'Heads of Department', description: 'Department heads who manage syllabus and faculty subject allocation.' },
     { value: 'academic_coordinator', title: 'Academic Coordinators', description: 'Staff approved to manage academic coordination.' },
-    { value: 'hod', title: 'Heads of Department', description: 'Department heads who manage syllabus and faculty subject allocation.' }
+    { value: 'faculty', title: 'Faculty', description: 'Teachers who can sign in to the Faculty Portal.' },
+    { value: 'student_coordinator', title: 'Student Coordinators', description: 'Students approved to manage class coordination tasks.' },
+    { value: 'student', title: 'Students', description: 'Manage the student roster, section placement, and portal account links.' }
   ];
   const [query, setQuery] = useState('');
   const [activeSection, setActiveSection] = useState(null);
@@ -249,6 +253,17 @@ export function UserAccessManagement({ users = [], reload }) {
   const [savingId, setSavingId] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [showPassword, setShowPassword] = useState(false);
+  const [rosterOpen,setRosterOpen]=useState(false);
+  const [rosterCount,setRosterCount]=useState(0);
+  const refreshRosterCount=async()=>{try{const {data}=await api.get('/students',{params:{countOnly:true}});setRosterCount(Number(data.count)||0);}catch{setRosterCount(0);}};
+  useEffect(()=>{refreshRosterCount();},[users]);
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = window.setTimeout(() => setNotice(''), 3000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const sectionLabel = activeSection?.value === 'faculty' ? 'Faculty' : activeSection?.title?.slice(0, -1);
   const isStudentGroup = ['student', 'student_coordinator'].includes(activeSection?.value);
   const isGroupedRole = isStudentGroup || activeSection?.value === 'faculty';
@@ -282,26 +297,6 @@ export function UserAccessManagement({ users = [], reload }) {
         .some((value) => String(value || '').toLowerCase().includes(term))));
   }, [query, people, isGroupedRole, branchFilter, sectionFilter]);
   const sectionOptions = [...new Set(people.filter(person => !branchFilter || (person.department || '__unassigned') === branchFilter).map(person => person.section).filter(Boolean))].sort();
-  const searchResults = filteredUsers;
-
-  const allPortalRoles = ['admin', 'hod', 'faculty', 'academic_coordinator', 'student_coordinator', 'student'];
-
-  async function updateRoles(user, nextRoles) {
-    setSavingId(user.id);
-    setError('');
-    setNotice('');
-    try {
-      await api.patch(`/users/${user.id}/roles`, { roles: nextRoles });
-      setNotice(`Access updated for ${user.full_name}.`);
-      await reload?.();
-      setTimeout(() => setNotice(''), 3000);
-    } catch (err) {
-      setError(message(err));
-    } finally {
-      setSavingId('');
-    }
-  }
-
   async function openSection(section) {
     setGroupOpen(false);
     setBranchFilter('');
@@ -334,20 +329,33 @@ export function UserAccessManagement({ users = [], reload }) {
 
   async function savePerson(event) {
     event.preventDefault();
+    if (savingId === 'form') return;
+    if (!editing) {
+      const nextErrors = {};
+      if (!form.fullName.trim()) nextErrors.fullName = 'Enter the full name.';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) nextErrors.email = 'Enter a valid college email.';
+      if (['student', 'student_coordinator'].includes(activeSection?.value) && !form.rollNumber.trim()) nextErrors.rollNumber = 'Enter the roll number.';
+      if (form.password.length < 8) nextErrors.password = 'Password must be at least 8 characters.';
+      if (!form.department?.trim()) nextErrors.department = 'Choose a branch.';
+      if (!form.section?.trim()) nextErrors.section = 'Choose a section.';
+      setFieldErrors(nextErrors);
+      if (Object.keys(nextErrors).length) return;
+    }
     setSavingId('form');
     setError('');
+    setFieldErrors({});
     try {
       if (editing) {
         await api.patch(`/admin/people/${editing.id}`, form);
       } else {
         await api.post('/admin/people', { ...form, role: activeSection.value });
       }
-      setNotice(editing ? 'Details updated.' : 'Account created and portal access granted.');
+      const successMessage = editing ? 'Details updated.' : `Account created${form.fullName.trim() ? `: ${form.fullName.trim()}` : ''}`;
       setEditing(null);
       setFormOpen(false);
       setForm({ fullName: '', email: '', password: '', rollNumber: '', section: 'A', employeeCode: '' });
-      await refreshPeople();
-      await reload?.();
+      setNotice(successMessage);
+      await Promise.allSettled([refreshPeople(), reload?.()]);
     } catch (err) {
       setError(message(err));
     } finally {
@@ -378,9 +386,30 @@ export function UserAccessManagement({ users = [], reload }) {
     setForm({ fullName: person.full_name, email: person.email, password: '', rollNumber: person.roll_number || '', section: person.section || 'A', department: person.department || '', employeeCode: person.employee_code || '' });
   }
 
+  async function refreshManagement(){
+    await Promise.allSettled([reload?.(),refreshRosterCount(),activeSection?refreshPeople():Promise.resolve()]);
+  }
+
+  if(rosterOpen)return <StudentManagement onBack={()=>setRosterOpen(false)} onSelectRole={section=>{setRosterOpen(false);openSection(section);}} onChanged={async()=>{await Promise.all([reload?.(),refreshRosterCount()]);}}/>;
   return (
-    <div className="access-management">
-      <div className="access-toolbar">
+    <div className={`access-management ${role==='admin'?'access-management--admin':''}`}>
+      {!activeSection&&<>
+      <div className="admin-access-search-panel">
+        <label htmlFor="admin-access-search">Search accounts</label>
+        <div className="admin-access-search-row"><label className="access-search" htmlFor="admin-access-search"><Search size={19} aria-hidden="true" /><input
+          id="admin-access-search"
+          type="search"
+          aria-label="Search portal accounts by name or email"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search by name or email"
+        /></label><button type="button" className="admin-access-refresh" onClick={refreshManagement}><RefreshCw size={15}/> Refresh</button></div>
+      </div>
+      <div className="admin-access-section-label">People &amp; Permissions</div>
+      {notice && <div className="user-access-toast" role="status">{notice}</div>}
+      {error && !formOpen && <p className="error" style={{ margin: 0 }}>{error}</p>}
+      </>}
+      {activeSection&&<div className="access-toolbar">
         <div className="panel-head" style={{ marginBottom: 0 }}>
           <div>
             <span className="access-eyebrow">PEOPLE & PERMISSIONS</span>
@@ -395,36 +424,17 @@ export function UserAccessManagement({ users = [], reload }) {
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search by name or email"
         /></label>
-        {notice && <p className="success-message" style={{ margin: 0 }}>{notice}</p>}
-        {error && <p className="error" style={{ margin: 0 }}>{error}</p>}
-      </div>
-
-      {!activeSection && <section className="panel" style={{ margin: 0 }} aria-label="Account search results">
-        <p className="muted" role="status">{searchResults.length ? `${searchResults.length} matching account${searchResults.length === 1 ? '' : 's'}` : 'No accounts match your search.'}</p>
-        {searchResults.length > 0 && <div style={{ overflowX: 'auto' }}><table>
-          <thead><tr><th>Name</th><th>Email</th><th>Manage access</th></tr></thead>
-          <tbody>{searchResults.map((user) => <tr key={user.id}>
-            <td>{user.full_name}</td><td>{user.email}</td>
-            <td><div className="people-actions">{allPortalRoles.map((role) => <label key={role}>
-              <input type="checkbox" checked={(user.roles || [user.role]).includes(role)} disabled={savingId === user.id || user.id === readSession()?.user?.id && role === 'admin'} onChange={(event) => {
-                const current = user.roles || [user.role];
-                void updateRoles(user, event.target.checked ? [...new Set([...current, role])] : current.filter(value => value !== role));
-              }} /> {role.replaceAll('_', ' ')}
-            </label>)}</div></td>
-          </tr>)}</tbody>
-        </table></div>}
-      </section>}
+        {notice && <div className="user-access-toast" role="status">{notice}</div>}
+        {error && !formOpen && <p className="error" style={{ margin: 0 }}>{error}</p>}
+      </div>}
 
       {!activeSection ? <div className="access-role-grid">
         {accessSections.map((section, index) => {
-          const count = users.filter((user) => (user.roles || [user.role]).includes(section.value)).length;
-          return <button key={section.value} type="button" className={`access-role-card access-role-${index}`} onClick={() => openSection(section)}>
-            <div className="access-card-top"><span className="access-role-icon"><span aria-hidden="true">{['🎓', '👥', '📘', '🛡'][index]}</span></span><span className="access-count">{count} assigned</span></div>
-            <div className="access-card-copy">
-              <h3>{section.title}</h3>
-              <p>{section.description}</p>
-            </div>
-            <span className="access-card-footer">Manage accounts <ArrowRight size={17} aria-hidden="true" /></span>
+          const count = section.value==='student'?rosterCount:users.filter((user) => (user.roles || [user.role]).includes(section.value)).length;
+          return <button key={section.value} type="button" className={`access-role-card access-role-${index}`} onClick={() => section.value==='student'?setRosterOpen(true):openSection(section)}>
+            <span className="admin-access-card-heading"><h3>{section.title}</h3><span className="admin-access-card-count"><strong>{count}</strong><small>assigned</small></span></span>
+            <span className="admin-access-card-description">{section.description}</span>
+            <span className="admin-access-card-footer">Manage accounts <ArrowRight size={17} aria-hidden="true" /></span>
           </button>;
         })}
       </div> : <section className="panel" style={{ margin: 0 }}>
@@ -461,19 +471,23 @@ export function UserAccessManagement({ users = [], reload }) {
         {activeSection.value !== 'hod' && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginTop: '18px', flexWrap: 'wrap' }}><p className="muted" style={{ margin: 0 }}>Use Add to create an account and grant its portal access.</p><button type="button" className="people-add" onClick={() => { setEditing(null); setForm({ fullName: '', email: '', password: '', rollNumber: '', department: branchFilter === '__unassigned' ? '' : branchFilter, section: sectionFilter || '1', employeeCode: '' }); setFormOpen(true); }}>+ Add {sectionLabel}</button></div>}
         </>}
       </section>}
-      {formOpen && activeSection && <div className="timetable-modal-backdrop"><section className="timetable-modal-content"><div className="modal-header"><div><h2>{editing ? `Edit ${sectionLabel}` : `Add ${sectionLabel}`}</h2><p className="muted">Enter the account details for portal access.</p></div><button type="button" className="modal-close-btn" onClick={() => setFormOpen(false)}>X</button></div><form className="modal-form" onSubmit={savePerson}>
-        <input placeholder="Full name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} required />
-        <input type="email" placeholder="College email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
-        <input className="full" type="password" autoComplete="new-password" minLength="8" aria-label={editing ? 'New password (optional)' : 'Temporary password'} placeholder={editing ? 'New password (leave blank to keep current)' : 'Temporary password (minimum 8 characters)'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required={!editing} />
+      {formOpen && activeSection && <div className="timetable-modal-backdrop user-access-modal-backdrop"><section className="timetable-modal-content user-access-modal"><div className="modal-header user-access-modal-header"><div className="user-access-modal-heading"><span className="user-access-modal-heading-icon"><ContactRound size={20}/></span><div><h2>{editing ? `Edit ${sectionLabel}` : `Add ${sectionLabel}`}</h2><p>Enter the account details for portal access.</p></div></div><button type="button" className="modal-close-btn" aria-label="Close" disabled={savingId === 'form'} onClick={() => setFormOpen(false)}><X size={18}/></button></div><form className="modal-form user-access-modal-form" noValidate onSubmit={savePerson}>
+        {isStudentGroup && <h3 className="user-access-form-section">Personal details</h3>}
+        <label>Full name<span className="user-access-input-wrap"><UserRound size={15}/><input placeholder="Priya Sharma" value={form.fullName} onChange={(e) => { setForm({ ...form, fullName: e.target.value }); setFieldErrors(current => ({ ...current, fullName: '' })); }} required /></span>{fieldErrors.fullName && <small className="user-access-field-error">{fieldErrors.fullName}</small>}</label>
+        <label>College email<span className="user-access-input-wrap"><Mail size={15}/><input type="email" placeholder="name@gvpcew.ac.in" value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); setFieldErrors(current => ({ ...current, email: '' })); }} required /></span>{fieldErrors.email && <small className="user-access-field-error">{fieldErrors.email}</small>}</label>
+        {isStudentGroup && <h3 className="user-access-form-section">Sign-in details</h3>}
+        {isStudentGroup && <label>Roll number<span className="user-access-input-wrap"><IdCard size={15}/><input placeholder="Roll number" value={form.rollNumber} onChange={(e) => { setForm({ ...form, rollNumber: e.target.value }); setFieldErrors(current => ({ ...current, rollNumber: '' })); }} required /></span>{fieldErrors.rollNumber && <small className="user-access-field-error">{fieldErrors.rollNumber}</small>}</label>}
+        <label className="user-access-password">{editing ? 'New password (optional)' : 'Temporary password'}<span className="user-access-input-wrap"><LockKeyhole size={15}/><input type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength="8" aria-label={editing ? 'New password (optional)' : 'Temporary password'} placeholder={editing ? 'Leave blank to keep current' : 'Minimum 8 characters'} value={form.password} onChange={(e) => { setForm({ ...form, password: e.target.value }); setFieldErrors(current => ({ ...current, password: '' })); }} required={!editing} /><button type="button" className="user-access-password-toggle" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff size={15}/> : <Eye size={15}/>}</button></span>{fieldErrors.password && <small className="user-access-field-error">{fieldErrors.password}</small>}</label>
         {editing?.email?.endsWith('@students.invalid') && <p className="muted full">This imported student needs a college email and a new password before signing in.</p>}
         {isStudentGroup && <>
-          <label className="student-group-field">Roll number<input placeholder="Roll number" value={form.rollNumber} onChange={(e) => setForm({ ...form, rollNumber: e.target.value })} required /></label>
-          <label className="student-group-field">Branch<input list="student-branch-options" placeholder="Select or type a branch" maxLength={120} value={form.department ?? ''} onChange={e => setForm({ ...form, department: e.target.value })} required /><datalist id="student-branch-options">{departments.map(name => <option key={name} value={name} />)}</datalist></label>
-          <label className="student-group-field">Section<input placeholder="e.g. A, B, C" maxLength={30} value={form.section} onChange={(e) => setForm({ ...form, section: e.target.value.toUpperCase() })} required /></label>
+          <h3 className="user-access-form-section">Class</h3>
+          <label className="student-group-field">Branch<span className="user-access-input-wrap"><Building2 size={15}/><select value={form.department || ''} onChange={e => { setForm({ ...form, department: e.target.value }); setFieldErrors(current => ({ ...current, department: '' })); }} required><option value="">Select branch</option>{departments.map(name => <option key={name} value={name}>{name}</option>)}</select><ChevronDown size={15}/></span>{fieldErrors.department && <small className="user-access-field-error">{fieldErrors.department}</small>}</label>
+          <label className="student-group-field">Section<span className="user-access-input-wrap"><LayoutGrid size={15}/><select value={form.section} onChange={e => { setForm({ ...form, section: e.target.value }); setFieldErrors(current => ({ ...current, section: '' })); }} required><option value="">Select section</option>{[...new Set(groupCatalog.filter(group => !form.department || group.department === form.department).map(group => group.section))].sort().map(name => <option key={name} value={name}>{name}</option>)}</select><ChevronDown size={15}/></span>{fieldErrors.section && <small className="user-access-field-error">{fieldErrors.section}</small>}</label>
         </>}
         {activeSection.value === 'faculty' && <input className="full" placeholder="Employee code" value={form.employeeCode} onChange={(e) => setForm({ ...form, employeeCode: e.target.value })} required />}
         {activeSection.value === 'faculty' && <label className="student-group-field">Department<input list="faculty-departments" placeholder="Select or type a department" maxLength={120} value={form.department || ''} onChange={event => setForm({ ...form, department: event.target.value })} required /><datalist id="faculty-departments">{departments.map(name => <option key={name} value={name} />)}</datalist></label>}
-        <div className="modal-actions"><button type="button" className="secondary" onClick={() => setFormOpen(false)}>Cancel</button><button disabled={savingId === 'form'}>{savingId === 'form' ? 'Saving...' : editing ? 'Save changes' : 'Create account'}</button></div>
+        {error && <p className="user-access-modal-error" role="alert">{error}</p>}
+        <div className="modal-actions"><button type="button" className="secondary" disabled={savingId === 'form'} onClick={() => setFormOpen(false)}>Cancel</button><button disabled={savingId === 'form'}>{savingId === 'form' ? (editing ? 'Saving...' : 'Creating...') : editing ? 'Save changes' : 'Create account'}</button></div>
       </form></section></div>}
       {details && <div className="timetable-modal-backdrop"><section className="timetable-modal-content"><div className="modal-header"><div><h2>{details.full_name}</h2><p className="muted">{sectionLabel} account details</p></div><button type="button" className="modal-close-btn" onClick={() => setDetails(null)}>X</button></div><div style={{ display: 'grid', gap: '12px' }}><p><strong>Email:</strong> {details.email.endsWith('@students.invalid') ? 'Not provided' : details.email}</p><p><strong>Portal role:</strong> {sectionLabel}</p><p><strong>Department:</strong> {details.department || 'Unassigned'}</p>{isStudentGroup && details.roll_number && <p><strong>Roll number:</strong> {details.roll_number}</p>}{isStudentGroup && details.section && <p><strong>Section:</strong> {details.section}</p>}{details.employee_code && <p><strong>Employee code:</strong> {details.employee_code}</p>}<p><strong>Access:</strong> {details.email.endsWith('@students.invalid') ? 'Email and password setup needed' : 'Active'}</p></div></section></div>}
     </div>
@@ -965,9 +979,9 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
   const mobileLinks = {
     student: [['Home','Dashboard',Home],['Schedule','My Timetable',Calendar],['ID Card','Digital ID',IdCard]],
     faculty: [['Home','Dashboard',Home],['Schedule','My Timetable',Calendar],['Attendance','Attendance',CheckCircle2]],
-    admin: [['Home','Dashboard',Home],['People','User Management',Users],['Academics','Academic Management',BookOpen]],
+    admin: [['Home','Dashboard',Home],['People','User Management',Users],['Faculty','Faculty',Users],['Academics','Academic Management',BookOpen]],
     academic_coordinator: [['Home','Dashboard',Home],['Schedule','Timetable Management',Calendar],['Syllabus','Syllabus',BookOpen]],
-    hod: [['Home','Dashboard',Home],['Syllabus','Syllabus Structure',BookOpen],['Preferences','Preference Sheets',BookMarked],['Assignments','Assignments',FileText]],
+    hod: [['Home','Dashboard',Home],['Faculty','Faculty',Users],['Syllabus','Syllabus Structure',BookOpen],['Preferences','Preference Sheets',BookMarked],['Assignments','Assignments',FileText]],
     student_coordinator: [['Home','Dashboard',Home],['Schedule','Class Timetable',Calendar],['Session','Attendance Session',QrCode]]
   }[role] || [];
   const isHome = active === 'Dashboard';
@@ -1187,6 +1201,7 @@ class LabSetupRenderBoundary extends React.Component {
 
 // Workspace Component rendering active sub-modules
 function Workspace({ role, title, data, student, name, canPublish, canSessions, reload, values, timetableAlerts, onNavigate }) {
+  if(role==='admin'&&title==='User Management')return <UserAccessManagement role={role} users={data.users||[]} reload={reload}/>;
   let content;
 
   const subjects = (data.subjects || []).map(x=>[x.code,x.name,x.department,x.faculty||'Not assigned']);
@@ -1196,7 +1211,9 @@ function Workspace({ role, title, data, student, name, canPublish, canSessions, 
   const studentMarks = (student.marks || []).map(x=>[x.code,x.name,x.examination_type,x.score+'/'+x.maximum_score,x.percentage+'%']);
 
   // Routing
-  if(title==='My Faculty'){
+  if(title==='Faculty'&&['admin','hod'].includes(role)){
+    content=<FacultyDirectory role={role}/>;
+  } else if(title==='My Faculty'){
     content=<MyFaculty/>;
   } else if(title==='Responsibilities & Access'){
     content=<AccessResponsibilities/>;
@@ -1227,13 +1244,15 @@ function Workspace({ role, title, data, student, name, canPublish, canSessions, 
   } else if(role==='student_coordinator'&&['Class Students','Class Performance','Class Assignments','Class Information'].includes(title)){
     content=<CoordinatorWorkspace title={title}/>;
   } else if (role==='student_coordinator'&&['Attendance Session','Class Attendance','Attendance Status','Session QR & Timer'].includes(title)) {
-    content=<CoordinatorMobileAttendance/>;
+    content=<ManualCoordinatorAttendance/>;
   } else if(title==='Mobile Attendance Reports'&&['faculty','academic_coordinator','admin'].includes(role)){
     content=<MobileAttendanceReports/>;
   } else if (title === 'Mark Attendance') {
     content = <MobileAttendanceHistory guidance/>;
   } else if (title === 'User Management') {
     content = <UserAccessManagement users={data.users || []} reload={reload} />;
+  } else if(title==='Student Roster'||(title==='Students'&&role==='academic_coordinator')){
+    content=<StudentManagement/>;
   } else if (title === 'Timetable Management' || title.includes('Timetable') || title === 'Conflict Detection' || title.includes('Timetable Monitoring')) {
     content = <>{role==='student'&&title==='My Timetable'&&<StudentElectiveChoices/>}<TimetableManagement role={role} rows={data.timetable} reload={reload} student={student} initialView={title === 'Conflict Detection' ? 'conflicts' : 'grid'} /></>;
   } else if (title === 'Class & Section Management') {
@@ -1292,7 +1311,7 @@ function Workspace({ role, title, data, student, name, canPublish, canSessions, 
       </>
     );
   } else if (title === 'Attendance' && role === 'faculty') {
-    content = <FacultySubjectAttendance/>;
+    content = <><TestAttendanceFacultyDashboard/><FacultySubjectAttendance/></>;
   } else if ((title.includes('Attendance') || title.includes('Session')) && canSessions) {
     content = <AttendanceControl subjects={data.subjects} onChanged={reload} />;
   } else if (title === 'Student Profile') {

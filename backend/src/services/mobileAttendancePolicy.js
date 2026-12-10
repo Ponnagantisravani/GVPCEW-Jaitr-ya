@@ -12,7 +12,9 @@ export function cosineSimilarity(a,b){
 // This exact ordered JSON is also serialized by the mobile client before SHA-256.
 export function requestHash(sessionId,p,method){return crypto.createHash('sha256').update(JSON.stringify([sessionId,p.student_id,p.device_id,p.challenge_id,p.challenge_type,p.liveness_result,p.embedding_model,p.embedding,p.ble_token||null,p.timestamp,method])).digest('base64url');}
 export function tokenSlot(start,now){return Math.floor((now-new Date(start).getTime())/8000);}
-export function tokenAccepted(slot,current){return current>=0&&current<=7&&(slot===current||slot===current-1);}
+// Preserve the existing eight-second BLE token cadence while reusing its eight
+// database slots for sessions longer than 64 seconds.
+export function tokenAccepted(slot,current){return current>=0&&(slot===current%8||slot===(current-1+8)%8);}
 export function windowOpen(session,method,now=Date.now()){
  const start=new Date(session.starts_at).getTime(),end=new Date(session.expires_at).getTime();
  return method==='ble'?session.status==='open'&&!session.stopped_at&&now>=start&&now<end:now>=end&&now<new Date(session.late_expires_at).getTime();

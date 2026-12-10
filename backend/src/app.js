@@ -17,7 +17,10 @@ export function createApp() {
     connectSrc: ["'self'", ...env.allowedOrigins], frameSrc: ["'self'", 'blob:'], objectSrc: ["'none'"],
     upgradeInsecureRequests: []
   }} : false }));
-  app.use(cors({ origin(origin, callback) { callback(null, !origin || env.allowedOrigins.includes(origin)); } }));
+  app.use(cors({ origin(origin, callback) {
+    const normalizedOrigin = typeof origin === 'string' ? origin.trim().replace(/\/+$/, '') : '';
+    callback(null, Boolean(normalizedOrigin) && env.allowedOrigins.includes(normalizedOrigin));
+  } }));
   // Base64 PDF uploads expand by roughly one third; allow the 25 MB HOD PDFs.
   app.use(express.json({ limit: '36mb' }));
   // A classroom can share one public IP. Pending successful requests count

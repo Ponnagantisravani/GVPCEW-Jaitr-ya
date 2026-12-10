@@ -18,7 +18,10 @@ export const env = {
   jwtSecret: secret || crypto.randomBytes(48).toString('hex'),
   databaseUrl: process.env.DATABASE_URL || '',
   databaseSslMode: process.env.DATABASE_SSL_MODE || '',
-  allowedOrigins: (process.env.ALLOWED_ORIGINS || (production ? '' : 'http://localhost:5173,http://127.0.0.1:5173')).split(',').map(x=>x.trim()).filter(Boolean),
+  allowedOrigins: (process.env.ALLOWED_ORIGINS || (production ? '' : 'http://localhost:5173,http://127.0.0.1:5173'))
+    .split(',')
+    .map(origin => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean),
   trustProxy: Number(process.env.TRUST_PROXY || 0),
   enrollmentApiKey: process.env.ENROLLMENT_API_KEY || '',
   datasetAdminApiKey: process.env.DATASET_ADMIN_API_KEY || '',

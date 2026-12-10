@@ -28,10 +28,13 @@ create table if not exists user_roles (
 
 create table if not exists students (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null unique references users(id) on delete cascade,
+  user_id uuid unique references users(id) on delete set null,
+  full_name text,
+  active boolean not null default true,
   department_id uuid references departments(id),
   roll_number text not null unique,
   section text not null default 'A',
+  section_label text,
   admission_number text unique,
   created_at timestamptz not null default now()
 );
@@ -95,6 +98,7 @@ create table if not exists academic_sections (
 );
 
 alter table students add column if not exists academic_section_id uuid references academic_sections(id);
+create unique index if not exists students_roll_number_normalized_unique on students (upper(btrim(roll_number)));
 
 -- The authoritative faculty teaching assignment for one subject in one class section.
 create table if not exists faculty_section_assignments (

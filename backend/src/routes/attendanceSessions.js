@@ -52,7 +52,7 @@ attendanceSessionRouter.post('/start',managers,async(req,res)=>{
  const inserted=await client.query(`insert into attendance_sessions(coordinator_user_id,subject_id,section,session_code,expires_at,academic_section_id,classroom_id,faculty_id,verification_mode)
  values($1,$2,$3,$4,now()+($5::int*interval '1 minute'),$6,$7,$8,$9) returning id,session_code,expires_at`,[req.user.sub,d.subjectId,rows[0].section_name,code,d.durationMinutes,d.sectionId,d.classroomId,rows[0].faculty_id,d.verificationMode]);
  await client.query(`insert into attendance(student_id,subject_id,faculty_id,classroom_id,status) select id,$2,$3,$4,'absent' from students where academic_section_id=$1 on conflict(student_id,subject_id,attendance_date) do nothing`,[d.sectionId,d.subjectId,rows[0].faculty_id,d.classroomId]);
- await client.query("insert into notifications(user_id,title,body,type) select user_id,'Attendance is open',$2,'attendance' from students where academic_section_id=$1",[d.sectionId,'Your coordinator opened attendance for your class. Open the attendance screen before the session expires.']);
+ await client.query("insert into notifications(user_id,title,body,type) select user_id,'Attendance is open',$2,'attendance' from students where academic_section_id=$1 and user_id is not null",[d.sectionId,'Your coordinator opened attendance for your class. Open the attendance screen before the session expires.']);
  await client.query('commit');res.status(201).json({session:inserted.rows[0]});
  }catch(e){await client.query('rollback');throw e;}finally{client.release();}
 });
@@ -69,8 +69,8 @@ attendanceSessionRouter.post('/check-in',allowRoles('student','student_coordinat
  }catch(e){await client.query('rollback');throw e;}finally{client.release();}
 });
 attendanceSessionRouter.get('/:id/participants',managers,async(req,res)=>{
- const {rows}=await pool.query(`select s.roll_number,u.full_name,case when e.student_id is null then 'Not checked in' else 'Present' end status
- from attendance_sessions a join students s on s.academic_section_id=a.academic_section_id join users u on u.id=s.user_id left join attendance_session_entries e on e.session_id=a.id and e.student_id=s.id
+ const {rows}=await pool.query(`select s.roll_number,coalesce(nullif(s.full_name,''),u.full_name) full_name,case when e.student_id is null then 'Not checked in' else 'Present' end status
+ from attendance_sessions a join students s on s.academic_section_id=a.academic_section_id left join users u on u.id=s.user_id left join attendance_session_entries e on e.session_id=a.id and e.student_id=s.id
  where a.id=$1 and a.coordinator_user_id=$2 and ${sessionResponsibility('a')} order by s.roll_number`,[req.params.id,req.user.sub]);res.json({students:rows});
 });
 attendanceSessionRouter.post('/:id/stop',managers,async(req,res)=>{
