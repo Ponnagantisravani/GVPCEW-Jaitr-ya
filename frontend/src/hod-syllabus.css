@@ -27,11 +27,89 @@
 .hod-structure-status.confirmed{color:#1c624a}.hod-structure-status.draft{color:#835800}
 .hod-text-button{border:0!important;background:transparent!important;color:#28715a!important;text-decoration:underline;padding:0!important;font-weight:700}
 .hod-review-heading{display:flex;justify-content:space-between;gap:16px;align-items:start}
+.hod-review-title{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hod-delete-structure-button{border:1px solid #a44b3f;border-radius:7px;padding:7px 11px;background:#fff;color:#94392f;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.hod-delete-structure-button:hover{background:#fff5f3}
+.hod-delete-structure-button:disabled{opacity:.6;cursor:wait}
 .hod-review-summary{margin:0;color:#596861;max-width:230px}
-.hod-semester-tabs{overflow:auto;border-bottom:1px solid #d1cbb8;margin:10px 0 13px}
-.hod-semester-tabs>div{display:flex;min-width:max-content;justify-content:space-between;gap:4px}
-.hod-semester-tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:#596a62;padding:10px 9px;font:inherit;font-size:14px;font-weight:650;white-space:nowrap}
-.hod-semester-tabs button.active{border-bottom-color:#194d3b;color:#153c30}
+.hod-semester-tabs{overflow:auto;margin:10px 0 13px}
+.hod-semester-tabs>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-width:600px}
+.hod-semester-tabs button{display:grid;gap:3px;min-height:54px;padding:8px 10px;border:1px solid #d1cbb8;border-radius:9px;background:#fff;color:#596a62;font:inherit;font-size:13px;font-weight:650;white-space:nowrap;transition:background .16s,border-color .16s,box-shadow .16s,color .16s}
+.hod-semester-tabs button:hover{border-color:#68a884;background:#f4faf5}
+.hod-semester-tabs button.active{border-color:#16804b;background:#e3f5e8;color:#145d36;box-shadow:0 0 0 2px #16804b33,0 0 14px #16804b38}
+@media(max-width:760px){.hod-semester-tabs>div{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}}
+.hod-sheet-builder>header p{margin:4px 0 0;color:#596861}
+.content:has(.hod-sheet-builder)>header,.content:has(.hod-assignment-reference)>header{display:none}
+.hod-sheet-builder>header h2{margin:0;color:#17261f;font-size:clamp(26px,2.3vw,34px)}
+.hod-sheet-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.hod-sheet-form>label{display:grid;gap:6px;color:#21352e;font-weight:650}
+.hod-sheet-form>label select,.hod-sheet-form>label input{height:42px;padding:8px 11px;border:1px solid #cfc5ab;border-radius:7px;background:#fff;color:#20352b;font:inherit}
+.hod-sheet-semester-picker,.hod-sheet-subjects,.hod-sheet-form>.hod-recipient-fieldset{grid-column:1/-1}
+.hod-sheet-semester-picker{display:grid;gap:10px;padding:14px;border:1px solid #d8ceb5;border-radius:10px;background:#fff}
+.hod-sheet-semester-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#20352b}
+.hod-sheet-years{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.hod-sheet-year{display:grid;align-content:start;gap:8px;padding:10px;border:1px solid #ded8c9;border-radius:9px;background:#faf9f4}
+.hod-sheet-year>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:5px;color:#21352e}
+.hod-sheet-year>div:first-child button{border:0;background:transparent;color:#28634c;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.hod-sheet-year>div:last-child{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.hod-sheet-year>div:last-child button{display:grid;justify-items:start;gap:2px;min-height:53px;padding:7px 9px;border:1px solid #d4d0c4;border-radius:8px;background:#fff;color:#384b40;text-align:left;cursor:pointer;transition:box-shadow .16s,border-color .16s,background .16s}
+.hod-sheet-year>div:last-child button small{font-size:10px;color:#69796f}
+.hod-sheet-year>div:last-child button.active{border-color:#16804b;background:#e3f5e8;color:#145d36;box-shadow:0 0 0 2px #16804b33,0 0 14px #16804b38}
+.hod-sheet-subjects{display:grid;gap:7px;max-height:250px;overflow:auto;border:1px solid #d5e2db;border-radius:8px;padding:12px}
+.hod-sheet-subjects legend{padding:0 5px;font-weight:700;color:#20352b}
+.hod-sheet-subjects label{display:flex;align-items:center;gap:8px;font-weight:500;color:#34483c}
+.hod-sheet-subjects label span{display:grid;gap:2px}.hod-sheet-subjects label small{color:#65756d;font-size:11px}
+.hod-sheet-subjects input{accent-color:#16804b;width:17px;height:17px}
+.hod-sheet-form>.hod-recipient-fieldset{max-height:280px}
+.hod-sheet-form>button[type=submit]{grid-column:1/-1;justify-self:end;border:1px solid #194d3b;border-radius:8px;background:#194d3b;color:#fff;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer}
+.hod-sheet-form>button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:900px){.hod-sheet-years{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.hod-sheet-form{grid-template-columns:1fr}.hod-sheet-years{grid-template-columns:1fr 1fr}.hod-sheet-semester-picker,.hod-sheet-subjects,.hod-sheet-form>.hod-recipient-fieldset,.hod-sheet-form>button[type=submit]{grid-column:auto}}
+.hod-assignment-reference{gap:14px}
+.hod-assignment-reference-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.hod-assignment-reference-heading h2{margin:0;color:#17261f;font-size:clamp(26px,2.3vw,34px)}
+.hod-assignment-reference-heading p{margin:4px 0 0;color:#52655b}
+.hod-assignment-reference-heading>label{display:grid;gap:5px;min-width:min(360px,100%);color:#33443b;font-size:13px;font-weight:700}
+.hod-assignment-reference-heading select{min-height:42px;padding:8px 11px;border:1px solid #c9d3cb;border-radius:8px;background:#fff;color:#17261f;font:inherit}
+.hod-assignment-semester-picker{display:grid;gap:9px;padding:18px;border:1px solid #ded8c0;border-radius:12px;background:#fff}
+.hod-assignment-semester-picker h3,.hod-assignment-subject-group h3{margin:0;color:#0b4a38;font-size:17px}
+.hod-assignment-semester-picker>p{margin:0;color:#55655c;font-size:13px}
+.hod-assignment-semester-picker>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.hod-assignment-year{display:grid;gap:8px;padding:12px;border:1px solid #d5dccf;border-radius:10px;background:#fbfaf3}
+.hod-assignment-year>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.hod-assignment-year button{display:grid;gap:2px;min-height:53px;padding:7px 9px;border:1px solid #c9d3cb;border-radius:8px;background:#fff;color:#17261f;text-align:left;cursor:pointer}
+.hod-assignment-year button small{font-size:10px;color:#66766d}
+.hod-assignment-year button.active{border-color:#16804b;background:#e3f5e8;color:#145d36;box-shadow:0 0 0 2px #16804b33,0 0 12px #16804b38}
+.hod-assignment-year button:disabled{opacity:.48;cursor:not-allowed}
+.hod-assignment-empty{padding:16px;border:2px dashed #d5dccf;border-radius:10px;color:#55655c}
+.hod-assignment-subject-group{display:grid;gap:8px}
+.hod-assignment-subject-group>div{display:grid;gap:7px}
+.hod-assignment-subject-group button{display:grid;gap:4px;padding:11px 14px;border:2px solid #d5dccf;border-radius:10px;background:#fff;color:#17261f;text-align:left;cursor:pointer}
+.hod-assignment-subject-group button.active{border-color:#0b4a38;background:#f3f9f5}
+.hod-assignment-subject-group button span{color:#55655c;font-size:13px;font-weight:600}
+.hod-assignment-teacher-panel{display:grid;gap:12px;padding:18px;border:1px solid #ded8c0;border-radius:12px;background:#fff}
+.hod-assignment-teacher-panel>header{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.hod-assignment-teacher-panel h3{margin:0;color:#0b4a38;font-size:20px}
+.hod-assignment-teacher-panel header p{margin:4px 0 0;color:#55655c;font-size:13px}
+.hod-assignment-teacher-panel a{color:#0b4a38;font-weight:700}
+.hod-assignment-section-selectors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}
+.hod-assignment-section-selectors>b{grid-column:1/-1;color:#33443b}
+.hod-assignment-section-selectors label{display:grid;gap:5px;padding:10px;border:1px solid #d5dccf;border-radius:8px;color:#33443b;font-size:12px;font-weight:700}
+.hod-assignment-section-selectors select{min-height:38px;padding:6px;border:1px solid #c9d3cb;border-radius:7px;background:#fff;font:inherit}
+.hod-assignment-reference-table{min-width:760px}
+.hod-assignment-reference-table th{background:#eef4ef}
+.hod-assignment-reference-table td small{display:block;margin-top:3px;color:#66766d}
+.hod-assignment-reference-table td>div{display:flex;gap:7px;flex-wrap:wrap}
+.hod-assignment-reference-table td label{display:flex;align-items:center;gap:4px;padding:5px 8px;border:1px solid #c9d3cb;border-radius:7px;background:#fff;font-size:12px}
+.hod-assignment-reference-table td input{accent-color:#0b4a38}
+.hod-assignment-reference-footer{position:sticky;bottom:12px;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 16px;border:1px solid #d5dccf;border-radius:12px;background:#fff;box-shadow:0 10px 28px #0b4a382b}
+.hod-assignment-reference-footer p{margin:4px 0 0;color:#55655c;font-size:13px}
+.hod-assignment-reference-footer>div:last-child{display:flex;gap:8px;flex-wrap:wrap}
+.hod-assignment-reference-footer button{min-height:40px;padding:8px 13px;border:1px solid #0b4a38;border-radius:8px;background:#fff;color:#0b4a38;font:inherit;font-weight:700;cursor:pointer}
+.hod-assignment-reference-footer button:last-child{background:#0b4a38;color:#fff}
+.hod-assignment-reference-footer button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:900px){.hod-assignment-semester-picker>div{grid-template-columns:repeat(2,minmax(0,1fr))}.hod-assignment-section-selectors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.hod-assignment-semester-picker>div{grid-template-columns:1fr 1fr}.hod-assignment-reference-footer>div:last-child{width:100%}.hod-assignment-reference-footer button{flex:1}.hod-assignment-teacher-panel>header{flex-direction:column}}
 .hod-review-card .hod-table-wrap{overflow:auto}
 .hod-review-card .hod-table-wrap table{table-layout:fixed;min-width:1000px;border-collapse:collapse}
 .hod-review-card th,.hod-review-card td{padding:8px!important;border:1px solid #d1cbb8!important;vertical-align:middle!important}
