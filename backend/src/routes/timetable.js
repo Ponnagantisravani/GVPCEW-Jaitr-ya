@@ -10,10 +10,10 @@ import { resolveTimetableFaculty, syncTimetableAssignments } from '../services/t
 export const timetableRouter = Router();
 const days = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
 const selectRows = `select t.id,t.academic_section_id section_id,t.day_of_week,t.start_time,t.end_time,t.status,t.entry_type,t.academic_year,
-  su.code,su.name subject,u.full_name faculty,c.room_code classroom,d.name department,
+  su.code,su.name subject,coalesce(f.full_name,u.full_name) faculty,c.room_code classroom,d.name department,
   x.year_number,x.semester_number,x.section_name
   from timetable t join subjects su on su.id=t.subject_id join faculty f on f.id=t.faculty_id
-  join users u on u.id=f.user_id join classrooms c on c.id=t.classroom_id
+  left join users u on u.id=f.user_id join classrooms c on c.id=t.classroom_id
   join academic_sections x on x.id=t.academic_section_id join departments d on d.id=x.department_id`;
 
 function timeOk(value) { return /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(String(value || '')); }
@@ -31,7 +31,7 @@ async function publishedScheduleRows({sectionIds=null,user=null}={}){
   const scope=useSections?'x.id=any($1::uuid[])':manageDepartmentScope('x.department_id');
   const normal=await pool.query(`select e.id,e.day_of_week,(e.metadata->>'startTime')::time start_time,(e.metadata->>'endTime')::time end_time,
     'published'::text status,e.entry_type,es.academic_section_id section_id,v.academic_year,coalesce(su.code,e.title) code,coalesce(su.name,e.title) subject,
-    coalesce(string_agg(distinct u.full_name,', ' order by u.full_name),'') faculty,
+    coalesce(string_agg(distinct coalesce(f.full_name,u.full_name),', ' order by coalesce(f.full_name,u.full_name)),'') faculty,
     case when e.entry_type in('library','counselling') then '' else coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_event_rooms er join classrooms c on c.id=er.classroom_id where er.event_id=e.id),'Lab venue') end classroom,
     x.year_number,x.semester_number,x.section_name,d.name department,
     v.settings_snapshot->'years'->x.year_number::text->>'firstPeriodStart' first_period_start,
@@ -46,7 +46,7 @@ async function publishedScheduleRows({sectionIds=null,user=null}={}){
     group by e.id,es.academic_section_id,v.academic_year,v.settings_snapshot,su.code,su.name,x.id,d.name`,params);
   const elective=await pool.query(`select e.id,e.day_of_week,(e.metadata->>'startTime')::time start_time,(e.metadata->>'endTime')::time end_time,
     'published'::text status,e.entry_type,gs.academic_section_id section_id,v.academic_year,su.code,su.name subject,
-    u.full_name faculty,coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_elective_group_rooms gr join classrooms c on c.id=gr.classroom_id where gr.group_id=g.id),'Elective room') classroom,
+    coalesce(f.full_name,u.full_name) faculty,coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_elective_group_rooms gr join classrooms c on c.id=gr.classroom_id where gr.group_id=g.id),'Elective room') classroom,
     x.year_number,x.semester_number,x.section_name,d.name department,
     v.settings_snapshot->'years'->x.year_number::text->>'firstPeriodStart' first_period_start,
     (v.settings_snapshot->'years'->x.year_number::text->>'periodLength')::int period_length,
@@ -55,9 +55,9 @@ async function publishedScheduleRows({sectionIds=null,user=null}={}){
     v.settings_snapshot->'years'->x.year_number::text->'days' working_days
     from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_elective_groups g on g.event_id=e.id
     join timetable_schedule_elective_group_sections gs on gs.group_id=g.id join semester_subjects ss on ss.id=g.semester_subject_id join subjects su on su.id=ss.subject_id
-    join faculty f on f.id=g.faculty_id join users u on u.id=f.user_id join academic_sections x on x.id=gs.academic_section_id join departments d on d.id=x.department_id
+    join faculty f on f.id=g.faculty_id left join users u on u.id=f.user_id join academic_sections x on x.id=gs.academic_section_id join departments d on d.id=x.department_id
     where v.status='published' and ${scope}
-    group by e.id,g.id,gs.academic_section_id,v.academic_year,v.settings_snapshot,su.code,su.name,u.full_name,x.id,d.name`,params);
+    group by e.id,g.id,gs.academic_section_id,v.academic_year,v.settings_snapshot,su.code,su.name,f.full_name,u.full_name,x.id,d.name`,params);
   return [...normal.rows,...elective.rows].sort((a,b)=>Number(a.day_of_week)-Number(b.day_of_week)||String(a.start_time).localeCompare(String(b.start_time)));
 }
 async function conflict(client, entry, skipId = null) {
@@ -77,7 +77,7 @@ timetableRouter.get('/student', allowRoles('student','student_coordinator'), asy
   if(active?.rowCount){
    const {rows}=await pool.query(`with items as (
     select e.id,e.day_of_week,(e.metadata->>'startTime')::time start_time,(e.metadata->>'endTime')::time end_time,'published'::text status,
-     e.entry_type,es.academic_section_id section_id,v.academic_year,coalesce(su.code,e.title) code,coalesce(su.name,e.title) subject,u.full_name faculty,
+     e.entry_type,es.academic_section_id section_id,v.academic_year,coalesce(su.code,e.title) code,coalesce(su.name,e.title) subject,coalesce(f.full_name,u.full_name) faculty,
      coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_event_rooms er join classrooms c on c.id=er.classroom_id where er.event_id=e.id),'Lab venue') classroom,
      x.year_number,x.semester_number,x.section_name,d.name department
     from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_event_sections es on es.event_id=e.id
@@ -85,12 +85,12 @@ timetableRouter.get('/student', allowRoles('student','student_coordinator'), asy
     left join timetable_schedule_event_staff st on st.event_id=e.id and st.staff_role='main' left join faculty f on f.id=st.faculty_id left join users u on u.id=f.user_id
     where v.status='published' and es.academic_section_id=$1 and e.event_type<>'elective_block'
     union all
-    select e.id,e.day_of_week,(e.metadata->>'startTime')::time,(e.metadata->>'endTime')::time,'published',e.entry_type,gs.academic_section_id,v.academic_year,su.code,su.name,u.full_name,
+    select e.id,e.day_of_week,(e.metadata->>'startTime')::time,(e.metadata->>'endTime')::time,'published',e.entry_type,gs.academic_section_id,v.academic_year,su.code,su.name,coalesce(f.full_name,u.full_name),
      coalesce((select string_agg(c.room_code,', ' order by c.room_code) from timetable_schedule_elective_group_rooms gr join classrooms c on c.id=gr.classroom_id where gr.group_id=g.id),'Elective room'),
      x.year_number,x.semester_number,x.section_name,d.name
     from timetable_schedule_versions v join timetable_schedule_events e on e.version_id=v.id join timetable_schedule_elective_groups g on g.event_id=e.id
     join timetable_schedule_elective_group_sections gs on gs.group_id=g.id join timetable_schedule_elective_group_students st on st.group_id=g.id and st.student_id=$2
-    join semester_subjects ss on ss.id=g.semester_subject_id join subjects su on su.id=ss.subject_id join faculty f on f.id=g.faculty_id join users u on u.id=f.user_id
+    join semester_subjects ss on ss.id=g.semester_subject_id join subjects su on su.id=ss.subject_id join faculty f on f.id=g.faculty_id left join users u on u.id=f.user_id
     join academic_sections x on x.id=gs.academic_section_id join departments d on d.id=x.department_id where v.status='published' and gs.academic_section_id=$1
    ) select * from items order by day_of_week,start_time`,[student.academic_section_id,student.id]);
    return res.json({timetable:rows});
@@ -134,9 +134,9 @@ timetableRouter.get('/coordinator', allowRoles('academic_coordinator','admin'), 
 timetableRouter.get('/catalog', allowRoles('academic_coordinator','admin'), async (req, res) => {
   const access=await academicAccess(req), scope=[access.institutionWide,access.departmentIds];
   const [sections, subjects, faculty, classrooms] = await Promise.all([
-    pool.query(`select x.id,x.academic_year,concat(d.name,' — Year ',x.year_number,' / Sem ',x.semester_number,' / ',x.section_name,' / ',x.academic_year) label from academic_sections x join departments d on d.id=x.department_id where $1 or x.department_id=any($2::uuid[]) order by d.name,x.year_number,x.section_name`,scope),
+    pool.query(`select x.id,x.academic_year,d.name department,concat(d.name,' — Year ',x.year_number,' / Sem ',x.semester_number,' / ',x.section_name,' / ',x.academic_year) label from academic_sections x join departments d on d.id=x.department_id where $1 or x.department_id=any($2::uuid[]) order by d.name,x.year_number,x.section_name`,scope),
     pool.query('select id,code,name from subjects where $1 or department_id=any($2::uuid[]) order by code',scope),
-    pool.query('select f.id,u.full_name,f.short_form,u.email from faculty f join users u on u.id=f.user_id where f.active and ($1 or f.department_id=any($2::uuid[])) order by u.full_name',scope),
+    pool.query(`select f.id,coalesce(f.full_name,u.full_name) full_name,f.short_form,coalesce(f.email,u.email) email,f.department_id,d.name department,(f.short_form is null or trim(f.short_form)='') short_form_missing from faculty f left join users u on u.id=f.user_id left join departments d on d.id=f.department_id where f.active and (f.user_id is null or coalesce(u.active,true)) and ($1 or f.department_id=any($2::uuid[])) order by lower(coalesce(f.full_name,u.full_name))`,scope),
     pool.query('select id,room_code from classrooms where active=true order by room_code')
   ]);
   res.json({ sections: sections.rows, subjects: subjects.rows, faculty: faculty.rows, classrooms: classrooms.rows });

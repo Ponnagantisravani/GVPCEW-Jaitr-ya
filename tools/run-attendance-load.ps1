@@ -1,6 +1,7 @@
 param(
  [Parameter(Mandatory=$true)][string]$PostgresBin,
  [ValidateRange(1024,65535)][int]$Port=55432,
+ [ValidateRange(10,200)][int]$Students=70,
  [ValidateRange(0,5000)][int]$IntegrityDelayMs=120,
  [switch]$AccelerateClose,
  [switch]$LocalDemo,
@@ -34,7 +35,7 @@ try {
  $env:ATTENDANCE_TEST_DATABASE_URL="postgresql://attendance_simulator@127.0.0.1:$Port/attendance_load_test"
  $attendanceScriptName=if ($Portal) { 'backend\scripts\test-portal-concurrency.mjs' } elseif ($LocalDemo) { 'backend\scripts\test-local-attendance-demo.mjs' } else { 'backend\scripts\simulate-mobile-attendance.mjs' }
  $attendanceSimulation=Join-Path $attendanceWorkspace $attendanceScriptName
- $attendanceArguments=@($attendanceSimulation,'--report',(Join-Path $attendanceWorkspace '.tmp\attendance-load-results.json'),'--integrity-delay-ms',$IntegrityDelayMs)
+ $attendanceArguments=@($attendanceSimulation,'--report',(Join-Path $attendanceWorkspace '.tmp\attendance-load-results.json'),'--integrity-delay-ms',$IntegrityDelayMs,'--students',$Students)
  if ($AccelerateClose) { $attendanceArguments+='--accelerate-close' }
  if ($LocalDemo -or $Portal) { & node $attendanceSimulation } else { & node @attendanceArguments }
  if ($LASTEXITCODE -ne 0) { throw 'Attendance simulation failed; inspect the matching results JSON under .tmp.' }
