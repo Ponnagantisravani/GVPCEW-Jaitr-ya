@@ -1091,9 +1091,9 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
           </button>
           <div>
             <p className="eyebrow">{role.replaceAll('_', ' ').toUpperCase()} PORTAL</p>
-            <h1>{isHome ? `Welcome, ${name.split(' ')[0]}` : active}</h1>
+            <h1>{isHome ? `Welcome, ${name.split(' ')[0]}` : role==='hod'&&active==='Assignments' ? 'Subject Assignments' : active}</h1>
             {role === 'hod' && active === 'Syllabus Structure' && <p className="hod-syllabus-subtitle">Upload the four-year syllabus once. It is split into eight semesters and their subjects for you to check.</p>}
-            {role === 'admin' && active === 'User Management' && <p className="admin-access-page-subtitle">Choose a role to manage accounts and portal access.</p>}
+            {role === 'hod' && active === 'Preference Sheets' && <p className="hod-syllabus-subtitle">Two steps: choose what to send, then choose who receives it.</p>}
           </div>
           <button className="notification" onClick={() => onNavigate('Notifications')} title="Open notifications" aria-label="Open notifications">
             <Bell />

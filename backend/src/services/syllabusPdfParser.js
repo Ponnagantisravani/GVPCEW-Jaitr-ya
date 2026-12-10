@@ -175,15 +175,22 @@ export function parseCourseStructure(pages, defaults = {}) {
     // Match table rows: Course Code, Category, Title, L, P, Internal, External, Total, Credits
     for (let lIdx = 0; lIdx < lines.length; lIdx++) {
       const line = lines[lIdx];
-      // Course structure pages can list multiple semesters. Track headings
-      // in reading order so each following course row keeps the right term.
-      const yrSemMatch = /(?:([IVX]+|[1-4])\s*(?:B\.?\s*TECH|YEAR))\s*[-–,\s]+\s*([IVX]+|[1-2])\s*(?:SEMESTER|SEM)/i.exec(line)
-        || /(?:SEMESTER|SEM)\s*[-:]?\s*([1-8]|I|II|III|IV|V|VI|VII|VIII)\b/i.exec(line)
-        || /\b([1-8]|I|II|III|IV|V|VI|VII|VIII)\s*(?:ST|ND|RD|TH)?\s*(?:SEMESTER|SEM)\b/i.exec(line);
-      if(yrSemMatch){
-        if(yrSemMatch[2]){const y=romanMap[yrSemMatch[1].toUpperCase()]||Number(yrSemMatch[1])||currentYear;const term=romanMap[yrSemMatch[2].toUpperCase()]||Number(yrSemMatch[2])||1;currentYear=Math.min(Math.max(y,1),4);currentSem=(currentYear-1)*2+Math.min(Math.max(term,1),2);}
-        else if(yrSemMatch[1]){currentSem=romanMap[yrSemMatch[1].toUpperCase()]||Number(yrSemMatch[1])||currentSem;currentYear=Math.ceil(currentSem/2);}
-        currentSemLabel=['I','II','III','IV'][currentYear-1]+' Year - '+['I','II'][(currentSem-1)%2]+' Semester (Sem '+currentSem+')';
+      // Course-structure pages may contain multiple semester tables. Read the
+      // heading in sequence so rows following "II Semester" don't inherit the
+      // first semester number detected from the page's full text.
+      const lineYearSem = /(?:([IVX]+|[1-4])\s*(?:B\.?\s*TECH|YEAR))\s*[-â€“,\s]+\s*([IVX]+|[1-2])\s*(?:SEMESTER|SEM)/i.exec(line);
+      const lineSemester = /(?:SEMESTER|SEM)\s*[-:]?\s*(VIII|VII|VI|V|IV|III|II|I|[1-8])\b/i.exec(line);
+      if (lineYearSem) {
+        const y = romanMap[lineYearSem[1].toUpperCase()] || Number(lineYearSem[1]) || currentYear;
+        const s = romanMap[lineYearSem[2].toUpperCase()] || Number(lineYearSem[2]) || currentSem;
+        currentYear = Math.min(Math.max(y, 1), 4);
+        currentSem = (currentYear - 1) * 2 + Math.min(Math.max(s, 1), 2);
+        currentSemLabel = `${['I', 'II', 'III', 'IV'][currentYear - 1]} Year - ${['I', 'II'][(currentSem - 1) % 2]} Semester (Sem ${currentSem})`;
+      } else if (lineSemester) {
+        const s = romanMap[lineSemester[1].toUpperCase()] || Number(lineSemester[1]) || currentSem;
+        currentSem = s;
+        currentYear = Math.ceil(s / 2);
+        currentSemLabel = `${['I', 'II', 'III', 'IV'][currentYear - 1]} Year - ${['I', 'II'][(currentSem - 1) % 2]} Semester (Sem ${currentSem})`;
       }
       const match = codePattern.exec(line);
       codePattern.lastIndex = 0;
@@ -775,8 +782,8 @@ export async function parseSyllabusPdf(buffer, defaults = {}) {
     const courseTitle = candidateTitles[0] || indexed.course_title || structured.course_name || batch.courseTitle || `Course ${courseCode}`;
     const fileName = formatSyllabusFilename(courseCode, courseTitle);
 
-    const yearNumber = indexed.year_number || defaults.year_number || Number(defaults.year) || 1;
-    const semesterNumber = indexed.semester_number || defaults.semester_number || Number(defaults.semester) || 1;
+    const yearNumber = indexed.year_number || defaults.year_number || Number(defaults.year) || (defaults.inferSemesterFromStructure ? 0 : 1);
+    const semesterNumber = indexed.semester_number || defaults.semester_number || Number(defaults.semester) || (defaults.inferSemesterFromStructure ? 0 : 1);
     const semesterLabel = indexed.semester || defaults.semesterLabel || defaults.semester || `Semester ${semesterNumber}`;
 
     const pagesArray = Array.from({ length: pageCount }, (_, i) => startPage + i);
