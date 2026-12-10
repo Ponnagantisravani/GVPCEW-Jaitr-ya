@@ -17,6 +17,7 @@ import { LabSetup } from './LabSetup.jsx';
 import { TimetableWizard } from './TimetableWizard.jsx';
 import { ActiveSemesterSettings } from './ActiveSemesterSettings.jsx';
 import { TimetableReview } from './TimetableReview.jsx';
+import { FacultyTimetableAvailability } from './FacultyTimetableAvailability.jsx';
 import { StudentElectiveChoices } from './StudentElectiveChoices.jsx';
 import { ConflictDetection } from './ConflictDetection.jsx';
 import { AcademicCalendarManagement } from './AcademicCalendarManagement.jsx';
@@ -58,7 +59,7 @@ function getSidebarIcon(item) {
 const menus = {
   admin: ['User Management', 'Responsibilities & Access', 'Academic Management', 'Section Assignment', 'Timetable Monitoring', 'Attendance Monitoring', 'Syllabus', 'Academic Calendar', 'Exam Schedule', 'Notices & Announcements', 'Notifications'],
   faculty: [
-    'My Profile', 'My Subjects', 'Subject Preferences', 'My Classes', 'My Timetable', 'Syllabus', 'Academic Calendar', 'Notifications',
+    'My Profile', 'My Subjects', 'Subject Preferences', 'Timetable Availability', 'My Classes', 'My Timetable', 'Syllabus', 'Academic Calendar', 'Notifications',
     'Attendance',
     'Mobile Attendance Reports',
     'Assignments',
@@ -1102,7 +1103,7 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
 
         {loading ? (
           <div className="loading">Loading your academic workspace…</div>
-        ) : role === 'faculty' && !isHome && !['Exam Schedule','Notifications','Syllabus','Academic Calendar','Subject Preferences','My Subjects'].includes(active) ? (
+        ) : role === 'faculty' && !isHome && !['Exam Schedule','Notifications','Syllabus','Academic Calendar','Subject Preferences','My Subjects','Timetable Availability'].includes(active) ? (
           <FacultyDashboard
             name={name}
             items={items}
@@ -1111,6 +1112,8 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
           />
         ) : role==='faculty'&&['Subject Preferences','My Subjects'].includes(active) ? (
           <FacultyPreferenceWorkspace title={active}/>
+        ) : role==='faculty'&&active==='Timetable Availability' ? (
+          <FacultyTimetableAvailability/>
         ) : role==='hod'&&!isHome ? (
           <HodWorkspace title={isHome?'Dashboard':active} onNavigate={onNavigate}/>
         ) : isHome ? (
@@ -1201,6 +1204,8 @@ function Workspace({ role, title, data, student, name, canPublish, canSessions, 
     content=<AccessResponsibilities/>;
   } else if(role==='faculty'&&['Subject Preferences','My Subjects'].includes(title)){
     content=<FacultyPreferenceWorkspace title={title}/>;
+  } else if(role==='faculty'&&title==='Timetable Availability'){
+    content=<FacultyTimetableAvailability/>;
   } else if(role==='hod' && title==='Syllabus'){
     content=<SyllabusManagement role={role}/>;
   } else if(role==='hod'){

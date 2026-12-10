@@ -1,0 +1,393 @@
+{
+  "years": [
+    {
+      "year": 1,
+      "sections": [
+        {
+          "name": "A",
+          "academicYear": "2026-2027",
+          "homeRoomId": "",
+          "studentCount": 60,
+          "batchSize": 60
+        },
+        {
+          "name": "B",
+          "academicYear": "2026-2027",
+          "homeRoomId": "",
+          "studentCount": 60,
+          "batchSize": 60
+        },
+        {
+          "name": "C",
+          "academicYear": "2026-2027",
+          "homeRoomId": "",
+          "studentCount": 60,
+          "batchSize": 60
+        },
+        {
+          "name": "D",
+          "academicYear": "2026-2027",
+          "homeRoomId": "",
+          "studentCount": 60,
+          "batchSize": 60
+        }
+      ],
+      "semesters": [
+        {
+          "semester": 1,
+          "subjects": []
+        },
+        {
+          "semester": 2,
+          "subjects": []
+        }
+      ]
+    },
+    {
+      "year": 2,
+      "sections": [
+        {
+          "name": "A",
+          "academicYear": "2026-2027",
+          "homeRoomId": "",
+          "studentCount": 60,
+          "batchSize": 60
+        },
+        {
+          "name": "B",
+          "academicYear": "2026-2027",
+          "homeRoomId": "",
+          "studentCount": 60,
+          "batchSize": 60
+        },
+        {
+          "name": "C",
+          "academicYear": "2026-2027",
+          "homeRoomId": "",
+          "studentCount": 60,
+          "batchSize": 60
+        },
+        {
+          "name": "D",
+          "academicYear": "2026-2027",
+          "homeRoomId": "",
+          "studentCount": 60,
+          "batchSize": 60
+        }
+      ],
+      "semesters": [
+        {
+          "semester": 3,
+          "subjects": []
+        },
+        {
+          "semester": 4,
+          "subjects": []
+        }
+      ]
+    },
+    {
+      "year": 3,
+      "sections": [
+        {
+          "name": "A",
+          "academicYear": "2026-2027",
+          "homeRoomId": "",
+          "studentCount": 60,
+          "batchSize": 60
+        },
+        {
+          "name": "B",
+          "academicYear": "2026-2027",
+          "homeRoomId": "",
+          "studentCount": 60,
+          "batchSize": 60
+        },
+        {
+          "name": "C",
+          "academicYear": "2026-2027",
+          "homeRoomId": "",
+          "studentCount": 60,
+          "batchSize": 60
+        },
+        {
+          "name": "D",
+          "academicYear": "2026-2027",
+          "homeRoomId": "",
+          "studentCount": 60,
+          "batchSize": 60
+        }
+      ],
+      "semesters": [
+        {
+          "semester": 5,
+          "subjects": []
+        },
+        {
+          "semester": 6,
+          "subjects": [
+            {
+              "id": "SUB-CNS",
+              "code": "CNS",
+              "name": "Computer Networks",
+              "type": "theory",
+              "periodsPerWeek": 5,
+              "assignments": {
+                "A": [
+                  "T-III-CSE-A-CNS"
+                ],
+                "B": [
+                  "T-III-CSE-B-CNS"
+                ],
+                "C": [
+                  "T-III-CSE-C-CNS"
+                ],
+                "D": [
+                  "T-III-CSE-D-CNS"
+                ]
+              },
+              "confirmed": true
+            },
+            {
+              "id": "SUB-DBMS",
+              "code": "DBMS",
+              "name": "Database Systems",
+              "type": "theory",
+              "periodsPerWeek": 4,
+              "assignments": {
+                "A": [
+                  "T-III-CSE-A-DBMS"
+                ],
+                "B": [
+                  "T-III-CSE-B-DBMS"
+                ],
+                "C": [
+                  "T-III-CSE-C-DBMS"
+                ],
+                "D": [
+                  "T-III-CSE-D-DBMS"
+                ]
+              },
+              "confirmed": true
+            },
+            {
+              "id": "SUB-DAA",
+              "code": "DAA",
+              "name": "Design and Analysis of Algorithms",
+              "type": "theory",
+              "periodsPerWeek": 4,
+              "assignments": {
+                "A": [
+                  "T-III-CSE-A-DAA"
+                ],
+                "B": [
+                  "T-III-CSE-B-DAA"
+                ],
+                "C": [
+                  "T-III-CSE-C-DAA"
+                ],
+                "D": [
+                  "T-III-CSE-D-DAA"
+                ]
+              },
+              "confirmed": true
+            },
+            {
+              "id": "SUB-SE",
+              "code": "SE",
+              "name": "Software Engineering",
+              "type": "theory",
+              "periodsPerWeek": 4,
+              "assignments": {
+                "A": [
+                  "T-III-CSE-A-SE"
+                ],
+                "B": [
+                  "T-III-CSE-B-SE"
+                ],
+                "C": [
+                  "T-III-CSE-C-SE"
+                ],
+                "D": [
+                  "T-III-CSE-D-SE"
+                ]
+              },
+              "confirmed": true
+            },
+            {
+              "id": "SUB-AI",
+              "code": "AI",
+              "name": "Artificial Intelligence",
+              "type": "theory",
+              "periodsPerWeek": 4,
+              "assignments": {
+                "A": [
+                  "T-III-CSE-A-AI"
+                ],
+                "B": [
+                  "T-III-CSE-B-AI"
+                ],
+                "C": [
+                  "T-III-CSE-C-AI"
+                ],
+                "D": [
+                  "T-III-CSE-D-AI"
+                ]
+              },
+              "confirmed": true
+            },
+            {
+              "id": "LAB-NETWORKS-LAB",
+              "code": "NETWORKS-LAB",
+              "name": "Networks Lab",
+              "type": "lab",
+              "periodsPerWeek": 3,
+              "assignments": {
+                "A": [
+                  "T-NETWORKS-LAB-MAIN",
+                  "T-NETWORKS-LAB-ASSISTANT-1",
+                  "T-NETWORKS-LAB-ASSISTANT-2"
+                ],
+                "B": [
+                  "T-NETWORKS-LAB-MAIN",
+                  "T-NETWORKS-LAB-ASSISTANT-1",
+                  "T-NETWORKS-LAB-ASSISTANT-2"
+                ],
+                "C": [
+                  "T-NETWORKS-LAB-MAIN",
+                  "T-NETWORKS-LAB-ASSISTANT-1",
+                  "T-NETWORKS-LAB-ASSISTANT-2"
+                ],
+                "D": [
+                  "T-NETWORKS-LAB-MAIN",
+                  "T-NETWORKS-LAB-ASSISTANT-1",
+                  "T-NETWORKS-LAB-ASSISTANT-2"
+                ]
+              },
+              "confirmed": true
+            },
+            {
+              "id": "LAB-PROJECT-LAB",
+              "code": "PROJECT-LAB",
+              "name": "Project Lab",
+              "type": "lab",
+              "periodsPerWeek": 3,
+              "assignments": {
+                "A": [
+                  "T-PROJECT-LAB-MAIN",
+                  "T-PROJECT-LAB-ASSISTANT-1",
+                  "T-PROJECT-LAB-ASSISTANT-2"
+                ],
+                "B": [
+                  "T-PROJECT-LAB-MAIN",
+                  "T-PROJECT-LAB-ASSISTANT-1",
+                  "T-PROJECT-LAB-ASSISTANT-2"
+                ],
+                "C": [
+                  "T-PROJECT-LAB-MAIN",
+                  "T-PROJECT-LAB-ASSISTANT-1",
+                  "T-PROJECT-LAB-ASSISTANT-2"
+                ],
+                "D": [
+                  "T-PROJECT-LAB-MAIN",
+                  "T-PROJECT-LAB-ASSISTANT-1",
+                  "T-PROJECT-LAB-ASSISTANT-2"
+                ]
+              },
+              "confirmed": true
+            },
+            {
+              "id": "ELECTIVE-PE",
+              "code": "ELECTIVE-PE",
+              "name": "Professional Elective",
+              "type": "elective",
+              "periodsPerWeek": 4,
+              "electiveBlockKey": "PE",
+              "assignments": {
+                "A": [
+                  "T-ELECTIVE-PE"
+                ],
+                "B": [
+                  "T-ELECTIVE-PE"
+                ],
+                "C": [
+                  "T-ELECTIVE-PE"
+                ],
+                "D": [
+                  "T-ELECTIVE-PE"
+                ]
+              },
+              "confirmed": true
+            },
+            {
+              "id": "ELECTIVE-OE",
+              "code": "ELECTIVE-OE",
+              "name": "Open Elective",
+              "type": "elective",
+              "periodsPerWeek": 4,
+              "electiveBlockKey": "OE",
+              "assignments": {
+                "A": [
+                  "T-ELECTIVE-OE"
+                ],
+                "B": [
+                  "T-ELECTIVE-OE"
+                ],
+                "C": [
+                  "T-ELECTIVE-OE"
+                ],
+                "D": [
+                  "T-ELECTIVE-OE"
+                ]
+              },
+              "confirmed": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "year": 4,
+      "sections": [
+        {
+          "name": "A",
+          "academicYear": "2026-2027",
+          "homeRoomId": "",
+          "studentCount": 60,
+          "batchSize": 60
+        },
+        {
+          "name": "B",
+          "academicYear": "2026-2027",
+          "homeRoomId": "",
+          "studentCount": 60,
+          "batchSize": 60
+        },
+        {
+          "name": "C",
+          "academicYear": "2026-2027",
+          "homeRoomId": "",
+          "studentCount": 60,
+          "batchSize": 60
+        },
+        {
+          "name": "D",
+          "academicYear": "2026-2027",
+          "homeRoomId": "",
+          "studentCount": 60,
+          "batchSize": 60
+        }
+      ],
+      "semesters": [
+        {
+          "semester": 7,
+          "subjects": []
+        },
+        {
+          "semester": 8,
+          "subjects": []
+        }
+      ]
+    }
+  ]
+}

@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS timetable_rules (
   status text NOT NULL DEFAULT 'active' CHECK(status IN ('active','pending_review')),
   note text NOT NULL DEFAULT '',
   inherited_from_rule_id uuid REFERENCES timetable_rules(id) ON DELETE SET NULL,
+  seed_key text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CHECK((scope_type IN ('teacher','section','subject','room')) = (scope_ref IS NOT NULL)),
@@ -40,6 +41,8 @@ CREATE TABLE IF NOT EXISTS timetable_rules (
 CREATE INDEX IF NOT EXISTS timetable_rules_context ON timetable_rules
  (department_id,program,academic_year,year_of_study,semester,scope_type,rule_code,status);
 CREATE INDEX IF NOT EXISTS timetable_rules_scope_ref ON timetable_rules(scope_type,scope_ref) WHERE scope_ref IS NOT NULL;
+ALTER TABLE timetable_rules ADD COLUMN IF NOT EXISTS seed_key text;
+CREATE UNIQUE INDEX IF NOT EXISTS timetable_rules_seed_key ON timetable_rules(seed_key) WHERE seed_key IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS teacher_constraint_requests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -125,8 +128,13 @@ VALUES
  ('avoid_slot','Avoid a specific slot','A teacher should not be assigned on a specified day and period.','teacher','strict',true,'{"type":"object","properties":{"day":{"type":"integer","minimum":1,"maximum":6},"period":{"type":"integer","minimum":1,"maximum":12}},"required":["day","period"]}',0,'avoid_slot'),
  ('finish_by','Finish by a time','Limit the final teaching time, with optional extended days.','teacher','strict',true,'{"type":"object","properties":{"last_period":{"type":["integer","string"]},"extended_days":{"type":"integer","minimum":0,"maximum":6},"extended_to":{"type":["integer","string","null"]}},"required":["last_period","extended_days"]}',0,'finish_by'),
  ('fixed_slot','Fixed placement','Keep a subject-section event in a specified cell.','section','strict',true,'{"type":"object","properties":{"subject_id":{"type":"string"},"day":{"type":"integer","minimum":1,"maximum":6},"period":{"type":"integer","minimum":1,"maximum":12}},"required":["day","period"]}',0,'fixed_slot'),
- ('no_back_to_back','Avoid back-to-back classes','Prefer or require gaps between a teacher’s classes.','teacher','preferred',true,'{"type":"object","properties":{"days_allowed":{"type":"integer","minimum":0,"maximum":6},"legacy_key":{"type":"string"},"legacy_preference":{"type":"string"}}}',5,'no_back_to_back'),
- ('subject_once_per_day','Subject once per day','Limit repeated subject meetings within a day.','section','preferred',true,'{"type":"object","properties":{"strict_for_teachers":{"type":"boolean"},"legacy_key":{"type":"string"},"legacy_preference":{"type":"string"}}}',5,'subject_once_per_day'),
+ ('required_slot','Required placement','Require a teacher or class event in one or more specified weekly cells.','teacher','strict',true,'{"type":"object","properties":{"slots":{"type":"array","items":{"type":"object","properties":{"day":{"type":"integer","minimum":1,"maximum":6},"period":{"type":"integer","minimum":1,"maximum":12},"subject_code":{"type":"string"}},"required":["day","period"]},"minItems":1}},"required":["slots"]}',0,'required_slot'),
+ ('subject_not_first_hour','Subject avoids the first hour','Prevent a configured subject from using the first period.','subject','strict',true,'{"type":"object","properties":{"period":{"type":"integer","minimum":1,"maximum":12}},"required":["period"]}',0,'subject_not_first_hour'),
+ ('library_once','Library once per week','Schedule one library period for each section per week.','section','strict',true,'{"type":"object","properties":{"periods_per_week":{"type":"integer","minimum":1,"maximum":1}},"required":["periods_per_week"]}',0,'library_once'),
+ ('ii_year_pehv_last_slot','II-year PEHV last period','Place II-year PEHV in the last teaching period of a day.','subject','strict',true,'{"type":"object","properties":{"last_teaching_period":{"type":"integer","minimum":1,"maximum":12}},"required":["last_teaching_period"]}',0,'ii_year_pehv_last_slot'),
+ ('social_activity_not_first_hour','Social activities avoid the first hour','Do not schedule social activity or life-skills subjects in the first period.','subject','strict',true,'{"type":"object","properties":{"period":{"type":"integer","minimum":1,"maximum":12}},"required":["period"]}',0,'social_activity_not_first_hour'),
+ ('no_back_to_back','Avoid back-to-back classes','Prefer or require gaps between a teacher’s classes.','teacher','preferred',true,'{"type":"object","properties":{"days_allowed":{"type":"integer","minimum":0,"maximum":6},"exception_days":{"type":"integer","minimum":0,"maximum":6},"legacy_key":{"type":"string"},"legacy_preference":{"type":"string"}}}',5,'no_back_to_back'),
+ ('subject_once_per_day','Subject once per day','Limit repeated subject meetings within a day.','section','preferred',true,'{"type":"object","properties":{"max_per_day":{"type":"integer","minimum":1,"maximum":12},"strict_for_teacher_ids":{"type":"array","items":{"type":"string"}},"legacy_key":{"type":"string"},"legacy_preference":{"type":"string"}}}',5,'subject_once_per_day'),
  ('max_morning_labs','Maximum morning labs','Limit a teacher’s morning lab assignments.','teacher','preferred',true,'{"type":"object","properties":{"max":{"type":"integer","minimum":0,"maximum":6}},"required":["max"]}',5,'max_morning_labs'),
  ('one_lab_per_day','At most one lab per day','Limit lab blocks for a teacher or section each day.','teacher','strict',true,'{"type":"object","properties":{"max":{"type":"integer","minimum":1,"maximum":6}},"required":["max"]}',0,'one_lab_per_day'),
  ('max_periods_per_day','Daily teaching limit','Limit a teacher’s total periods per day.','teacher','strict',true,'{"type":"object","properties":{"max":{"type":"integer","minimum":1,"maximum":12}},"required":["max"]}',0,'max_periods_per_day'),
@@ -221,6 +229,28 @@ CREATE TABLE IF NOT EXISTS timetable_runs (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS timetable_runs_scope ON timetable_runs(department_id,created_at DESC);
+
+-- Suggestions are durable and independently decidable; only Accept writes a
+-- rule change, while Ignore leaves the source rule untouched.
+CREATE TABLE IF NOT EXISTS timetable_run_suggestions (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ run_id uuid NOT NULL REFERENCES timetable_runs(id) ON DELETE CASCADE,
+ rule_id uuid REFERENCES timetable_rules(id) ON DELETE SET NULL,
+ suggestion jsonb NOT NULL CHECK(jsonb_typeof(suggestion)='object'),
+ proposed_rule jsonb NOT NULL CHECK(jsonb_typeof(proposed_rule)='object'),
+ cost jsonb NOT NULL DEFAULT '{}'::jsonb CHECK(jsonb_typeof(cost)='object'),
+ status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted','ignored')),
+ decided_by uuid REFERENCES users(id) ON DELETE SET NULL,
+ decided_at timestamptz,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ CHECK((status='pending')=(decided_at IS NULL))
+);
+CREATE INDEX IF NOT EXISTS timetable_run_suggestions_run ON timetable_run_suggestions(run_id,status,created_at);
+ALTER TABLE rule_change_log ADD COLUMN IF NOT EXISTS run_id uuid REFERENCES timetable_runs(id) ON DELETE SET NULL;
+ALTER TABLE rule_change_log ADD COLUMN IF NOT EXISTS suggestion_id uuid REFERENCES timetable_run_suggestions(id) ON DELETE SET NULL;
+ALTER TABLE rule_change_log DROP CONSTRAINT IF EXISTS rule_change_log_action_check;
+ALTER TABLE rule_change_log ADD CONSTRAINT rule_change_log_action_check
+ CHECK(action IN ('create','update','delete','copy','accept_suggestion'));
 
 INSERT INTO timetable_runs(id,department_id,scope,input_snapshot,status,budget_seconds,started_at,finished_at,best_score,violations,result_ref,created_by,created_at)
 SELECT g.id,g.department_id,

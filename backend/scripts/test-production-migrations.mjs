@@ -32,13 +32,15 @@ try{
    if(registryIndex<0)throw new Error('The timetable rule registry migration is not registered.');
    const cleanupIndex=productionMigrations.indexOf('faculty-master-cleanup.sql');
    if(cleanupIndex<0)throw new Error('The faculty directory migration is not registered.');
+   const seedsIndex=productionMigrations.indexOf('timetable-cse-rule-seeds.sql');
+   if(seedsIndex<0||seedsIndex<=cleanupIndex)throw new Error('The CSE timetable rule seed migration must run after the faculty directory migration.');
    await runMigrations(productionMigrations.slice(0,registryIndex),'Prerequisite migration pass');
    const registrySql=await readFile(new URL('../../database/timetable-rule-registry.sql',import.meta.url),'utf8');
    await client.query('BEGIN');await client.query(registrySql);await client.query('ROLLBACK');
    const rolledBack=await client.query("select to_regclass('public.timetable_rule_definitions') relation");
    if(rolledBack.rows[0].relation!==null)throw new Error('The registry migration did not roll back cleanly.');
    await runMigrations([productionMigrations[registryIndex]],'Initial rule registry migration pass');
-   await client.query("insert into departments(id,name) values('11111111-1111-1111-1111-111111111111','Migration fixture department') on conflict(id) do nothing");
+   await client.query("insert into departments(id,name) values('11111111-1111-1111-1111-111111111111','Computer Science Engineering Migration Test') on conflict(id) do nothing");
    await runMigrations(productionMigrations.slice(registryIndex+1,cleanupIndex),'Migrations before faculty directory');
    const existingUser=(await client.query("insert into users(full_name,email,password_hash,role) values('Prof. M. Sashi','existing-sashi@example.invalid','existing-auth-hash','faculty') returning id")).rows[0];
    await client.query("insert into user_roles(user_id,role) values($1,'faculty'),($1,'admin')",[existingUser.id]);
@@ -85,6 +87,20 @@ try{
    where u.full_name=any($1::text[]) and f.department_id is not null
    and not exists(select 1 from departments d where d.id=f.department_id)`,[expectedFaculty.map(person=>person.name)]);
   if(invalidDepartments.rows[0].n!==0)throw new Error('An official faculty directory profile has an invalid department reference.');
+  const seedFaculty=(await client.query("update faculty f set department_id='11111111-1111-1111-1111-111111111111' from users u where u.id=f.user_id and u.full_name='Mrs. B. Devi' returning f.id")).rows[0];
+  if(!seedFaculty)throw new Error('The CSE rule seed test could not find Mrs. B. Devi in the faculty directory.');
+  await client.query("insert into academic_sections(department_id,year_number,semester_number,section_name,academic_year) values('11111111-1111-1111-1111-111111111111',3,6,'A','2099-2100')");
+  await runMigrations([productionMigrations[seedsIndex]],'Initial CSE timetable rule seed migration pass');
+  const seededRules=await client.query("select rule_code,params from timetable_rules where department_id='11111111-1111-1111-1111-111111111111' and academic_year='2099-2100' and scope_type='teacher' and scope_ref=$1 order by rule_code",[seedFaculty.id]);
+  const seededByCode=Object.fromEntries(seededRules.rows.map(row=>[row.rule_code,row.params]));
+  if(seededByCode.first_hour_caps?.max_total!==1||!seededByCode.no_back_to_back||!seededByCode.one_lab_per_day)throw new Error('The CSE reference teacher rules were not seeded with their expected limits.');
+  const seededCore=await client.query("select rule_code from timetable_rules where department_id='11111111-1111-1111-1111-111111111111' and academic_year='2099-2100'");
+  const coreCodes=new Set(seededCore.rows.map(row=>row.rule_code));
+  for(const code of ['lab_continuous','cross_year_busy','elective_sync','library_once','lunch_shift'])if(!coreCodes.has(code))throw new Error(`The CSE seed migration omitted ${code}.`);
+  const seededCount=seededRules.rowCount;
+  await runMigrations([productionMigrations[seedsIndex]],'Repeated CSE timetable rule seed migration pass');
+  const repeatedSeedCount=Number((await client.query("select count(*)::int n from timetable_rules where department_id='11111111-1111-1111-1111-111111111111' and academic_year='2099-2100' and scope_type='teacher' and scope_ref=$1",[seedFaculty.id])).rows[0].n);
+  if(repeatedSeedCount!==seededCount)throw new Error('The CSE timetable seed migration duplicated rules on rerun.');
    const ruleUser=(await client.query("insert into users(full_name,email,password_hash,role) values('Rule migration test','rule-migration-test@example.invalid','not-a-login-hash','admin') returning id")).rows[0];
    const department=(await client.query("insert into departments(name) values('Rule migration test department') returning id")).rows[0];
    const faculty=(await client.query("insert into faculty(user_id,department_id,employee_code) values($1,$2,'RULE-MIGRATION-1') returning id",[ruleUser.id,department.id])).rows[0];
@@ -98,6 +114,10 @@ try{
    const lab=(await client.query('select id from labs where room_id=$1',[room.id])).rows[0];
    await client.query(`insert into lab_courses(lab_id,department_id,program,academic_year,course_code,year_number,semester_number,sections,updated_by)
     values($1,$2,'B.Tech CSE','2099-2100','RULETEST',3,6,ARRAY['A'],$3)`,[lab.id,department.id,ruleUser.id]);
+   await client.query("update lab_courses set periods_per_week=3 where course_code='RULETEST'");
+   await runMigrations(['lab-course-review.sql'],'Repeated lab setup migration pass');
+   const savedLabBlocks=await client.query("select periods_per_week from lab_courses where course_code='RULETEST'");
+   if(savedLabBlocks.rows[0]?.periods_per_week!==3)throw new Error('Rerunning lab setup migrations overwrote the coordinator-saved lab block count.');
    await runMigrations([productionMigrations[registryIndex]],'Rule registry data backfill and idempotency pass');
    const migrated=await client.query(`select rule_code,params from timetable_rules where department_id=$1 and semester=6 and scope_type='teacher' and scope_ref=$2 order by rule_code`,[department.id,faculty.id]);
    const migratedByCode=Object.fromEntries(migrated.rows.map(row=>[row.rule_code,row.params]));
@@ -107,6 +127,8 @@ try{
    const labMapping=await client.query('select main_pool_id,locked from lab_course_rooms where course_id=(select id from lab_courses where course_code=\'RULETEST\')');
    if(labMapping.rowCount!==1||labMapping.rows[0].main_pool_id!==venue.id||labMapping.rows[0].locked!==true)throw new Error('Legacy lab room assignment was not copied to the room-pool table.');
    await runMigrations([productionMigrations[registryIndex]],'Repeated idempotency pass');
+   const seedIndexCheck=await client.query("select 1 from pg_indexes where schemaname='public' and indexname='timetable_rules_seed_key'");
+   if(!seedIndexCheck.rowCount)throw new Error('The rule registry is missing its idempotent seed key index.');
    const columns=await client.query("select column_name from information_schema.columns where table_schema='public' and table_name='room_allotments'");
    const names=new Set(columns.rows.map(row=>row.column_name));
    for(const name of ['id','week_start','week_end','published_by','section_ids','cells','published_at','status','timetable_signature','generated_at','updated_at','timetable_version_id'])if(!names.has(name))throw new Error(`Missing room_allotments.${name}`);

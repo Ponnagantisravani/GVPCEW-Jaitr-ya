@@ -7,6 +7,12 @@ import { Worker } from 'node:worker_threads';
 import { requireDepartment } from '../services/academicAccess.js';
 import { env } from '../config/env.js';
 import { reserveScheduleVersion } from '../services/timetableReservations.js';
+import {checkGeneratedTimetable} from '../services/timetableScheduleChecker.js';
+import {randomUUID} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {labDemandBlocks} from '../../../shared/labSetupRules.js';
+import {electiveAlignmentKey} from '../../../shared/timetableAlignment.js';
+import {solveTimetableLocally} from '../services/timetableLocalSolver.js';
 
 const normalizeSectionName=value=>String(value??'').trim().replace(/^section\s+/i,'').replace(/\s+/g,' ').toLowerCase();
 function mapCoordinatorLabCourses(snapshot,labCourseMap,allowedRoomsByCode,sectionByKey,facultyByKey){
@@ -122,7 +128,7 @@ timetableGeneratorRouter.get('/availability',safe(async(req,res)=>{
  for(const row of used.rows){const t=byId.get(row.teacher_id);if(t){t.used.push({batch:row.batch,year:row.year,semester:row.semester,section:row.section_name||row.section,day:row.day,period:row.period,subject:row.subject_name});t.periodsUsed++;}}
  res.json({batch,year:yearNumber,teachers:[...byId.values()].map(t=>({...t,freePeriods:Math.max(0,Number(t.total_periods)-t.periodsUsed)}))});
 }));
-export const solverRequestState={request:async (url,payload)=>fetch(`${url.replace(/\/$/,'')}/solve`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(90000)})};
+export const solverRequestState={request:async (url,payload,signal)=>fetch(`${url.replace(/\/$/,'')}/solve`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:signal||AbortSignal.timeout(Math.min(330000,(Number(payload.timeLimitSeconds)||60)*1000+30000))})};
 export async function callTimetableSolver(url,payload){
  return solverRequestState.request(url,payload);
 }
@@ -137,8 +143,13 @@ timetableGeneratorRouter.get('/config',safe(async(req,res)=>{
  if(coordinatorSheet){
   const allowedRoomsRows=(await pool.query('select subject_code,array_agg(room_id order by room_id) room_ids from subject_allowed_rooms where department_id=$1 group by subject_code',[departmentId])).rows;
   const allowedRoomsByCode=new Map(allowedRoomsRows.map(row=>[row.subject_code,row.room_ids]));
-  const labCourseRows=(await pool.query(`select x.course_code,x.year_number,x.semester_number,x.sections,x.periods_per_week,x.custom_course_name,l.room_id from lab_courses x join labs l on l.id=x.lab_id where x.department_id=$1 and x.program=$2 and (x.academic_year=$3 or x.academic_year=(select academic_year from coordinator_assignment_sheets where department_id=$1 and program=$2 order by updated_at desc limit 1))`,[departmentId,program,requestedAcademicYear])).rows;
-  const labCourseMap=new Map();for(const item of labCourseRows){const key=`${String(item.course_code||'').trim().toUpperCase()}:${item.year_number}:${item.semester_number}`,saved=labCourseMap.get(key)||{rooms:[],sectionRooms:{},sections:new Set(),periodsPerWeek:Number(item.periods_per_week),year:Number(item.year_number),semester:Number(item.semester_number),customCourseName:item.custom_course_name||''};saved.rooms.push(item.room_id);saved.periodsPerWeek=Math.max(Number(saved.periodsPerWeek)||1,Number(item.periods_per_week)||1);for(const section of item.sections||[]){saved.sections.add(String(section).trim().toUpperCase());saved.sectionRooms[String(section).trim().toUpperCase()]=[...new Set([...(saved.sectionRooms[String(section).trim().toUpperCase()]||[]),item.room_id])];}labCourseMap.set(key,saved);if(item.custom_course_name){const nameKey=`NAME:${String(item.custom_course_name).trim().toLowerCase()}:${item.year_number}:${item.semester_number}`,byName=labCourseMap.get(nameKey)||{rooms:[],sectionRooms:{},sections:new Set(),periodsPerWeek:Number(item.periods_per_week),year:Number(item.year_number),semester:Number(item.semester_number),customCourseName:item.custom_course_name};byName.rooms.push(item.room_id);byName.periodsPerWeek=Math.max(Number(byName.periodsPerWeek)||1,Number(item.periods_per_week)||1);for(const section of item.sections||[]){const letter=String(section).trim().toUpperCase();byName.sections.add(letter);byName.sectionRooms[letter]=[...new Set([...(byName.sectionRooms[letter]||[]),item.room_id])];}labCourseMap.set(nameKey,byName);}}
+  const labCourseRows=(await pool.query(`select x.id course_id,x.course_code,x.year_number,x.semester_number,x.sections,x.periods_per_week,x.custom_course_name,l.room_id,
+   cr.main_pool_id,cr.alternate_pool_id,cr.alternate_max_sections,cr.locked,
+   coalesce((select array_agg(vr.classroom_id order by vr.classroom_id) from lab_venue_rooms vr where vr.venue_id=cr.main_pool_id),array[l.room_id]) main_pool_rooms,
+   coalesce((select array_agg(vr.classroom_id order by vr.classroom_id) from lab_venue_rooms vr where vr.venue_id=cr.alternate_pool_id),array[]::uuid[]) alternate_pool_rooms
+   from lab_courses x join labs l on l.id=x.lab_id left join lab_course_rooms cr on cr.course_id=x.id
+   where x.department_id=$1 and x.program=$2 and (x.academic_year=$3 or x.academic_year=(select academic_year from coordinator_assignment_sheets where department_id=$1 and program=$2 order by updated_at desc limit 1))`,[departmentId,program,requestedAcademicYear])).rows;
+  const labCourseMap=new Map();for(const item of labCourseRows){const key=`${String(item.course_code||'').trim().toUpperCase()}:${item.year_number}:${item.semester_number}`,allowedRooms=item.main_pool_id?[...(item.main_pool_rooms||[]),...(!item.locked?(item.alternate_pool_rooms||[]):[])]:[item.room_id],labRoomPools=item.main_pool_id?[{id:item.main_pool_id,roomIds:item.main_pool_rooms||[],alternate:false},{...(item.alternate_pool_id?{id:item.alternate_pool_id,roomIds:item.alternate_pool_rooms||[],alternate:true,maxSections:Number(item.alternate_max_sections)||null}:{})}].filter(pool=>pool.id):[];const saved=labCourseMap.get(key)||{rooms:[],sectionRooms:{},sections:new Set(),periodsPerWeek:Number(item.periods_per_week),year:Number(item.year_number),semester:Number(item.semester_number),customCourseName:item.custom_course_name||'',labRoomPools:[]};saved.rooms.push(...allowedRooms);saved.labRoomPools.push(...labRoomPools);saved.periodsPerWeek=Math.max(Number(saved.periodsPerWeek)||1,Number(item.periods_per_week)||1);for(const section of item.sections||[]){const letter=String(section).trim().toUpperCase();saved.sections.add(letter);saved.sectionRooms[letter]=[...new Set([...(saved.sectionRooms[letter]||[]),...allowedRooms])];}labCourseMap.set(key,saved);if(item.custom_course_name){const nameKey=`NAME:${String(item.custom_course_name).trim().toLowerCase()}:${item.year_number}:${item.semester_number}`,byName=labCourseMap.get(nameKey)||{rooms:[],sectionRooms:{},sections:new Set(),periodsPerWeek:Number(item.periods_per_week),year:Number(item.year_number),semester:Number(item.semester_number),customCourseName:item.custom_course_name,labRoomPools:[]};byName.rooms.push(...allowedRooms);byName.labRoomPools.push(...labRoomPools);byName.periodsPerWeek=Math.max(Number(byName.periodsPerWeek)||1,Number(item.periods_per_week)||1);for(const section of item.sections||[]){const letter=String(section).trim().toUpperCase();byName.sections.add(letter);byName.sectionRooms[letter]=[...new Set([...(byName.sectionRooms[letter]||[]),...allowedRooms])];}labCourseMap.set(nameKey,byName);}}
   const sections=await ensureCoordinatorSections(departmentId,snapshot,requestedAcademicYear);
   const sectionByKey=new Map(sections.map(s=>[`${s.year_number}:${s.semester_number}:${normalizeSectionName(s.section_name)}`,s]));
   const teacherRows=(await pool.query(`select f.id,u.full_name from faculty f join users u on u.id=f.user_id where f.department_id=$1 and f.active and u.active`,[departmentId])).rows;
@@ -181,7 +192,7 @@ timetableGeneratorRouter.get('/config',safe(async(req,res)=>{
   pool.query('select id,room_code,room_name,room_type,capacity,department_id from classrooms where active and not is_test and (department_id is null or department_id=$1) order by room_code',[departmentId]),
   pool.query('select s.room_id,s.day_of_week,s.period_start,s.period_end,s.note from room_closed_slots s join classrooms c on c.id=s.room_id where c.active and (c.department_id is null or c.department_id=$1)',[departmentId])
  ]);
- const availability=teacherRows.rows.length?await pool.query('select distinct on(faculty_id) faculty_id,availability from teacher_availability where department_id=$1 and semester_number=any($2::int[]) and faculty_id=any($3::uuid[]) order by faculty_id,updated_at desc',[departmentId,rows.map(y=>y.semester),teacherRows.rows.map(t=>t.faculty_id)]):{rows:[]};
+ const availability=teacherRows.rows.length?await pool.query('select distinct on(faculty_id) faculty_id,availability from teacher_availability where department_id=$1 and semester_number=any($2::int[]) and academic_year=$3 and faculty_id=any($4::uuid[]) order by faculty_id,updated_at desc',[departmentId,rows.map(y=>y.semester),academicYear,teacherRows.rows.map(t=>t.faculty_id)]):{rows:[]};
  const roomPools=Object.fromEntries(roomRows.rows.map(x=>[x.year_number,{count:x.room_ids.length,ids:x.room_ids,codes:x.room_codes}]));
  const labVenues=venueRows.rows.map(v=>({...v,roomCount:v.room_codes.length}));
  const labYears=new Set(rows.filter(y=>y.subjects.some(s=>s.type==='lab')).map(y=>y.year));
@@ -230,7 +241,7 @@ timetableGeneratorRouter.put('/config',safe(async(req,res)=>{
  }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
 }));
 
-timetableGeneratorRouter.post('/config/generate',safe(async(req,res)=>{
+async function generateTimetable(req,res){
  const {departmentId,program='B.Tech',academicYear:requestedAcademicYear,semester,activeSemesters:requestedSemesters={},selectedYears:requestedYears,previous=[]}=req.body||{};
  await requireDepartment(req,departmentId);
  if(!requestedAcademicYear||!program)throw Object.assign(new Error('Choose an academic year and programme.'),{status:400});
@@ -264,9 +275,9 @@ timetableGeneratorRouter.post('/config/generate',safe(async(req,res)=>{
  if(!subjects.length)throw Object.assign(new Error('The selected coordinator assignment sheet has no subjects for the active semester.'),{status:409});
  const academicYears=[...new Set(subjects.flatMap(s=>(s.sections||[]).map(x=>x.academicYear)).filter(Boolean))].sort();
  const academicYear=requestedAcademicYear||academicYears[0]||'';
- const [yearSettingResults,availabilityRows,ruleRow,facultyRows,venueRows,roomPoolRows,venueRoomRows,subjectMetaRows,allRoomsResult,closedSlotsResult]=await Promise.all([
+ const [yearSettingResults,availabilityRows,ruleRow,facultyRows,venueRows,roomPoolRows,venueRoomRows,subjectMetaRows,allRoomsResult,closedSlotsResult,registryRows]=await Promise.all([
   Promise.all(yearSummaries.map(y=>pool.query('select year_number,settings from generation_settings where department_id=$1 and academic_year=$2 and semester_number=$3 and year_number=$4',[departmentId,y.academicYear||academicYear,y.semester,y.year]))),
-  pool.query('select distinct on(faculty_id) faculty_id,availability from teacher_availability where department_id=$1 and semester_number=any($2::int[]) order by faculty_id,updated_at desc',[departmentId,selectedYears.map(y=>y.semester)]),
+  pool.query('select distinct on(faculty_id) faculty_id,availability from teacher_availability where department_id=$1 and semester_number=any($2::int[]) and academic_year=$3 order by faculty_id,updated_at desc',[departmentId,selectedYears.map(y=>y.semester),academicYear]),
   pool.query('select rules from generation_rules where department_id=$1 and program=$2 and academic_year=$3 and semester_number=$4',[departmentId,program,academicYear,selectedYears[0]?.semester||sem]),
   pool.query(`select f.id,f.department_id,u.full_name from faculty f join users u on u.id=f.user_id where f.department_id=$1 and f.active and u.active`,[departmentId]),
   pool.query('select id,year_numbers,subject_codes,active from lab_venues where active order by venue_name'),
@@ -274,7 +285,11 @@ timetableGeneratorRouter.post('/config/generate',safe(async(req,res)=>{
   pool.query(`select venue_id,classroom_id from lab_venue_rooms order by venue_id,classroom_id`),
   Promise.resolve({rows:[]}),
   pool.query('select id,room_code,room_name,room_type,capacity from classrooms where active and not is_test and (department_id is null or department_id=$1) order by room_code',[departmentId]),
-  pool.query('select s.room_id,s.day_of_week,s.period_start,s.period_end,s.note from room_closed_slots s join classrooms c on c.id=s.room_id where c.active and (c.department_id is null or c.department_id=$1)',[departmentId])
+  pool.query('select s.room_id,s.day_of_week,s.period_start,s.period_end,s.note from room_closed_slots s join classrooms c on c.id=s.room_id where c.active and (c.department_id is null or c.department_id=$1)',[departmentId]),
+  pool.query(`select r.*,d.evaluator_key from timetable_rules r join timetable_rule_definitions d on d.code=r.rule_code
+   where r.status='active' and (r.department_id is null or r.department_id=$1) and (r.program is null or r.program=$2)
+    and (r.academic_year is null or r.academic_year=any($3::text[]))
+   order by r.scope_type,d.title`,[departmentId,program,[...new Set(yearSummaries.map(y=>y.academicYear||academicYear))]])
  ]);
  const yearSettings=Object.fromEntries(yearSettingResults.flatMap(r=>r.rows.map(x=>[Number(x.year_number),x.settings])));
  const requiredYears=yearSummaries.map(y=>y.year);
@@ -288,7 +303,7 @@ timetableGeneratorRouter.post('/config/generate',safe(async(req,res)=>{
   if(!allowed.length)continue;
  }
  const classMap=new Map();
- for(const subject of subjects)for(const section of subject.sections||[])if(section.sectionId){const year=Number(subject.year);classMap.set(section.sectionId,{id:section.sectionId,year,name:section.sectionName,homeRoomId:section.homeRoomId||null,studentCount:Number(section.studentCount)||60,batchSize:Number(section.batchSize)||60,days:yearInfo[year]?.days||[1,2,3,4,5,6],periodsPerDay:Number(yearInfo[year]?.periodsPerDay||6),lunchAfter:Number(yearInfo[year]?.lunchAfter||3)});}
+ for(const subject of subjects)for(const section of subject.sections||[])if(section.sectionId){const year=Number(subject.year);classMap.set(section.sectionId,{id:section.sectionId,year,semester:Number(subject.semester),academicYear:section.academicYear||academicYear,name:section.sectionName,homeRoomId:section.homeRoomId||null,studentCount:Number(section.studentCount)||60,batchSize:Number(section.batchSize)||60,days:yearInfo[year]?.days||[1,2,3,4,5,6],periodsPerDay:Number(yearInfo[year]?.periodsPerDay||6),lunchAfter:Number(yearInfo[year]?.lunchAfter||3)});}
  const availabilityById=new Map(availabilityRows.rows.map(x=>[x.faculty_id,x.availability]));
  const facultyById=new Map(facultyRows.rows.map(x=>[x.id,x]));
  const facultyByKey=new Map(facultyRows.rows.flatMap(x=>[[String(x.id).toLowerCase(),x.id],[String(x.full_name).toLowerCase(),x.id]]));
@@ -310,7 +325,7 @@ timetableGeneratorRouter.post('/config/generate',safe(async(req,res)=>{
     const chosenRooms=[...new Set((subject.allowedRoomIds||[]).filter(roomId=>roomById.has(roomId)))];
     const homeRoom=sectionMeta.homeRoomId||null;
     const roomIds=kind==='continuous'?[]:roomRestricted?(sectionMeta.allowedRoomIds||chosenRooms):chosenRooms.length?chosenRooms:homeRoom?[homeRoom]:roomPoolRows.rows.filter(x=>x.year_number===Number(subject.year)).map(x=>x.classroom_id);
-    const alignmentKey=subject.type==='honours'?`honours:${subject.year}:${occurrence}`:subject.type==='elective'?`elective-year-${subject.year}-semester-${subject.semester}:${occurrence}`:'';
+    const alignmentKey=subject.type==='honours'?`honours:${subject.year}:${occurrence}`:subject.type==='elective'?electiveAlignmentKey(blockKey||subject.code,subject.year,subject.semester,occurrence):'';
     const event={key:id,alignmentKey,classIds:group.classIds,subjectId:subject.id,subjectName:subject.name||subject.subjectName||subject.code,subjectCode:subject.code,teacherIds:group.teacherIds,secondPersonOptions:[],periodCount:span,type:kind==='lab'?'lab':kind==='continuous'?'continuous':subject.type==='honours'?'honours':blockKey?'elective':kind,electiveBlockKey:blockKey,roomIds,homeRoomId:homeRoom,studentCount:Number(sectionMeta.studentCount)||60,batchSize:Number(sectionMeta.batchSize)||60};
     const classYear=classMap.get(group.classIds[0])?.year;
     if(subject.type==='honours'){
@@ -331,8 +346,7 @@ timetableGeneratorRouter.post('/config/generate',safe(async(req,res)=>{
  const labPrecheck=[];
  for(const subject of subjects.filter(item=>['lab','skill','project','projects_lab'].includes(String(item.type||'').toLowerCase()))){
   const allowed=(subject.allowedRoomIds||[]).map(id=>roomById.get(id)).filter(room=>room&&['lab','projects_lab'].includes(room.room_type));
-  const batches=(subject.sections||[]).reduce((sum,section)=>sum+Math.max(1,Math.ceil((Number(section.studentCount)||60)/(Number(section.batchSize)||60))),0);
-  const demand=Math.ceil((Number(subject.periodsPerWeek)||0)/3)*batches;
+  const demand=labDemandBlocks(subject);
   const setting=yearInfo[Number(subject.year)]||{},days=setting.days||[1,2,3,4,5,6],periods=Number(setting.periodsPerDay)||6,lunch=Math.max(1,Math.min(periods-2,Number(setting.lunchAfter)||3));let supply=0;
   for(const room of allowed)for(const day of days)for(const start of [1,lunch+1]){if(start+2>periods)continue;const fits=(subject.sections||[]).some(section=>!room.capacity||Number(room.capacity)>=(Number(section.batchSize)||60));const closed=closedSlotsResult.rows.some(slot=>slot.room_id===room.id&&Number(slot.day_of_week)===Number(day)&&Number(slot.period_start)<=start+2&&Number(slot.period_end)>=start);if(fits&&!closed)supply++;}
   if(demand>supply)labPrecheck.push({courseCode:subject.code,courseName:subject.name||subject.code,year:Number(subject.year),needs:demand,available:supply,shortBy:demand-supply});
@@ -351,7 +365,7 @@ timetableGeneratorRouter.post('/config/generate',safe(async(req,res)=>{
  const electiveBlocks=[...new Set(tasks.map(t=>t.electiveBlockKey).filter(Boolean))].map(key=>({key,groups:tasks.filter(t=>t.electiveBlockKey===key).map(t=>({taskKey:t.key,subjectId:t.subjectId,classIds:t.classIds,teacherId:t.teacherIds[0],roomIds:t.roomIds}))}));
  const roomYear=new Map(roomPoolRows.rows.map(row=>[row.classroom_id,row.year_number]));
  tasks.sort((a,b)=>(a.type==='lab'?0:1)-(b.type==='lab'?0:1));
- const payload={selection:{coordinatorSheetId:coordinatorSheet?.id||null,semester:activeSemester,activeSemesters:activeSemesterMap},years:[...new Set([...classMap.values()].map(c=>c.year))].map(year=>({year,semester:activeSemesterMap[year],settings:yearInfo[year]})),periods:periodList,classes:[...classMap.values()],tasks,teachers,rooms:allRoomsResult.rows.map(room=>({id:room.id,name:room.room_code,year:roomYear.get(room.id),type:room.room_type,capacity:room.capacity,active:true})),secondPersons:teachers.map(t=>({id:t.id})),labVenues:venueRows.rows.map(v=>({id:v.id,years:v.year_numbers,subjectCodes:v.subject_codes||[],active:v.active,roomIds:venueRoomRows.rows.filter(r=>r.venue_id===v.id).map(r=>r.classroom_id)})),electiveBlocks,labPrecheck,lockedCells:[],blockedSlots:blockedRows.rows,fixedEvents:[],previous:Array.isArray(previous)?previous:[],weights:Object.fromEntries(Object.entries(ruleRow.rows[0]?.rules?.preferences||{}).map(([k,v])=>[weightKeys[k]||k,v==='High'?5:v==='Medium'?3:1])),timeLimitSeconds:45,randomSeed:42};
+ const payload={selection:{coordinatorSheetId:coordinatorSheet?.id||null,semester:activeSemester,activeSemesters:activeSemesterMap},years:[...new Set([...classMap.values()].map(c=>c.year))].map(year=>({year,semester:activeSemesterMap[year],settings:yearInfo[year]})),periods:periodList,classes:[...classMap.values()],tasks,teachers,rooms:allRoomsResult.rows.map(room=>({id:room.id,name:room.room_code,year:roomYear.get(room.id),type:room.room_type,capacity:room.capacity,active:true})),secondPersons:teachers.map(t=>({id:t.id})),labVenues:venueRows.rows.map(v=>({id:v.id,years:v.year_numbers,subjectCodes:v.subject_codes||[],active:v.active,roomIds:venueRoomRows.rows.filter(r=>r.venue_id===v.id).map(r=>r.classroom_id)})),electiveBlocks,labPrecheck,rules:registryRows.rows,allowBestEffort:Boolean(req.body?.bestEffort),lockedCells:[],blockedSlots:blockedRows.rows,fixedEvents:[],previous:Array.isArray(previous)?previous:[],weights:Object.fromEntries(Object.entries(ruleRow.rows[0]?.rules?.preferences||{}).map(([k,v])=>[weightKeys[k]||k,v==='High'?5:v==='Medium'?3:1])),timeLimitSeconds:Math.min(300,Math.max(1,Number(req.body?.timeBudgetSeconds)||45)),randomSeed:42};
  if(req.body?.previousVersionId){
   const prior=(await pool.query(`select id,solver_input,solver_result,department_id,academic_year,semester_number,structure_id,handoff_submission_id,coordinator_sheet_id from timetable_schedule_versions where id=$1`,[req.body.previousVersionId])).rows[0];
   if(!prior||prior.department_id!==departmentId||prior.academic_year!==academicYear||Number(prior.semester_number)!==activeSemester||prior.coordinator_sheet_id!==coordinatorSheet.id)throw Object.assign(new Error('Choose a previous timetable from the selected assignment sheet and semester.'),{status:400});
@@ -362,14 +376,39 @@ timetableGeneratorRouter.post('/config/generate',safe(async(req,res)=>{
  }
  const db=await pool.connect();let runId;
  try{runId=(await db.query(`insert into generation_runs(department_id,academic_year,semester_number,inputs_snapshot,status,created_by) values($1,$2,$3,$4::jsonb,'solving',$5) returning id`,[departmentId,academicYear,activeSemester,JSON.stringify(payload),req.user.sub])).rows[0].id;}finally{db.release();}
- let response;
+ let response,result,localFallback=false;
  try{
   if(!env.timetableSolverUrl)throw new Error('TIMETABLE_SOLVER_URL is not configured.');
-  response=await solverRequestState.request(env.timetableSolverUrl,payload);
- }catch(error){const message=`The timetable solver is unavailable at the configured service address. ${error.message||'Check that the solver service is running.'}`;await pool.query(`update generation_runs set status='failed',explanation=$2 where id=$1`,[runId,message]);throw Object.assign(new Error(message),{status:503,safeMessage:message});}
- let result;
- try{result=await response.json();}catch{const message='The timetable solver responded with invalid JSON. Check the solver service logs.';await pool.query(`update generation_runs set status='failed',explanation=$2 where id=$1`,[runId,message]);throw Object.assign(new Error(message),{status:502,safeMessage:message});}
- if(!response.ok){const detail=typeof result.detail==='string'?result.detail:JSON.stringify(result.detail||result);const message=`The timetable solver rejected the request: ${detail||`HTTP ${response.status}`}`;await pool.query(`update generation_runs set status='failed',explanation=$2 where id=$1`,[runId,message]);throw Object.assign(new Error(message),{status:response.status>=500?503:response.status,safeMessage:message});}
+  response=await solverRequestState.request(env.timetableSolverUrl,payload,req.timetableAbortController?.signal);
+ }catch(error){
+  if(req.timetableAbortController?.signal.aborted){await pool.query(`update generation_runs set status='cancelled',explanation='Generation was cancelled.' where id=$1`,[runId]);throw Object.assign(new Error('Generation was cancelled.'),{status:409,safeMessage:'Generation was cancelled.'});}
+  localFallback=true;payload.allowBestEffort=true;
+  result=solveTimetableLocally(payload,{maxMs:8000,restarts:800});
+  result.localSolver=true;result.bestEffort=true;
+  await pool.query(`update generation_runs set inputs_snapshot=$2::jsonb where id=$1`,[runId,JSON.stringify(payload)]);
+  if(result.status!=='feasible'){const message=`The local timetable generator could not place any assignments. ${result.explanation||''}`.trim();await pool.query(`update generation_runs set status='failed',result_snapshot=$2::jsonb,solve_time_ms=$3,explanation=$4 where id=$1`,[runId,JSON.stringify(result),Number(result.solveTimeMs||0),message]);throw Object.assign(new Error(message),{status:422,safeMessage:message});}
+ }
+ if(!localFallback){
+  try{result=await response.json();}catch{const message='The timetable solver responded with invalid JSON. Check the solver service logs.';await pool.query(`update generation_runs set status='failed',explanation=$2 where id=$1`,[runId,message]);throw Object.assign(new Error(message),{status:502,safeMessage:message});}
+  if(!response.ok){const detail=typeof result.detail==='string'?result.detail:JSON.stringify(result.detail||result);const message=`The timetable solver rejected the request: ${detail||`HTTP ${response.status}`}`;await pool.query(`update generation_runs set status='failed',explanation=$2 where id=$1`,[runId,message]);throw Object.assign(new Error(message),{status:response.status>=500?503:response.status,safeMessage:message});}
+ }
+ if(result.status==='infeasible'&&req.timetableRunId&&!localFallback){
+  const candidates=payload.rules.filter(rule=>rule.mode==='strict'&&rule.scope_type!=='always'&&rule.can_ignore!==false).slice(0,5),suggestions=[];
+  for(const rule of candidates){
+   try{
+    const variant={...payload,timeLimitSeconds:Math.min(4,Number(payload.timeLimitSeconds)||4),rules:payload.rules.map(item=>item.id===rule.id?{...item,mode:'preferred'}:item)};
+    const trialResponse=await solverRequestState.request(env.timetableSolverUrl,variant);if(!trialResponse.ok)continue;const trial=await trialResponse.json();if(trial.status!=='feasible')continue;
+    const stillStrict=checkGeneratedTimetable(payload,trial),withoutTarget=checkGeneratedTimetable({...payload,rules:payload.rules.filter(item=>item.id!==rule.id)},trial);
+    if(stillStrict.valid||!withoutTarget.valid)continue;
+    const suggestion={ruleId:rule.id,ruleCode:rule.rule_code,title:rule.title,explanation:`Changing “${rule.title}” from Strict to Preferred produced a complete schedule while the other strict rules still passed.`,changedTeacherIds:rule.scope_type==='teacher'?[rule.scope_ref]:[]};
+    const proposedRule={mode:'preferred',params:rule.params};const cost={rank:Number(rule.weight)||1,tradeoff:`This rule may be violated; other configured strict rules were checked.`};
+    const saved=(await pool.query(`insert into timetable_run_suggestions(run_id,rule_id,suggestion,proposed_rule,cost)
+     values($1,$2,$3::jsonb,$4::jsonb,$5::jsonb) returning id`,[req.timetableRunId,rule.id,JSON.stringify(suggestion),JSON.stringify(proposedRule),JSON.stringify(cost)])).rows[0];
+    suggestions.push({...suggestion,id:saved.id,proposedRule,cost});
+   }catch(error){console.warn('Timetable rule relaxation check failed:',error.message);}
+  }
+  result.suggestions=suggestions;await pool.query('update timetable_runs set suggestions=$2::jsonb,updated_at=now() where id=$1',[req.timetableRunId,JSON.stringify(suggestions)]);
+ }
  const expected=new Map(payload.tasks.map(task=>[task.key,task]));
  if(result.status==='feasible'){
   const seen=new Set();
@@ -384,6 +423,10 @@ timetableGeneratorRouter.post('/config/generate',safe(async(req,res)=>{
    seen.add(event.key);
   }
   if([...notPlacedKeys].some(key=>!expected.has(key))||seen.size+notPlacedKeys.size!==expected.size||[...seen].some(key=>notPlacedKeys.has(key))){await pool.query("update generation_runs set status='failed',explanation=$2 where id=$1",[runId,'The solver omitted or misclassified one or more assignments.']);throw Object.assign(new Error('The solver omitted or misclassified one or more assignments. Retry generation.'),{status:503});}
+  const verificationInput=payload.allowBestEffort?{...payload,rules:payload.rules.map(rule=>rule.mode==='strict'&&rule.scope_type!=='always'?{...rule,mode:'preferred'}:rule)}:payload;
+  const verification=checkGeneratedTimetable(verificationInput,result,{allowBestEffort:payload.allowBestEffort});
+  if(!verification.valid){const explanation=`Independent timetable verification failed: ${verification.errors.join(' ')}`;await pool.query("update generation_runs set status='failed',result_snapshot=$2::jsonb,solve_time_ms=$3,explanation=$4 where id=$1",[runId,JSON.stringify({...result,verification}),Number(result.solveTimeMs||0),explanation]);throw Object.assign(new Error(explanation),{status:502,safeMessage:explanation});}
+  result.verification=verification;
  }
  const status=result.status==='feasible'?'succeeded':'infeasible';
  await pool.query('update generation_runs set status=$2,result_snapshot=$3::jsonb,solve_time_ms=$4,explanation=$5 where id=$1',[runId,status,JSON.stringify(result),Number(result.solveTimeMs||0),result.explanation||null]);
@@ -426,6 +469,87 @@ timetableGeneratorRouter.post('/config/generate',safe(async(req,res)=>{
   }catch(error){await client.query('rollback');throw error;}finally{client.release();}
  }
  res.status(status==='succeeded'?200:422).json({runId,scheduleVersionId,...result,academicYear,semester:activeSemester,activeSemesters:activeSemesterMap,departmentId,summary:{events:result.events?.length||0,unplaced:result.notPlaced?.length||0,teacherClashes:0,labBlocks:(result.events||[]).filter(x=>x.type==='lab').length,electiveBlocks:new Set((result.events||[]).map(x=>x.alignmentKey).filter(Boolean)).size}});
+}
+timetableGeneratorRouter.post('/config/generate',safe(generateTimetable));
+
+// A non-persistent solver smoke test for the checked-in complex sample. The
+// fixture uses synthetic IDs and is intentionally kept out of college tables.
+timetableGeneratorRouter.post('/config/sample-run',safe(async(req,res)=>{
+ const payload=JSON.parse(await readFile(new URL('../../../solver/fixtures/sample-semester.json',import.meta.url),'utf8'));
+ payload.timeLimitSeconds=Math.min(120,Math.max(10,Number(req.body?.timeBudgetSeconds)||60));
+ let result,verificationInput=payload;
+ try{
+  if(!env.timetableSolverUrl)throw new Error('TIMETABLE_SOLVER_URL is not configured.');
+  const response=await callTimetableSolver(env.timetableSolverUrl,payload);
+  if(!response.ok)throw Object.assign(new Error(`The sample solver returned HTTP ${response.status}.`),{status:502});
+  result=await response.json();
+ }catch{
+  result=solveTimetableLocally(payload,{maxMs:8000,restarts:800});
+  result.localSolver=true;result.bestEffort=true;
+  verificationInput={...payload,allowBestEffort:true,rules:payload.rules.map(rule=>rule.mode==='strict'&&rule.scope_type!=='always'?{...rule,mode:'preferred'}:rule)};
+ }
+ const verification=result.status==='feasible'?checkGeneratedTimetable(verificationInput,result,{allowBestEffort:Boolean(verificationInput.allowBestEffort)}):null;
+ res.json({sample:'III CSE Semester 6 · Complex constraints',sectionCount:payload.classes.length,eventCount:payload.tasks.length,ruleCount:payload.rules.length,result,verification});
+}));
+
+const activeTimetableRuns=new Map();
+timetableGeneratorRouter.post('/config/runs/start',safe(async(req,res)=>{
+ const {departmentId,academicYear,program='B.Tech',selectedYears=[],timeBudgetSeconds=60}=req.body||{};
+ await requireDepartment(req,departmentId);
+ if(!academicYear||!Array.isArray(selectedYears)||!selectedYears.length)throw Object.assign(new Error('Choose an academic year and at least one year of study.'),{status:400});
+ const budget=Math.min(300,Math.max(1,Number(timeBudgetSeconds)||60)),id=randomUUID(),controller=new AbortController();
+ await pool.query(`insert into timetable_runs(id,department_id,scope,rule_snapshot,input_snapshot,status,budget_seconds,created_by)
+  values($1,$2,$3::jsonb,'[]'::jsonb,'{}'::jsonb,'queued',$4,$5)`,[id,departmentId,JSON.stringify({academicYear,program,selectedYears}),budget,req.user.sub]);
+ activeTimetableRuns.set(id,{controller,startedAt:Date.now()});
+ const jobRequest={...req,body:{...req.body,timeBudgetSeconds:budget},timetableAbortController:controller,timetableRunId:id};
+ setImmediate(async()=>{
+  try{
+   await pool.query("update timetable_runs set status='solving',started_at=now(),updated_at=now() where id=$1 and status='queued'",[id]);
+   const mockResponse={statusCode:200,status(code){this.statusCode=code;return this;},async json(data){
+    const completed={...data,timetableRunId:id};
+    const status=data?.status==='feasible'?'done':data?.status==='infeasible'?'infeasible':this.statusCode>=500?'failed':'failed';
+    await pool.query(`update timetable_runs set status=$2,violations=$3::jsonb,result_ref=$4,finished_at=now(),updated_at=now()
+     where id=$1`,[id,controller.signal.aborted?'cancelled':status,JSON.stringify(completed),data?.scheduleVersionId||null]);
+   }};
+   await generateTimetable(jobRequest,mockResponse);
+  }catch(error){await pool.query("update timetable_runs set status=$2,violations=$3::jsonb,finished_at=now(),updated_at=now() where id=$1",[id,controller.signal.aborted?'cancelled':'failed',JSON.stringify({message:error.safeMessage||error.message||'Generation failed.'})]).catch(()=>{});}
+  finally{activeTimetableRuns.delete(id);}
+ });
+ res.status(202).json({runId:id,status:'queued',budgetSeconds:budget});
+}));
+timetableGeneratorRouter.get('/config/runs/:id([0-9a-fA-F-]{36})/status',safe(async(req,res)=>{
+ const row=(await pool.query('select id,department_id,status,budget_seconds,started_at,finished_at,violations,suggestions,result_ref,created_at from timetable_runs where id=$1',[req.params.id])).rows[0];
+ if(!row)throw Object.assign(new Error('Timetable run was not found.'),{status:404});await requireDepartment(req,row.department_id);res.json({run:row,result:row.violations});
+}));
+timetableGeneratorRouter.post('/config/runs/:id([0-9a-fA-F-]{36})/cancel',safe(async(req,res)=>{
+ const row=(await pool.query('select department_id,status from timetable_runs where id=$1 for update',[req.params.id])).rows[0];
+ if(!row)throw Object.assign(new Error('Timetable run was not found.'),{status:404});await requireDepartment(req,row.department_id);
+ if(!['queued','pre_check','solving','improving'].includes(row.status))throw Object.assign(new Error('This timetable run is already complete.'),{status:409});
+ activeTimetableRuns.get(req.params.id)?.controller.abort();
+ await pool.query("update timetable_runs set status='cancelled',finished_at=now(),updated_at=now() where id=$1",[req.params.id]);res.json({cancelled:true,keepBest:false});
+}));
+timetableGeneratorRouter.post('/config/runs/:id([0-9a-fA-F-]{36})/suggestions/:suggestionId([0-9a-fA-F-]{36})/accept',safe(async(req,res)=>{
+ const db=await pool.connect();try{await db.query('begin');
+  const row=(await db.query(`select s.*,r.department_id,r.program,r.academic_year,r.year_of_study,r.semester,r.scope_type,r.scope_ref,r.rule_code,r.params old_params,r.mode old_mode,r.weight,r.source,r.status rule_status,r.note
+   from timetable_run_suggestions s join timetable_rules r on r.id=s.rule_id join timetable_runs t on t.id=s.run_id
+   where s.id=$1 and s.run_id=$2 for update of s,r`,[req.params.suggestionId,req.params.id])).rows[0];
+  if(!row)throw Object.assign(new Error('Suggestion was not found for this run.'),{status:404});await requireDepartment(req,row.department_id,db);
+  if(row.status!=='pending')throw Object.assign(new Error('This suggestion has already been decided.'),{status:409});
+  if(row.source==='system'||row.rule_status!=='active')throw Object.assign(new Error('This rule can no longer be changed. Refresh the run and try again.'),{status:409});
+  const proposal=row.proposed_rule||{},mode=proposal.mode;if(!['strict','preferred','ignored'].includes(mode))throw Object.assign(new Error('The proposed rule change is invalid.'),{status:409});
+  const nextParams=proposal.params||row.old_params,oldValue={rule_code:row.rule_code,params:row.old_params,mode:row.old_mode,weight:row.weight,note:row.note},newValue={rule_code:row.rule_code,params:nextParams,mode,weight:row.weight,note:row.note};
+  const saved=(await db.query('update timetable_rules set params=$2::jsonb,mode=$3,updated_at=now() where id=$1 returning id',[row.rule_id,JSON.stringify(nextParams),mode])).rows[0];
+  await db.query(`insert into rule_change_log(rule_id,rule_code,action,old_value,new_value,changed_by,reason,run_id,suggestion_id)
+   values($1,$2,'accept_suggestion',$3::jsonb,$4::jsonb,$5,$6,$7,$8)`,[saved.id,row.rule_code,JSON.stringify(oldValue),JSON.stringify(newValue),req.user.sub,'Coordinator accepted an infeasibility suggestion.',req.params.id,req.params.suggestionId]);
+  await db.query("update timetable_run_suggestions set status='accepted',decided_by=$2,decided_at=now() where id=$1",[req.params.suggestionId,req.user.sub]);
+  await db.query('commit');res.json({accepted:true,ruleId:row.rule_id,mode});
+ }catch(error){await db.query('rollback');throw error;}finally{db.release();}
+}));
+timetableGeneratorRouter.post('/config/runs/:id([0-9a-fA-F-]{36})/suggestions/:suggestionId([0-9a-fA-F-]{36})/ignore',safe(async(req,res)=>{
+ const row=(await pool.query(`select s.id,s.status,r.department_id from timetable_run_suggestions s join timetable_rules r on r.id=s.rule_id where s.id=$1 and s.run_id=$2`,[req.params.suggestionId,req.params.id])).rows[0];
+ if(!row)throw Object.assign(new Error('Suggestion was not found for this run.'),{status:404});await requireDepartment(req,row.department_id);
+ if(row.status!=='pending')throw Object.assign(new Error('This suggestion has already been decided.'),{status:409});
+ await pool.query("update timetable_run_suggestions set status='ignored',decided_by=$2,decided_at=now() where id=$1",[row.id,req.user.sub]);res.json({ignored:true});
 }));
 
 function periodClock(settings,period){

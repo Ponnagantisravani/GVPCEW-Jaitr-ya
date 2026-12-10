@@ -33,6 +33,8 @@ class SolveRequest(BaseModel):
     blockedSlots: list[dict[str, Any]] = Field(default_factory=list)
     fixedEvents: list[dict[str, Any]] = Field(default_factory=list)
     previous: list[dict[str, Any]] = Field(default_factory=list)
+    rules: list[dict[str, Any]] = Field(default_factory=list)
+    allowBestEffort: bool = False
     weights: dict[str, int] = Field(default_factory=dict)
     timeLimitSeconds: int = 30
     randomSeed: int = 42
@@ -69,11 +71,45 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
     by_task: dict[int, list[dict[str, Any]]] = {}
     unplaced_vars: dict[int, Any] = {}
     windows = {tid: _teacher_windows(t, classes) for tid, t in teachers.items()}
+    active_rules=[{**r,"mode":("preferred" if payload.allowBestEffort and r.get("scope_type")!="always" and r.get("mode")=="strict" else r.get("mode","strict"))}
+                  for r in payload.rules if r.get("mode", "strict") != "ignored" and r.get("status", "active") == "active"]
+    def rule_applies(rule: dict[str, Any], task: dict[str, Any]) -> bool:
+        ref=str(rule.get("scope_ref") or "")
+        scope=rule.get("scope_type")
+        if scope=="teacher" and ref not in [str(x) for x in task.get("teacherIds", [])+task.get("secondPersonIds", [])]: return False
+        if scope=="section" and ref not in [str(x) for x in task.get("classIds", [])]: return False
+        if scope=="subject" and ref!=str(task.get("subjectId")): return False
+        if scope=="room" and ref not in [str(x) for x in task.get("roomIds", [])]: return False
+        for cid in task.get("classIds", []):
+            cls=classes.get(str(cid),{})
+            if rule.get("year_of_study") is not None and int(cls.get("year",0))!=int(rule["year_of_study"]): continue
+            if rule.get("semester") is not None and int(cls.get("semester",0))!=int(rule["semester"]): continue
+            return True
+        return False
+
+    # Availability rules narrow the candidate domain before variables are made.
+    for rule in active_rules:
+        if payload.allowBestEffort or rule.get("rule_code")!="availability_window" or rule.get("mode")!="strict" or rule.get("scope_type")!="teacher": continue
+        tid=str(rule.get("scope_ref") or ""); params=rule.get("params") or {}
+        if tid not in windows: continue
+        allowed=set(windows[tid]); days={int(x) for x in params.get("days", range(1,7))}
+        if "days" in params: allowed={slot for slot in allowed if slot[0] in days}
+        if "available_slots" in params or "availableSlots" in params:
+            raw=params.get("available_slots",params.get("availableSlots",[])); allowed &= {(int(x[0]),int(x[1])) for x in raw if len(x)==2}
+        unavailable={(int(x[0]),int(x[1])) for x in params.get("unavailable_slots",params.get("unavailableSlots",[])) if len(x)==2}
+        unavailable_periods={int(x) for x in params.get("unavailable_periods",[])}
+        for day,periods in (params.get("unavailable_periods_by_day") or {}).items(): unavailable.update((int(day),int(p)) for p in periods)
+        if unavailable_periods: unavailable.update((day,p) for day,_ in allowed for p in unavailable_periods)
+        windows[tid]=allowed-unavailable
     blocked_teachers = {(str(x.get("teacherId")), int(x.get("day", 0)), int(x.get("period", 0))) for x in payload.blockedSlots if x.get("teacherId")}
     blocked_rooms = {(str(x.get("roomId")), int(x.get("day", 0)), int(x.get("period", 0))) for x in payload.blockedSlots if x.get("roomId")}
     blocked_classes = {(str(x.get("sectionId")), int(x.get("day", 0)), int(x.get("period", 0))) for x in payload.blockedSlots if x.get("sectionId")}
     room_ids = [str(r["id"]) for r in payload.rooms if r.get("active", True)]
     room_by_id = {str(r["id"]): r for r in payload.rooms if r.get("active", True)}
+    lab_venues_by_room=defaultdict(list)
+    for venue in payload.labVenues:
+        if venue.get("active",True):
+            for room_id in venue.get("roomIds",[]):lab_venues_by_room[str(room_id)].append(str(venue.get("id")))
     rooms_by_year: dict[int, list[str]] = {}
     for room in payload.rooms:
         if room.get("active", True) and room.get("year") is not None:
@@ -136,6 +172,15 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
             return False
         if candidate.get("roomId") and any((str(candidate["roomId"]), day, p) in blocked_rooms for p in range(start, start + length)):
             return False
+        for rule in active_rules:
+            if rule.get("mode")!="strict" or not rule_applies(rule,task): continue
+            code=rule.get("rule_code"); params=rule.get("params") or {}
+            if code in ("never_first_hour","subject_not_first_hour") and start==int(params.get("period",1)): return False
+            if code=="social_activity_not_first_hour" and start==int(params.get("period",1)) and any(token in str(task.get("subjectName","")).lower() for token in ("social","life skills")): return False
+            if code=="ii_year_pehv_last_slot" and "pehv" in str(task.get("subjectName","")).lower() and start+length-1!=int(params.get("last_teaching_period",7)): return False
+            if code=="avoid_slot" and day==int(params.get("day",0)) and any(start<=int(params.get("period",0))+i<start+length for i in range(length)) and (not params.get("subject_code") or str(params["subject_code"]).casefold() in str(task.get("subjectCode","")).casefold()): return False
+            if code=="fixed_slot" and str(params.get("subject_id"))==str(task.get("subjectId")) and (day!=int(params.get("day",0)) or start!=int(params.get("period",0))): return False
+            if code=="finish_by" and start+length-1>int(params.get("extended_to",params.get("last_period",12))): return False
         return True
 
     for task_index, task in enumerate(payload.tasks):
@@ -188,7 +233,7 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
                             capacity=room.get("capacity")
                             if capacity and int(task.get("batchSize",0))>int(capacity):
                                 continue
-                            specific=dict(row,roomId=room_id,venueId=None,labRoomIds=[])
+                            specific=dict(row,roomId=room_id,venueId=None,labRoomIds=[],labVenueIds=lab_venues_by_room.get(room_id,[]))
                             if eligible(specific):candidates.append(specific)
                     elif task.get("type") in ("library", "counselling", "continuous"):
                         specific=dict(row,roomId=None,roomCapacityYear=None,allowedRoomIds=[])
@@ -213,6 +258,7 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
             choices.append(candidate)
         unplaced = model.NewBoolVar(f"t{task_index}_not_placed")
         model.AddExactlyOne(variables + [unplaced])
+        if not payload.allowBestEffort: model.Add(unplaced == 0)
         unplaced_vars[task_index] = unplaced
         by_task[task_index] = candidates
 
@@ -220,6 +266,7 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
     # time slot, avoiding a quadratic candidate-pair expansion.
     claims=defaultdict(list)
     room_capacity_claims=defaultdict(list)
+    lab_venue_claims=defaultdict(list)
     class_claims=defaultdict(lambda: {"regular": defaultdict(list), "elective": defaultdict(list)})
     aligned=defaultdict(list)
     for task_index,candidates in by_task.items():
@@ -237,6 +284,9 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
             if candidate.get("roomCapacityYear") is not None:
                 for period in range(candidate["period"],candidate["period"]+candidate["length"]):
                     room_capacity_claims[(candidate["roomCapacityYear"],candidate["day"],period)].append(candidate["var"])
+            for venue_id in candidate.get("labVenueIds",[]):
+                for period in range(candidate["period"],candidate["period"]+candidate["length"]):
+                    lab_venue_claims[(venue_id,candidate["day"],period)].append(candidate["var"])
             for cid in task["classIds"]:
                 for period in range(candidate["period"],candidate["period"]+candidate["length"]):
                     slot=class_claims[(cid,candidate["day"],period)]
@@ -247,6 +297,8 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
     for variables in claims.values():
         if len(variables)>1:
             model.AddAtMostOne(variables)
+    for variables in lab_venue_claims.values():
+        if len(variables)>1:model.AddAtMostOne(variables)
     section_blocks=defaultdict(list)
     faculty_lab_days=defaultdict(list)
     for candidate in choices:
@@ -275,6 +327,115 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
         if len(occupied)>1:
             model.AddAtMostOne(occupied)
 
+    # Rule instances from PostgreSQL drive configurable strict and preferred
+    # constraints; UUID scope references are resolved by the API, never names.
+    # Initialize the objective collector before rule compilation: preferred
+    # rules append penalties while this model is being assembled.
+    soft_terms=[]
+    for rule in active_rules:
+        applies=[c for c in choices if rule_applies(rule,c["task"])]
+        if not applies: continue
+        code=rule.get("rule_code"); params=rule.get("params") or {}; strict=rule.get("mode")=="strict"
+        if code=="first_hour_caps":
+            tid=str(rule.get("scope_ref")); first=[c for c in applies if c["period"]==1]
+            theory=[c["var"] for c in first if c["task"].get("type")!="lab"]
+            labs=[c["var"] for c in first if c["task"].get("type")=="lab"]
+            total=[c["var"] for c in first]
+            for variables,key in ((theory,"max_theory"),(labs,"max_lab"),(total,"max_total")):
+                limit=int(params.get(key,10**6))
+                if strict: model.Add(sum(variables)<=limit)
+                elif variables:
+                    violation=model.NewIntVar(0,len(variables),f"first_cap_{tid}_{key}"); model.Add(violation>=sum(variables)-limit); soft_terms.append(violation*int(rule.get("weight",1)))
+        elif code=="max_morning_labs":
+            selected=[c["var"] for c in applies if c["task"].get("type")=="lab" and c["period"]==1]; limit=int(params.get("max",2))
+            if strict: model.Add(sum(selected)<=limit)
+            elif selected:
+                violation=model.NewIntVar(0,len(selected),f"morning_labs_{rule.get('id','rule')}"); model.Add(violation>=sum(selected)-limit); soft_terms.append(violation*int(rule.get("weight",1)))
+        elif code=="required_slot":
+            for slot in params.get("slots",[]):
+                matches=[c["var"] for c in applies if c["day"]==int(slot.get("day",0)) and c["period"]<=int(slot.get("period",0))<c["period"]+c["length"] and (not slot.get("subject_code") or str(slot["subject_code"]).casefold() in str(c["task"].get("subjectCode","")).casefold())]
+                if strict: model.Add(sum(matches)>=1)
+                elif matches:
+                    missing=model.NewBoolVar(f"required_{rule.get('id','rule')}_{slot.get('day')}_{slot.get('period')}"); model.Add(sum(matches)+missing>=1); soft_terms.append(missing*int(rule.get("weight",1)))
+        elif code=="finish_by":
+            late_by_day=defaultdict(list);last=int(params.get("last_period",12))
+            for candidate in applies:
+                if candidate["period"]+candidate["length"]-1>last:late_by_day[candidate["day"]].append(candidate["var"])
+            late_days=[]
+            for day,variables in late_by_day.items():
+                late=model.NewBoolVar(f"finish_late_{rule.get('id','rule')}_{day}");model.AddMaxEquality(late,variables);late_days.append(late)
+            max_days=int(params.get("extended_days",0))
+            if strict:model.Add(sum(late_days)<=max_days)
+            elif late_days:
+                excess=model.NewIntVar(0,len(late_days),f"finish_excess_{rule.get('id','rule')}");model.Add(excess>=sum(late_days)-max_days);soft_terms.append(excess*int(rule.get("weight",1)))
+        elif code=="max_periods_per_day":
+            maximum=int(params.get("max",12));by_day=defaultdict(list)
+            for candidate in applies:by_day[candidate["day"]].append(candidate["var"]*candidate["length"])
+            for day,variables in by_day.items():
+                if strict:model.Add(sum(variables)<=maximum)
+                elif variables:
+                    excess=model.NewIntVar(0,12,f"daily_max_{rule.get('id','rule')}_{day}");model.Add(excess>=sum(variables)-maximum);soft_terms.append(excess*int(rule.get("weight",1)))
+        elif code=="subject_once_per_day":
+            by_section_subject=defaultdict(list)
+            for c in applies:
+                for cid in c["task"].get("classIds",[]): by_section_subject[(cid,str(c["task"].get("subjectId")),c["day"])].append(c["var"])
+            limit=int(params.get("max_per_day",1)); strict_ids={str(x) for x in params.get("strict_for_teacher_ids",[])}
+            for (cid,sid,day),variables in by_section_subject.items():
+                affected=[c for c in applies if c["day"]==day and cid in c["task"].get("classIds",[]) and str(c["task"].get("subjectId"))==sid]
+                hard=strict or bool(strict_ids.intersection(str(t) for c in affected for t in c["task"].get("teacherIds",[])))
+                weekly_total=sum(int(task.get("periodCount",1)) for task in payload.tasks if str(task.get("subjectId"))==sid and cid in [str(x) for x in task.get("classIds",[])])
+                daily_limit=min(limit,1) if params.get("respect_weekly_count") and weekly_total<=2 else limit
+                if hard: model.Add(sum(variables)<=daily_limit)
+                elif variables:
+                    excess=model.NewIntVar(0,len(variables),f"repeat_{cid}_{day}_{len(soft_terms)}"); model.Add(excess>=sum(variables)-daily_limit); soft_terms.append(excess*int(rule.get("weight",100)))
+        elif code=="no_back_to_back":
+            by_teacher_day=defaultdict(list)
+            for c in applies:
+                for tid in c["task"].get("teacherIds",[])+c["task"].get("secondPersonIds",[]): by_teacher_day[(str(tid),c["day"])].append(c)
+            day_violations=defaultdict(list);allowed_codes={str(x).casefold() for x in params.get("allowed_subject_codes",[])}
+            for (tid,day),items in by_teacher_day.items():
+                for i,left in enumerate(items):
+                    for j,right in enumerate(items[i+1:],i+1):
+                        if left["period"]+left["length"]!=right["period"] and right["period"]+right["length"]!=left["period"]: continue
+                        left_code=str(left["task"].get("subjectCode","")).casefold();right_code=str(right["task"].get("subjectCode","")).casefold()
+                        if left_code in allowed_codes and right_code in allowed_codes:continue
+                        together=model.NewBoolVar(f"adj_{tid}_{day}_{i}_{j}"); model.Add(together<=left["var"]); model.Add(together<=right["var"]); model.Add(together>=left["var"]+right["var"]-1)
+                        day_violations[tid].append((day,together))
+                        if not strict: soft_terms.append(together*int(rule.get("weight",100)))
+            max_exception_days=params.get("exception_days")
+            if max_exception_days is not None:
+                for tid in {teacher for teacher,_ in by_teacher_day}:
+                    per_day=[]
+                    for day in range(1,7):
+                        pairs=[variable for violation_day,variable in day_violations[tid] if violation_day==day]
+                        if not pairs:continue
+                        bad=model.NewBoolVar(f"adj_day_{rule.get('id','rule')}_{tid}_{day}");model.AddMaxEquality(bad,pairs);per_day.append(bad)
+                    model.Add(sum(per_day)<=int(max_exception_days))
+            elif strict:
+                for _,violation in [pair for rows in day_violations.values() for pair in rows]:model.Add(violation==0)
+        elif code=="free_period_after_lab":
+            # Keep one full teaching cell free for the section after each lab.
+            # At the end of the configured day there is no following cell.
+            by_section_day=defaultdict(list)
+            for candidate in applies:
+                if candidate["task"].get("type")=="lab":
+                    for cid in candidate["task"].get("classIds",[]):
+                        by_section_day[(str(cid),candidate["day"])].append(candidate)
+            for (cid,day),labs in by_section_day.items():
+                for lab in labs:
+                    rest_period=lab["period"]+lab["length"]
+                    if rest_period>int(classes.get(cid,{}).get("periodsPerDay",6)):
+                        continue
+                    lab_people={str(x) for x in lab["task"].get("teacherIds",[])+lab["task"].get("secondPersonIds",[])}
+                    lab_sections={str(x) for x in lab["task"].get("classIds",[])}
+                    following=[c["var"] for c in choices if c["day"]==day and c["period"]<=rest_period<c["period"]+c["length"] and (lab_people.intersection(str(x) for x in c["task"].get("teacherIds",[])+c["task"].get("secondPersonIds",[])) or lab_sections.intersection(str(x) for x in c["task"].get("classIds",[])))]
+                    if not following:continue
+                    if strict:model.Add(sum(following)+lab["var"]<=1)
+                    else:
+                        violation=model.NewBoolVar(f"lab_rest_{rule.get('id','rule')}_{cid}_{day}_{lab['period']}")
+                        model.Add(violation>=sum(following)+lab["var"]-1)
+                        soft_terms.append(violation*int(rule.get("weight",100)))
+
     # All sections/groups sharing an elective alignment key select the same
     # day and start period, while still using their own teachers/resources.
     for task_indices in aligned.values():
@@ -289,7 +450,6 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
                 model.Add(sum(left)==sum(right))
 
     # Per-teacher weekly and daily caps and first-period limits.
-    soft_terms=[]
     first_counts=[]
     gap_weight=int(payload.weights.get("teacherGaps",0))
     for tid, teacher in teachers.items():
@@ -507,7 +667,7 @@ def solve(payload: SolveRequest) -> dict[str, Any]:
                 conflict_reason="no_free_lab"
             suggestions=["rooms","schedule_window"] if conflict_reason=="room_capacity" else ["timings","assistant"] if conflict_reason=="no_common_slot" else ["assistant","lab"] if task.get("type")=="lab" else ["availability","weekly_limit"]
             not_placed.append({"key":task.get("key"),"subjectName":task.get("subjectName"),"subjectCode":task.get("subjectCode"),"classIds":task.get("classIds",[]),"sectionNames":[classes.get(str(cid),{}).get("name",str(cid)) for cid in task.get("classIds",[])],"teacherIds":task.get("teacherIds",[]),"teachers":list(team_free.values()),"freeHalfDays":team_free,"commonHalfDays":[{"day":day,"halfDay":half} for day,half in sorted(common)],"reasonCode":conflict_reason,"reason":reason,"suggestions":suggestions})
-    return {"status":"feasible","solveTimeMs":elapsed,"events":events,"notPlaced":not_placed,"labPrecheck":payload.labPrecheck,"labTeamPrecheck":payload.labTeamPrecheck,"objective":int(solver.ObjectiveValue()) if objective else 0}
+    return {"status":"feasible","bestEffort":payload.allowBestEffort,"solveTimeMs":elapsed,"events":events,"notPlaced":not_placed,"labPrecheck":payload.labPrecheck,"labTeamPrecheck":payload.labTeamPrecheck,"objective":int(solver.ObjectiveValue()) if objective else 0}
 
 
 @app.get("/health")

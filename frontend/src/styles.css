@@ -2040,4 +2040,98 @@ button:focus-visible, a:focus-visible { outline: 3px solid #b77a16; outline-offs
   color: #107c41;
 }
 
+/* Timetable matrix: keep period controls out of the header text and preserve
+   readable column widths on wide schedules. */
+.timetable-table-wrapper {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid #d5deea;
+  border-radius: 10px;
+  scrollbar-gutter: stable;
+}
+.timetable-matrix-table {
+  width: 100%;
+  min-width: 1420px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+}
+.timetable-matrix-table .th-day-col { width: 112px; }
+.timetable-matrix-table .th-period-col { width: 142px; min-width: 142px; }
+.timetable-matrix-table .th-period-col.th-break { width: 88px; min-width: 88px; }
+.timetable-matrix-table thead th {
+  position: relative;
+  height: 58px;
+  padding: 8px 26px 8px 8px;
+  vertical-align: middle;
+  white-space: normal;
+  line-height: 1.25;
+}
+.period-th-content {
+  display: grid;
+  min-height: 38px;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+}
+.period-th-label { font-size: 11px; font-weight: 800; }
+.period-th-time { font-size: 10px; line-height: 1.25; }
+.period-delete-btn {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  display: grid;
+  width: 22px;
+  height: 26px;
+  place-items: center;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 5px;
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.period-delete-btn:hover { background: #b42332; }
+.period-delete-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.timetable-matrix-table .td-slot-cell {
+  height: 108px;
+  padding: 8px !important;
+  overflow-wrap: anywhere;
+}
+.timetable-matrix-table .slot-card-inner { min-height: 88px; gap: 5px; }
+.timetable-matrix-table .slot-card-top { justify-content: flex-start; flex-wrap: wrap; }
+.timetable-matrix-table .slot-code { overflow-wrap: anywhere; }
+.timetable-matrix-table .slot-subject-name {
+  display: -webkit-box;
+  min-height: 2.6em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.timetable-matrix-table .slot-faculty,
+.timetable-matrix-table .slot-room {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.timetable-matrix-table .cal-row-delete-btn { margin: 0 auto; }
+@media (max-width: 700px) {
+  .timetable-matrix-table { min-width: 1380px; }
+  .timetable-grid-view { min-width: 0; }
+}
+@media print {
+  .timetable-table-wrapper { overflow: visible; }
+  .timetable-matrix-table { min-width: 0; }
+}
+
 
