@@ -1,4 +1,6 @@
-ALTER TABLE classrooms ADD COLUMN IF NOT EXISTS room_type text NOT NULL DEFAULT 'classroom' CHECK(room_type IN ('classroom','lab'));
+ALTER TABLE classrooms ADD COLUMN IF NOT EXISTS room_type text NOT NULL DEFAULT 'classroom';
+ALTER TABLE classrooms DROP CONSTRAINT IF EXISTS classrooms_room_type_check;
+ALTER TABLE classrooms ADD CONSTRAINT classrooms_room_type_check CHECK(room_type IN ('classroom','lab','projects_lab','seminar_hall'));
 ALTER TABLE classrooms ADD COLUMN IF NOT EXISTS is_test boolean NOT NULL DEFAULT false;
 UPDATE classrooms SET room_type='lab' WHERE room_code ~* '(lab|cslab)' AND room_type='classroom';
 UPDATE classrooms SET is_test=true,active=false WHERE room_code ~* '(test|demo)';

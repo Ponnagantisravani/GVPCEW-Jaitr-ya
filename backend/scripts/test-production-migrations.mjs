@@ -32,14 +32,23 @@ try{
    if(registryIndex<0)throw new Error('The timetable rule registry migration is not registered.');
    const cleanupIndex=productionMigrations.indexOf('faculty-master-cleanup.sql');
    if(cleanupIndex<0)throw new Error('The faculty directory migration is not registered.');
-   await runMigrations(productionMigrations.slice(0,registryIndex),'Prerequisite migration pass');
+   // Versioned schedule tables require room structures, while room restrictions
+   // require the event tables. Apply the room base migration first, then the
+   // event migration, then room restrictions and reservation backfill.
+   const scheduleIndex=productionMigrations.indexOf('timetable-schedule-versions.sql');
+   const roomIndex=productionMigrations.indexOf('room-allotments.sql');
+   const reservationIndex=productionMigrations.indexOf('timetable-reservations.sql');
+   const restrictionIndex=productionMigrations.indexOf('room-restrictions.sql');
+   if(roomIndex<0||scheduleIndex<0||reservationIndex<0||restrictionIndex<0||roomIndex>scheduleIndex||scheduleIndex>restrictionIndex||restrictionIndex>reservationIndex)throw new Error('Timetable, room, and reservation migrations are not in dependency order.');
+   const initialMigrations=[...productionMigrations];
+   await runMigrations(initialMigrations.slice(0,initialMigrations.indexOf('timetable-rule-registry.sql')),'Prerequisite migration pass');
    const registrySql=await readFile(new URL('../../database/timetable-rule-registry.sql',import.meta.url),'utf8');
    await client.query('BEGIN');await client.query(registrySql);await client.query('ROLLBACK');
    const rolledBack=await client.query("select to_regclass('public.timetable_rule_definitions') relation");
    if(rolledBack.rows[0].relation!==null)throw new Error('The registry migration did not roll back cleanly.');
    await runMigrations([productionMigrations[registryIndex]],'Initial rule registry migration pass');
    await client.query("insert into departments(id,name) values('11111111-1111-1111-1111-111111111111','Migration fixture department') on conflict(id) do nothing");
-   await runMigrations(productionMigrations.slice(registryIndex+1,cleanupIndex),'Migrations before faculty directory');
+   await runMigrations(initialMigrations.slice(initialMigrations.indexOf('timetable-rule-registry.sql')+1,initialMigrations.indexOf('faculty-master-cleanup.sql')),'Migrations before faculty directory');
    const existingUser=(await client.query("insert into users(full_name,email,password_hash,role) values('Prof. M. Sashi','existing-sashi@example.invalid','existing-auth-hash','faculty') returning id")).rows[0];
    await client.query("insert into user_roles(user_id,role) values($1,'faculty'),($1,'admin')",[existingUser.id]);
    const existingFaculty=(await client.query("insert into faculty(user_id,department_id,employee_code) values($1,'11111111-1111-1111-1111-111111111111','EXISTING-SASHI') returning id",[existingUser.id])).rows[0];
