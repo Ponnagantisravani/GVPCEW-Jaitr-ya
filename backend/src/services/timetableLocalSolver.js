@@ -90,7 +90,10 @@ export function solveTimetableLocally(payload,{maxMs=8000,restarts=12}={}){
  for(let attempt=0;attempt<Math.max(1,restarts)&&Date.now()<deadline;attempt++){
   const state={classes:new Set(),teachers:new Set(),rooms:new Set(),labDays:new Set(),blockDays:new Set(),teacherWeek:new Map(),teacherDay:new Map(),teacherFirst:new Map(),events:[]};
   activeState=state;
-  const order=[...units].sort((a,b)=>a.priority-b.priority||a.candidateCount-b.candidateCount||((stableHash(`${a.id}/${attempt}`)%1000)-(stableHash(`${b.id}/${attempt}`)%1000)));
+  // Place coordinated multi-section blocks before single-section work. They
+  // have fewer valid placements because every participating section and the
+  // shared teacher must be free at once.
+  const order=[...units].sort((a,b)=>a.priority-b.priority||b.members.length-a.members.length||a.candidateCount-b.candidateCount||((stableHash(`${a.id}/${attempt}`)%1000)-(stableHash(`${b.id}/${attempt}`)%1000)));
   for(const unit of order){
    if(Date.now()>deadline)break;
    const positions=unit.positions.map(position=>{const [day,period]=position.split('/').map(Number);return{day,period,sort:stableHash(`${unit.id}/${day}/${period}/${attempt}`)%1000};}).sort((a,b)=>a.sort-b.sort);
