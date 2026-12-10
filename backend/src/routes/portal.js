@@ -4,6 +4,7 @@ import { pool } from '../config/db.js';
 import { studentGroups } from '../config/studentGroups.js';
 import { requireAuth, allowRoles } from '../middleware/auth.js';
 import {managementScope,manageDepartmentScope,sectionScope,teachingScope,subjectScope,noticeScope} from '../services/portalScope.js';
+import {normalizeFacultyName,designationFromName} from '../services/facultyDirectory.js';
 
 export const portalRouter = Router();
 const portalRoles = ['admin', 'faculty', 'academic_coordinator', 'hod', 'student', 'student_coordinator'];
@@ -12,15 +13,16 @@ const manageableListingRoles = [...manageableRoles, 'hod'];
 
 // Faculty workspaces are keyed by `faculty.id`, not just the role mapping. Keep
 // the profile in place whenever an administrator grants faculty access.
-async function ensureFacultyProfile(client, userId) {
-  await client.query(
-    `insert into faculty(user_id, employee_code, department_id)
-     select $1, 'AUTO-' || $1::text,
-       (select department_id from students where user_id=$1)
-     where not exists (select 1 from faculty where user_id=$1)
-     on conflict (user_id) do nothing`,
-    [userId]
+async function ensureFacultyProfile(client, userId, createdBy=null) {
+  const user=(await client.query(`select u.full_name,(select department_id from students where user_id=u.id limit 1) department_id from users u where u.id=$1`,[userId])).rows[0];
+  if(!user)return null;
+  const profile=await client.query(
+    `insert into faculty(user_id,employee_code,department_id,full_name,designation,normalized_name,active,created_by)
+     values($1,'AUTO-' || $1::text,$2,$3,$4,$5,true,$6)
+     on conflict(user_id) do nothing returning id`,
+    [userId,user.department_id,user.full_name,designationFromName(user.full_name),normalizeFacultyName(user.full_name),createdBy]
   );
+  return profile.rows[0]?.id||(await client.query('select id from faculty where user_id=$1',[userId])).rows[0]?.id||null;
 }
 
 portalRouter.get('/dashboard', requireAuth, async (req, res, next) => {
@@ -43,11 +45,11 @@ portalRouter.get('/dashboard', requireAuth, async (req, res, next) => {
   }
 });
 portalRouter.get('/subjects', requireAuth, async (req, res) => {
-  const { rows } = await pool.query(`select s.id,s.code,s.name,d.name department,u.full_name faculty from subjects s left join departments d on d.id=s.department_id left join faculty f on f.id=s.faculty_id left join users u on u.id=f.user_id where ${subjectScope('s')} order by s.code`,[req.user.sub,req.user.activeRole]);
+  const { rows } = await pool.query(`select s.id,s.code,s.name,d.name department,coalesce(f.full_name,u.full_name) faculty from subjects s left join departments d on d.id=s.department_id left join faculty f on f.id=s.faculty_id left join users u on u.id=f.user_id where ${subjectScope('s')} order by s.code`,[req.user.sub,req.user.activeRole]);
   res.json({ subjects: rows });
 });
 portalRouter.get('/timetable', requireAuth, async (req, res) => {
-  const { rows } = await pool.query(`select t.id,t.day_of_week,t.start_time,t.end_time,t.status,t.academic_section_id section_id,t.academic_year,x.year_number,x.semester_number,x.section_name,d.name department,s.code,s.name subject,c.room_code classroom,u.full_name faculty from timetable t join academic_sections x on x.id=t.academic_section_id join departments d on d.id=x.department_id join subjects s on s.id=t.subject_id join classrooms c on c.id=t.classroom_id join faculty f on f.id=t.faculty_id join users u on u.id=f.user_id where ${manageDepartmentScope('x.department_id')} or (t.status='published' and (($2='faculty' and f.user_id=$1) or ($2 in ('student','student_coordinator') and ${sectionScope('t.academic_section_id')}))) order by t.day_of_week,t.start_time`,[req.user.sub,req.user.activeRole]);
+  const { rows } = await pool.query(`select t.id,t.day_of_week,t.start_time,t.end_time,t.status,t.academic_section_id section_id,t.academic_year,x.year_number,x.semester_number,x.section_name,d.name department,s.code,s.name subject,c.room_code classroom,coalesce(f.full_name,u.full_name) faculty from timetable t join academic_sections x on x.id=t.academic_section_id join departments d on d.id=x.department_id join subjects s on s.id=t.subject_id join classrooms c on c.id=t.classroom_id join faculty f on f.id=t.faculty_id left join users u on u.id=f.user_id where ${manageDepartmentScope('x.department_id')} or (t.status='published' and (($2='faculty' and f.user_id=$1) or ($2 in ('student','student_coordinator') and ${sectionScope('t.academic_section_id')}))) order by t.day_of_week,t.start_time`,[req.user.sub,req.user.activeRole]);
   res.json({ timetable: rows });
 });
 portalRouter.get('/users', requireAuth, allowRoles('admin'), async (_req, res) => {
@@ -83,7 +85,7 @@ portalRouter.patch('/users/:id/roles', requireAuth, allowRoles('admin'), async (
     for (const role of requestedRoles) {
       await client.query('insert into user_roles(user_id, role) values($1, $2)', [req.params.id, role]);
     }
-    if (requestedRoles.includes('faculty')) await ensureFacultyProfile(client, req.params.id);
+    if (requestedRoles.includes('faculty')) await ensureFacultyProfile(client, req.params.id, req.user.sub);
 
     if(!requestedRoles.includes('academic_coordinator')){await client.query('delete from academic_coordinator_departments where user_id=$1',[req.params.id]);await client.query('delete from academic_institution_access where user_id=$1',[req.params.id]);}
     if(!requestedRoles.includes('hod'))await client.query('delete from hod_departments where user_id=$1',[req.params.id]);
@@ -119,6 +121,24 @@ portalRouter.patch('/users/:id/roles', requireAuth, allowRoles('admin'), async (
   } finally {
     client.release();
   }
+});
+
+// Add a single role without replacing the account's other role assignments.
+portalRouter.post('/users/:id/roles',requireAuth,allowRoles('admin'),async(req,res)=>{
+  const role=String(req.body?.role||'').trim();
+  if(!portalRoles.includes(role))return res.status(400).json({message:'Choose a valid portal role.'});
+  const client=await pool.connect();
+  try{
+    await client.query('begin');
+    const account=(await client.query('select id,active from users where id=$1 for update',[req.params.id])).rows[0];
+    if(!account){await client.query('rollback');return res.status(404).json({message:'User account was not found.'});}
+    if(!account.active){await client.query('rollback');return res.status(409).json({message:'This account is inactive.'});}
+    const saved=await client.query('insert into user_roles(user_id,role,assigned_by) values($1,$2,$3) on conflict(user_id,role) do nothing returning role',[account.id,role,req.user.sub]);
+    const facultyId=role==='faculty'?await ensureFacultyProfile(client,account.id,req.user.sub):null;
+    const roles=(await client.query('select role from user_roles where user_id=$1 order by role',[account.id])).rows.map(row=>row.role);
+    await client.query('commit');
+    res.status(saved.rowCount?201:200).json({userId:account.id,roles,added:Boolean(saved.rowCount),facultyId});
+  }catch(error){await client.query('rollback');throw error;}finally{client.release();}
 });
 async function resolveStudentDepartment(client, name) {
   const normalized = name?.trim().replace(/\s+/g, ' ');
@@ -169,7 +189,11 @@ portalRouter.post('/admin/people', requireAuth, allowRoles('admin'), async (req,
     await client.query('insert into user_roles(user_id,role,assigned_by) values($1,$2,$3)', [userId, role, req.user.sub]);
     if (['student', 'student_coordinator'].includes(role)) {
       const departmentId = await resolveStudentDepartment(client, department);
-      await client.query(`insert into students(user_id,roll_number,section,department_id,face_enrollment_status) values($1,$2,$3,$4,'pending')`, [userId, rollNumber.trim(), section?.trim().toUpperCase() || 'A', departmentId]);
+      const normalizedRoll=rollNumber.trim().toUpperCase();
+      const existing=(await client.query('select id,user_id from students where upper(btrim(roll_number))=$1 for update',[normalizedRoll])).rows[0];
+      if(existing?.user_id)throw Object.assign(new Error('That roll number is already linked to a portal account.'),{status:409});
+      if(existing)await client.query(`update students set user_id=$2,full_name=$3 where id=$1`,[existing.id,userId,fullName.trim().replace(/\s+/g,' ')]);
+      else await client.query(`insert into students(user_id,full_name,roll_number,section,department_id,face_enrollment_status) values($1,$2,$3,$4,$5,'pending')`, [userId,fullName.trim().replace(/\s+/g,' '),normalizedRoll,section?.trim().toUpperCase() || 'A', departmentId]);
     }
     if (role === 'faculty') {
       const departmentId = await resolveStudentDepartment(client, department);
@@ -194,17 +218,17 @@ portalRouter.patch('/admin/people/:id', requireAuth, allowRoles('admin'), async 
   const client = await pool.connect();
   try {
     await client.query('begin');
-    const account = await client.query('update users set full_name=$2,email=$3 where id=$1 returning id', [req.params.id, fullName.trim(), email.trim().toLowerCase()]);
+    const account = await client.query('update users set full_name=$2,email=$3 where id=$1::uuid returning id', [req.params.id, fullName.trim(), email.trim().toLowerCase()]);
     if (!account.rowCount) {
       await client.query('rollback');
       return res.status(404).json({ message: 'User account was not found.' });
     }
-    if (password) await client.query('update users set password_hash=$2 where id=$1', [req.params.id, await bcrypt.hash(password, 12)]);
+    if (password) await client.query('update users set password_hash=$2 where id=$1::uuid', [req.params.id, await bcrypt.hash(password, 12)]);
     if (rollNumber?.trim()) {
       const departmentId = await resolveStudentDepartment(client, department);
-      const updatedStudent = await client.query(`update students set roll_number=$2,section=$3,
-        academic_section_id=case when section<>$3 or ($5 and department_id is distinct from $4::uuid) then null else academic_section_id end,
-        department_id=case when $5 then $4::uuid else department_id end where user_id=$1`,
+      const updatedStudent = await client.query(`update students set roll_number=$2,section=$3::text,
+        academic_section_id=case when section<>$3::text or ($5::boolean and department_id is distinct from $4::uuid) then null else academic_section_id end,
+        department_id=case when $5::boolean then $4::uuid else department_id end where user_id=$1::uuid`,
         [req.params.id, rollNumber.trim(), section?.trim().toUpperCase() || 'A', departmentId, department !== undefined]);
       if (!updatedStudent.rowCount) {
         const studentRole = await client.query("select 1 from user_roles where user_id=$1 and role in ('student','student_coordinator')", [req.params.id]);
@@ -213,7 +237,7 @@ portalRouter.patch('/admin/people/:id', requireAuth, allowRoles('admin'), async 
     }
     if (employeeCode?.trim()) {
       const departmentId = await resolveStudentDepartment(client, department);
-      await ensureFacultyProfile(client, req.params.id);
+      await ensureFacultyProfile(client, req.params.id, req.user.sub);
       await client.query('update faculty set employee_code=$2,department_id=case when $4 then $3::uuid else department_id end where user_id=$1', [req.params.id, employeeCode.trim(), departmentId, department !== undefined]);
     }
     await client.query('commit');

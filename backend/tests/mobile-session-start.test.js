@@ -37,7 +37,7 @@ test('start requires assigned coordinator and bound phone; transaction queues on
   assigned=false;r=await post('/attendance/session/start',body);assert.equal(r.status,403);assigned=true;
   r=await post('/attendance/session/start',{...body,section_id:period});assert.equal(r.status,403);
   r=await post('/attendance/session/start',{...body,duration_seconds:300});assert.equal(r.status,201);assert.equal((await r.json()).session.id,id);
-  const sessionInsert=calls.find(c=>c.sql.startsWith('insert into attendance_sessions'));assert.equal(sessionInsert.args[9],300);assert(sessionInsert.sql.includes('$10::integer'));assert.equal(calls.filter(c=>c.sql.startsWith('insert into ble_tokens')).length,38);
+  const sessionInsert=calls.find(c=>c.sql.startsWith('insert into attendance_sessions'));assert.equal(sessionInsert.args[9],300);assert(sessionInsert.sql.includes('$10::integer'));assert.equal(calls.filter(c=>c.sql.startsWith('insert into ble_tokens')).length,8);
   const roster=calls.find(c=>c.sql.startsWith('insert into session_roster'));assert(roster.sql.includes("enrollment_status='approved'"));assert.equal(roster.args[1],section);
   const enqueue=calls.findIndex(c=>c.sql.startsWith('insert into mobile_push_outbox'));assert(enqueue>0);assert(calls.slice(enqueue).some(c=>c.sql==='commit'));assert.equal(calls[enqueue].args[0],id);assert(calls.some(c=>c.sql.startsWith('insert into broadcasters')&&c.sql.includes('d.can_advertise')));
   r=await post('/attendance/session/start',body);assert.equal(r.status,409);assert.equal(calls.filter(c=>c.sql.startsWith('insert into attendance_sessions')).length,1);

@@ -7,6 +7,7 @@ import {requireAuth,allowRoles} from '../middleware/auth.js';
 import {MODEL,deviceSchema,embeddingSchema,submissionSchema,cosineSimilarity,requestHash,tokenSlot,tokenAccepted,windowOpen,threshold} from '../services/mobileAttendancePolicy.js';
 import {integrityReady,integrityProjectNumber,verifyIntegrity} from '../services/mobileIntegrity.js';
 import {startMobileSession} from '../services/mobileAttendanceLifecycle.js';
+import crypto from 'node:crypto';
 export const mobileAttendanceRouter=Router();
 mobileAttendanceRouter.use(requireAuth);
 const students=allowRoles('student','student_coordinator');
@@ -24,7 +25,7 @@ async function canRead(a,user,includeStudents=true){
  if(user.roles.includes('faculty')&&(await pool.query('select 1 from faculty where user_id=$1 and id=$2',[user.sub,a.faculty_id])).rowCount)return true;
  return user.roles.includes('academic_coordinator')&&(await pool.query('select 1 from academic_sections s where s.id=$2 and (exists(select 1 from academic_coordinator_departments d where d.user_id=$1 and d.department_id=s.department_id) or exists(select 1 from academic_institution_access i where i.user_id=$1))',[user.sub,a.academic_section_id])).rowCount>0;
 }
-async function checkToken(c,a,token){const t=(await c.query('select slot from ble_tokens where session_id=$1 and token=$2',[a.id,token])).rows[0];if(!t||!tokenAccepted(t.slot,tokenSlot(a.starts_at,Date.now())))fail(403,'Bluetooth token expired or invalid.');}
+async function checkToken(c,a,token){const t=(await c.query('select slot,valid_from,valid_to from ble_tokens where session_id=$1 and token=$2',[a.id,token])).rows[0];const now=Date.now(),validFrom=t?.valid_from?new Date(t.valid_from).getTime():Number.NEGATIVE_INFINITY,validTo=t?.valid_to?new Date(t.valid_to).getTime():Number.POSITIVE_INFINITY;if(!t||!tokenAccepted(t.slot,tokenSlot(a.starts_at,now))||validFrom>now||validTo+8000<=now)fail(403,'Bluetooth token expired or invalid.');}
 function ownSection(a,s){if(!s.academic_section_id||s.academic_section_id!==a.academic_section_id)fail(403,'Section access required.');}
 mobileAttendanceRouter.get('/configuration',students,async(req,res)=>{
  const device=parse(z.object({device_id:deviceSchema}).strict(),req.query).device_id;
@@ -85,7 +86,12 @@ mobileAttendanceRouter.get('/session/:id/token',students,async(req,res)=>{
  const device=parse(z.object({device_id:deviceSchema}).strict(),req.query).device_id;enrolled(s,device);
  if(s.academic_section_id!==a.academic_section_id)fail(403,'Section access required.');
  if(!windowOpen(a,'ble'))fail(409,'Session closed.');
- const t=(await pool.query('select token,valid_from,valid_to from ble_tokens where session_id=$1 and valid_from<=clock_timestamp() and valid_to>clock_timestamp()',[a.id])).rows[0];if(!t)fail(409,'Token expired.');res.json({...t,expires_at:a.expires_at,server_time:new Date().toISOString(),valid_for_ms:Math.max(0,new Date(t.valid_to).getTime()-Date.now())});
+ const current=(await pool.query("select floor(extract(epoch from (clock_timestamp()-$1::timestamptz))/8)::int slot",[a.starts_at])).rows[0].slot;
+ if(current<0)fail(409,'Attendance session has not started.');
+ const slot=current%8,token=crypto.randomBytes(12).toString('hex');
+ let t=(await pool.query("insert into ble_tokens(session_id,slot,token,valid_from,valid_to) values($1,$2,$3,$4::timestamptz+($5::int*interval '8 seconds'),least($6::timestamptz,$4::timestamptz+(($5::int+1)*interval '8 seconds'))) on conflict(session_id,slot) do update set token=excluded.token,valid_from=excluded.valid_from,valid_to=excluded.valid_to where ble_tokens.valid_from<excluded.valid_from returning token,valid_from,valid_to",[a.id,slot,token,a.starts_at,current,a.expires_at])).rows[0];
+ if(!t)t=(await pool.query('select token,valid_from,valid_to from ble_tokens where session_id=$1 and slot=$2',[a.id,slot])).rows[0];
+ if(!t||new Date(t.valid_from)>new Date()||new Date(t.valid_to)<=new Date())fail(409,'Token expired.');res.json({...t,expires_at:a.expires_at,server_time:new Date().toISOString(),valid_for_ms:Math.max(0,new Date(t.valid_to).getTime()-Date.now())});
 });
 mobileAttendanceRouter.post('/session/:id/token/validate',students,async(req,res)=>{
  const p=parse(z.object({device_id:deviceSchema,ble_token:z.string().regex(/^[a-f0-9]{24}$/)}).strict(),req.body);

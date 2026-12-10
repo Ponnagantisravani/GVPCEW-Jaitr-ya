@@ -39,6 +39,8 @@ create table if not exists semester_subjects (
  subject_code text not null,
  subject_name text not null,
  type text not null default 'theory' check(type in ('theory','lab','elective','honours')),
+ category text not null default 'PC',
+ ltpc text not null default '3-0-0-3',
  credits numeric(5,2) not null default 0 check(credits>=0),
  periods_per_week numeric(5,2) not null default 0 check(periods_per_week>=0),
  sections_count integer not null default 1 check(sections_count between 1 and 100),
@@ -49,6 +51,9 @@ create table if not exists semester_subjects (
 -- CREATE TABLE IF NOT EXISTS does not change an existing deployment's table.
 -- Add this field separately so older databases can store the reviewed section count.
 alter table semester_subjects add column if not exists sections_count integer not null default 1 check(sections_count between 1 and 100);
+alter table semester_subjects add column if not exists category text not null default 'PC';
+alter table semester_subjects add column if not exists ltpc text not null default '3-0-0-3';
+alter table syllabus_structures add column if not exists batch text not null default '2024-2028';
 create index if not exists semester_subjects_structure_semester on semester_subjects(structure_id,year,semester);
 create table if not exists preference_sheets (
  id uuid primary key default gen_random_uuid(),

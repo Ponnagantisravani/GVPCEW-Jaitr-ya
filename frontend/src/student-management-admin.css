@@ -1,0 +1,56 @@
+.student-management--admin{gap:14px;color:#25372e}
+.student-management__admin-head{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.student-management__admin-head>div{min-width:0}
+.student-management__admin-head>div>span{display:block;color:#73705f;font-size:9px;font-weight:800;letter-spacing:.9px}
+.student-management__admin-head h2{margin:1px 0 3px;color:#173f32;font-size:22px;font-weight:800}
+.student-management__admin-head nav{display:flex;align-items:center;gap:7px;color:#647164;font-size:10px}
+.student-management__admin-head nav i{color:#9a9a87;font-style:normal}
+.student-management--admin .student-management__back{flex:none;padding:7px 11px;border:1px solid #ded4bd;border-radius:8px;background:#fffefa;color:#37443a;font-size:10px}
+.student-management--admin .student-management__role-tabs{display:flex;align-items:center;gap:2px;overflow:auto;padding:5px;border:1px solid #e3dac5;border-radius:10px;background:#fffefa}
+.student-management__role-tabs button{flex:none;padding:8px 13px;border:0;border-radius:7px;background:transparent;color:#3d463e;font-size:10px;font-weight:650;white-space:nowrap}
+.student-management--admin .student-management__role-tabs button.is-selected{background:#176344;color:white}
+.student-management__steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.student-management__step{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:265px;padding:15px;border:1px solid #e3dac5;border-radius:12px;background:#fffefa}
+.student-management__step>header{display:block;margin:0}
+.student-management__step>header small{display:block;color:#14704a;font-size:8px;font-weight:800;letter-spacing:.8px}
+.student-management__step>header h3{margin:0;color:#173f32;font-size:14px;font-weight:750}
+.student-management__step-options{display:grid;align-content:start;gap:7px}
+.student-management__step-options button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:7px 10px;border:1px solid #e4dac5;border-radius:8px;background:#fff;color:#293a31;text-align:left;font-size:10px}
+.student-management__step-options button:hover{border-color:#8eb69e;background:#f8fbf7}
+.student-management__step-options button.is-selected{border-color:#176344;background:#176344;color:white}
+.student-management__step-options button small{font-size:9px;opacity:.85}
+.student-management__step-options>p{margin:2px 0;color:#77786d;font-size:10px}
+.student-management__step-note{margin-top:auto;color:#77786d;font-size:9px;line-height:1.45}
+.student-management__selection{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 15px;border:1px solid #e3dac5;border-radius:11px;background:#fffefa}
+.student-management__selection>div{display:grid;gap:2px}
+.student-management__selection small{color:#70705f;font-size:8px;font-weight:800;letter-spacing:.8px}
+.student-management__selection strong{color:#183f31;font-size:11px}
+.student-management--admin .student-management__selection>.primary,.student-management--admin .student-management__list-toolbar>.primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:34px;padding:8px 13px;border:1px solid #176344;border-radius:8px;background:#176344;color:#fff;font-size:10px;font-weight:750}
+.student-management--admin .student-management__selection>.primary:hover,.student-management--admin .student-management__list-toolbar>.primary:hover{background:#104e36}
+.student-management--admin .student-management__selection>.primary:disabled{opacity:.45}
+.student-management__selection>.primary span{font-size:15px;line-height:10px}
+.student-management__list-toolbar{display:grid;grid-template-columns:minmax(180px,1fr) auto auto;align-items:end;gap:9px;padding:12px 14px;border:1px solid #e3dac5;border-radius:11px;background:#fffefa}
+.student-management__list-toolbar label{display:grid;gap:5px;color:#70705f;font-size:8px;font-weight:800;letter-spacing:.55px;text-transform:uppercase}
+.student-management__list-toolbar input{width:100%;min-height:32px;padding:7px 10px;border:1px solid #dfd4bd;border-radius:7px;background:white;color:#283b30;font-size:10px}
+.student-management--admin .student-management__list-toolbar>button:not(.primary){min-height:32px;padding:6px 11px;border:1px solid #ded4bd;border-radius:7px;background:white;color:#37443a;font-size:9px}
+.student-management__list-meta{display:flex;align-items:center;gap:14px;color:#586456;font-size:9px}
+.student-management__list-meta strong{margin-right:auto;color:#193f32;font-size:10px}
+.student-management__list-meta label{display:flex;align-items:center;gap:5px;font-size:9px}
+.student-management__list-meta input{width:13px;height:13px}
+.student-management__admin-table{max-height:calc(100vh - 330px);border:1px solid #e3dac5;border-radius:10px;background:#fffefa}
+.student-management--admin .student-management__admin-table table{min-width:670px;font-size:10px}
+.student-management--admin .student-management__admin-table th{height:32px;padding:8px 11px;background:#f0ecd9;color:#6c6b59;font-size:8px;letter-spacing:.45px}
+.student-management--admin .student-management__admin-table td{height:38px;padding:7px 11px;border-bottom:1px solid #eee8da;color:#384239;font-size:9px}
+.student-management--admin .student-management__admin-table td:first-child{color:#747363}
+.student-management__unlinked{color:#77786d;font-style:italic}
+.student-management__status{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:999px;background:#e3f3e9;color:#176344;font-size:8px;font-weight:750;white-space:nowrap}
+.student-management__status i{width:5px;height:5px;border-radius:50%;background:#1aa366}
+.student-management__status.is-inactive{background:#eeeae2;color:#777366}
+.student-management__status.is-inactive i{background:#999486}
+.student-management--admin .student-management__row-actions{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.student-management--admin .student-management__row-actions button{min-height:25px;padding:4px 8px;border:1px solid #ded4bd;border-radius:6px;background:#fff;color:#304136;font-size:8px}
+.student-management--admin .student-management__row-actions button.is-danger{color:#b42318}
+.student-management--admin .student-management__row-actions button:hover{background:#f8f5ed}
+.student-management--admin .student-management__error{margin:0;padding:8px 10px;font-size:10px}
+@media(max-width:900px){.student-management__steps{grid-template-columns:repeat(2,minmax(0,1fr))}.student-management__step:last-child{grid-column:1/-1}.student-management--admin .student-management__role-tabs button{padding-inline:10px}}
+@media(max-width:600px){.content:has(.student-management--admin){padding:18px 14px 90px}.student-management__admin-head{align-items:flex-start}.student-management__admin-head h2{font-size:19px}.student-management__steps{grid-template-columns:1fr;gap:10px}.student-management__step,.student-management__step:last-child{grid-column:auto;min-height:auto}.student-management__step-options{grid-template-columns:1fr 1fr}.student-management__step-options>p,.student-management__step-note{grid-column:1/-1}.student-management__selection{align-items:flex-start;flex-direction:column}.student-management__list-toolbar{grid-template-columns:1fr 1fr}.student-management__list-toolbar label{grid-column:1/-1}.student-management__list-toolbar>.primary{grid-column:2}.student-management__list-meta{flex-wrap:wrap}.student-management__admin-table{max-height:65vh}}

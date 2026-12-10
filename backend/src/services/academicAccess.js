@@ -5,7 +5,15 @@ export async function academicAccess(req,db=pool){
  const role=req.user.activeRole||req.user.role||(req.user.roles||[])[0];
  if(role==='admin')return {institutionWide:true,departmentIds:[]};
  if(role==='hod'){
-  const {rows}=await db.query(`select array(select department_id from hod_departments where user_id=$1) department_ids`,[req.user.sub]);
+  // Older HOD accounts may predate the explicit hod_departments assignment.
+  // In that case, use the department on the logged-in user's faculty profile
+  // as their scoped department so the HOD catalog does not appear empty.
+  const {rows}=await db.query(`select array(
+    select department_id from hod_departments where user_id=$1
+    union
+    select f.department_id from faculty f
+    where f.user_id=$1 and not exists(select 1 from hod_departments where user_id=$1)
+  ) department_ids`,[req.user.sub]);
   return {institutionWide:false,departmentIds:rows[0]?.department_ids||[]};
  }
  if(role!=='academic_coordinator')throw forbidden();

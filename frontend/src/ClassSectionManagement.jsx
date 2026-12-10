@@ -2,6 +2,8 @@ import React,{useEffect,useState} from 'react';
 import {api} from './api.js';
 import {errorMessage} from './LiveWorkspaces.jsx';
 import {facultyLabel} from './facultyNames.js';
+import {FacultyCombobox} from './FacultyCombobox.jsx';
+import '../css/faculty-combobox.css';
 const ordinal=y=>`${y}${y===1?'st':y===2?'nd':y===3?'rd':'th'} Year`;
 const code=name=>String(name||'').split(/\s+/).map(x=>x[0]).join('').slice(0,5).toUpperCase();
 function Card({title,meta,value,onClick}){return <button type="button" className="class-section-card" onClick={onClick}><div className="class-section-card__top"><span>{title}</span><small>{meta}</small></div><strong>{title}</strong><div className="class-section-card__footer"><b>{value}</b><em>Open</em></div></button>;}
@@ -15,7 +17,7 @@ export function ClassSectionManagement(){
   return ()=>{current=false;};
  },[sectionId]);
  if(!data)return <section className="panel"><p>{error||'Loading class and section management...'}</p></section>;
- const dept=data.departments.find(x=>x.id===departmentId),section=data.sections.find(x=>x.id===sectionId),sections=data.sections.filter(x=>x.department_id===departmentId),yearSections=sections.filter(x=>Number(x.year_number)===Number(year)),sectionSubjects=(data.sectionSubjects||[]).filter(x=>x.section_id===sectionId),faculty=section?data.faculty.filter(x=>x.department_id===section.department_id):[],bySubject=new Map(assignments.map(x=>[x.subject_id,x]));
+ const dept=data.departments.find(x=>x.id===departmentId),section=data.sections.find(x=>x.id===sectionId),sections=data.sections.filter(x=>x.department_id===departmentId),yearSections=sections.filter(x=>Number(x.year_number)===Number(year)),sectionSubjects=(data.sectionSubjects||[]).filter(x=>x.section_id===sectionId),faculty=data.faculty||[],bySubject=new Map(assignments.map(x=>[x.subject_id,x]));
  const reset=()=>{setDepartmentId('');setYear('');setSectionId('');};
  async function refreshSection(){setError('');setNotice('');setAssignmentsReady(false);await load();try{const r=await api.get(`/faculty-assignments/sections/${sectionId}`);setAssignments(r.data.assignments||[]);setAssignmentsReady(true);}catch(e){setError(errorMessage(e));}}
  async function saveFaculty(e){
@@ -41,10 +43,7 @@ export function ClassSectionManagement(){
  <p className="muted">{dept?.name} / {ordinal(section.year_number)} / Section {section.section_name} / Semester {section.semester_number}</p>
  <p>Current faculty: <strong>{currentAssignment?.faculty_name||'Not assigned'}</strong></p>
  <form className="portal-form" onSubmit={saveFaculty}>
-  <label>Faculty<select value={facultyId} disabled={busy||!assignmentsReady} onChange={e=>setFacultyId(e.target.value)}>
-   <option value="">{currentAssignment?'Unassign faculty':'Choose faculty'}</option>
-   {faculty.map(f=><option key={f.id} value={f.id}>{facultyLabel(f)}</option>)}
-  </select></label>
+  <FacultyCombobox value={facultyId} onChange={(id,row)=>{setFacultyId(id);if(row)setData(old=>({...old,faculty:[...(old?.faculty||[]).filter(item=>item.id!==row.id),row]}));}} department={dept?.name||''} allowCreate disabled={busy||!assignmentsReady} label="Faculty" placeholder={currentAssignment?'Choose faculty or clear assignment':'Search faculty'}/>
   <button disabled={busy||!assignmentsReady||(!facultyId&&!currentAssignment)||facultyId===(currentAssignment?.faculty_id||'')}>{busy?'Saving...':!facultyId&&currentAssignment?'Remove assignment':currentAssignment?'Save faculty change':'Assign faculty'}</button>
  </form>
  {!faculty.length&&<p>No faculty are available in this department. Add faculty to the department before assigning this subject.</p>}

@@ -48,7 +48,8 @@ test('current windows, coordinator counts, report access and student history use
   if(sql.startsWith('select status,method,is_late from attendance_records'))return result(record?[record]:[]);
   if(sql.startsWith('select 1 from students')||sql.startsWith('select 1 from faculty')||sql.startsWith('select 1 from academic_sections'))return result([],sectionAccess?1:0);
   if(sql.startsWith('select 1 from student_coordinator_sections'))return result([],assigned?1:0);
-  if(sql.startsWith('select name subject_name from subjects'))return result([{subject_name:'DBMS'}]);
+  if(sql.includes('from subjects where id=$1'))return result([{name:'DBMS',subject_name:'DBMS'}]);
+  if(sql.startsWith('select u.full_name,s.roll_number'))return result([{full_name:'Coordinator',roll_number:'100'}]);
   if(sql.startsWith('select s.id student_id'))return result(rows);
   if(sql.startsWith('select a.id,a.academic_section_id section_id'))return result([{...a,status:Date.now()>=a.expires_at.getTime()?'closed':'open'}]);
   if(sql.startsWith('select a.id session_id'))return result([{session_id:id,status:'ABSENT',method:null,is_late:false}]);

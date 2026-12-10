@@ -19,6 +19,16 @@ export function getSslConfig(
   sslMode = process.env.DATABASE_SSL_MODE || ""
 ) {
   const normalizedMode = sslMode.trim().toLowerCase();
+  const parsedUrl = new URL(databaseUrl);
+  const hostname = parsedUrl.hostname.toLowerCase();
+  const isLocalhost = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+
+  // Local development databases should never be forced to use TLS.
+  if (isLocalhost) return false;
+
+  const urlRequiresSsl = parsedUrl.searchParams.get("sslmode")?.toLowerCase() === "require";
+  const isRenderDatabase = hostname.endsWith(".render.com");
+  if (urlRequiresSsl || isRenderDatabase) return { rejectUnauthorized: false };
 
   if (
     normalizedMode === "disable" ||
@@ -36,13 +46,7 @@ export function getSslConfig(
     return { rejectUnauthorized: false };
   }
 
-  const { hostname } = new URL(databaseUrl);
-
-  if (hostname === "localhost" || hostname === "127.0.0.1") {
-    return false;
-  }
-
-  return { rejectUnauthorized: false };
+  return false;
 }
 
 export async function createAdminClient(

@@ -1,0 +1,6 @@
+const titles=/^(?:dr|doctor|mr|mrs|ms|miss|prof|professor)\.?\s*/iu;
+export function normalizeFacultyName(value){return String(value||'').trim().normalize('NFKD').replace(/\p{M}/gu,'').replace(titles,'').toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu,'');}
+function editDistance(a,b){const row=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let prev=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const old=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=old;}}return row[b.length];}
+export function facultyNameSimilarity(a,b){const x=normalizeFacultyName(a),y=normalizeFacultyName(b);if(!x||!y)return 0;if(x===y)return 1;if(x.includes(y)||y.includes(x))return Math.min(x.length,y.length)/Math.max(x.length,y.length);return 1-editDistance(x,y)/Math.max(x.length,y.length);}
+export function suggestFacultyShortForm(name){const parts=String(name||'').trim().replace(titles,'').match(/[\p{L}\p{N}]+/gu)||[];return parts.map(part=>Array.from(part)[0]).join('').toUpperCase().slice(0,12)||null;}
+export function designationFromName(name){const match=String(name||'').trim().match(/^(Prof(?:essor)?|Dr|Mrs|Ms)\.?\b/i);return match?({prof:'Prof.',professor:'Prof.',dr:'Dr.',mrs:'Mrs.',ms:'Ms.'})[match[1].toLowerCase()]||null:null;}
