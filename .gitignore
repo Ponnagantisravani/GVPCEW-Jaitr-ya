@@ -2,6 +2,7 @@ node_modules/
 frontend/dist/
 backend/node_modules/
 venv/
+.venv/
 __pycache__/
 .env
 dataset/

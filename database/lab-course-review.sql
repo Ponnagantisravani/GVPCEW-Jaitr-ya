@@ -4,23 +4,9 @@ ALTER TABLE lab_courses
  ADD COLUMN IF NOT EXISTS periods_per_week integer NOT NULL DEFAULT 1
  CHECK(periods_per_week BETWEEN 1 AND 4);
 
--- Preserve each existing course's weekly load when the stepper is introduced.
-UPDATE lab_courses x
- SET periods_per_week=coalesce(
-  (SELECT greatest(1,least(4,coalesce(nullif(sj->>'periodsPerWeek','')::numeric,1)::int))
-   FROM coordinator_assignment_sheets c,
-        jsonb_array_elements(c.data->'years') y,
-        jsonb_array_elements(y->'semesters') t,
-        jsonb_array_elements(t->'subjects') sj
-   WHERE c.department_id=x.department_id AND c.program=x.program AND c.academic_year=x.academic_year
-    AND sj->>'code'=x.course_code AND (y->>'year')::int=x.year_number
-    AND (t->>'semester')::int=x.semester_number AND lower(sj->>'type')='lab' LIMIT 1),
-  (SELECT greatest(1,least(4,coalesce(ss.periods_per_week,1)::int))
-   FROM syllabus_structures st JOIN semester_subjects ss ON ss.structure_id=st.id
-   WHERE st.department_id=x.department_id AND st.program=x.program AND ss.subject_code=x.course_code
-    AND ss.year=x.year_number AND ss.semester=x.semester_number
-   ORDER BY st.confirmed_at DESC NULLS LAST,st.created_at DESC LIMIT 1),1)
- WHERE x.periods_per_week=1;
+-- This value is the number of three-period lab blocks per section per week.
+-- Keep this migration additive: recomputing it from HOD contact periods each
+-- time migrations run would overwrite a coordinator's saved block count.
 
 CREATE TABLE IF NOT EXISTS lab_course_exclusions (
  department_id uuid NOT NULL REFERENCES departments(id) ON DELETE CASCADE,

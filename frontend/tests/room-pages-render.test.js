@@ -12,6 +12,6 @@ test('Rooms and Labs renders its setup panels when opened',async()=>{
 
 test('Room Allotment renders its weekly controls when opened',async()=>{
  const server=await createServer({server:{middlewareMode:true},appType:'custom'});
- try{const {RoomAllotment}=await server.ssrLoadModule('/src/RoomAllotment.jsx');const html=renderToStaticMarkup(React.createElement(RoomAllotment));assert.match(html,/Room Allotment/);assert.match(html,/Generate room allotment/);}
+ try{const {RoomAllotment}=await server.ssrLoadModule('/src/RoomAllotment.jsx');const html=renderToStaticMarkup(React.createElement(RoomAllotment));assert.match(html,/Room allotment/i);assert.match(html,/Generate room allotment/);}
  finally{await server.close();}
 });

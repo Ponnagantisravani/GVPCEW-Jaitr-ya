@@ -1505,7 +1505,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
                   <th className="th-day-col">Day / Period</th>
                   {activePeriods.map(p => (
                     <th key={p.id} className={`th-period-col ${p.isBreak ? 'th-break' : ''}`}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
+                      <div className="period-th-content">
                         <div>
                           <div className="period-th-label">{p.label}</div>
                           <div className="period-th-time">{p.time}</div>
@@ -1513,8 +1513,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
                         {isEditor && (
                           <button
                             type="button"
-                            className="no-print"
-                            style={{ border: 0, background: 'rgba(255,255,255,0.2)', color: '#fff', borderRadius: '3px', padding: '2px 4px', cursor: 'pointer', fontSize: 'var(--type-helper)' }}
+                            className="period-delete-btn no-print"
                             onClick={(e) => { e.stopPropagation(); handleDeletePeriod(p.id); }}
                             title={`Delete column ${p.label}`}
                           >

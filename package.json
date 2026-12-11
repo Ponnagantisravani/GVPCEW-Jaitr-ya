@@ -6,7 +6,7 @@
     "start": "npm --prefix backend start",
     "dev": "npm --prefix frontend run dev",
     "dev:api": "npm --prefix backend run dev",
-    "dev:timetable-solver": "python -m uvicorn main:app --app-dir solver --host 127.0.0.1 --port 8000",
+    "dev:timetable-solver": ".venv\\Scripts\\python.exe -m uvicorn main:app --app-dir solver --host 127.0.0.1 --port 8000",
     "build": "npm --prefix frontend run build",
     "db:init": "npm --prefix backend run db:init",
     "test": "npm --prefix frontend test && npm --prefix backend test",

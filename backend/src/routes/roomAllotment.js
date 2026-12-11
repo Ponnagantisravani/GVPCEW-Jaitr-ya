@@ -15,7 +15,14 @@ async function publication(db,sectionIds){
 }
 async function setup(db,req){
  const access=await academicAccess(req);
- const poolResult=await db.query(`select p.id,p.class_code code,p.year_number,p.program,p.department_id,p.academic_section_id section_id,p.preferred_room_id,x.academic_year,coalesce(x.section_name,p.class_code) section_name,d.name department from room_pool_classes p join departments d on d.id=p.department_id left join academic_sections x on x.id=p.academic_section_id where p.active and ${manageDepartmentScope('p.department_id')} order by p.year_number,p.program,p.class_code`,[req.user.sub,req.user.activeRole]);const classPool=poolResult.rows;
+ const poolResult=await db.query(`select p.id,p.class_code code,p.year_number,p.program,p.department_id,p.academic_section_id section_id,p.preferred_room_id,x.academic_year,coalesce(x.section_name,p.class_code) section_name,d.name department from room_pool_classes p join departments d on d.id=p.department_id left join academic_sections x on x.id=p.academic_section_id where p.active and ${manageDepartmentScope('p.department_id')} order by p.year_number,p.program,p.class_code`,[req.user.sub,req.user.activeRole]);let classPool=poolResult.rows;
+ // Some coordinator assignment sheets have complete academic_sections but no
+ // corresponding room_pool_classes rows. Use the active semester sections from
+ // the latest sheet so room setup can still be completed for those classes.
+ if(!classPool.length){
+  const sectionPool=await db.query(`select x.id,x.section_name code,x.year_number,'B.Tech' program,x.department_id,x.id section_id,null::uuid preferred_room_id,x.academic_year,x.section_name,d.name department from academic_sections x join departments d on d.id=x.department_id where x.year_number between 2 and 4 and ${manageDepartmentScope('x.department_id')} and x.academic_year=(select s.academic_year from coordinator_assignment_sheets s where s.department_id=x.department_id order by s.created_at desc limit 1) and x.semester_number=coalesce((select a.semester_number from timetable_active_semesters a where a.department_id=x.department_id and a.academic_year=x.academic_year and a.year_number=x.year_number order by a.updated_at desc limit 1),x.year_number*2-1) order by x.year_number,x.section_name`,[req.user.sub,req.user.activeRole]);
+  classPool=sectionPool.rows.map(section=>({...section,code:`${yearName(section.year_number)}-${section.section_name}`}));
+ }
  const [rooms,departments,closedSlots]=await Promise.all([
   db.query('select id,room_code,room_name,room_type,is_test,active,capacity,department_id from classrooms c where (c.department_id is null or $1 or c.department_id=any($2::uuid[])) order by c.room_code',[access.institutionWide,access.departmentIds]),
   db.query('select id,name from departments where $1 or id=any($2::uuid[]) order by name',[access.institutionWide,access.departmentIds]),

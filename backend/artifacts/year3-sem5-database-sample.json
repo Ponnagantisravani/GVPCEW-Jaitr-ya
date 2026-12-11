@@ -1,0 +1,1069 @@
+{
+  "source": {
+    "program": "B.Tech CSE",
+    "academicYear": "2026-2027",
+    "year": 3,
+    "semester": 5,
+    "sections": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "courses": [
+      {
+        "subject": "OS",
+        "code": "1",
+        "type": "theory",
+        "periodsPerWeek": 3,
+        "sections": {
+          "A": [
+            {
+              "fullName": "Suneetha",
+              "shortForm": "S"
+            }
+          ],
+          "B": [
+            {
+              "fullName": "Maya",
+              "shortForm": "M"
+            }
+          ],
+          "C": [
+            {
+              "fullName": "Keerthi",
+              "shortForm": "K"
+            }
+          ],
+          "D": [
+            {
+              "fullName": "pragnya",
+              "shortForm": "P"
+            }
+          ]
+        }
+      },
+      {
+        "subject": "DBMS",
+        "code": "2",
+        "type": "lab",
+        "periodsPerWeek": 3,
+        "sections": {
+          "A": [
+            {
+              "fullName": "Maya",
+              "shortForm": "M"
+            },
+            {
+              "fullName": "Haritha",
+              "shortForm": "H"
+            },
+            {
+              "fullName": "jalu",
+              "shortForm": "J"
+            }
+          ],
+          "B": [
+            {
+              "fullName": "heera",
+              "shortForm": "H"
+            },
+            {
+              "fullName": "wor",
+              "shortForm": "W"
+            },
+            {
+              "fullName": "ganesh",
+              "shortForm": "G"
+            }
+          ],
+          "C": [
+            {
+              "fullName": "Pallavi",
+              "shortForm": "P"
+            },
+            {
+              "fullName": "holmes",
+              "shortForm": "H"
+            },
+            {
+              "fullName": "lucky",
+              "shortForm": "L"
+            }
+          ],
+          "D": [
+            {
+              "fullName": "Keerthi",
+              "shortForm": "K"
+            },
+            {
+              "fullName": "harsha",
+              "shortForm": "H"
+            },
+            {
+              "fullName": "anitha",
+              "shortForm": "A"
+            }
+          ]
+        }
+      },
+      {
+        "subject": "CD",
+        "code": "3",
+        "type": "theory",
+        "periodsPerWeek": 3,
+        "sections": {
+          "A": [
+            {
+              "fullName": "Megan",
+              "shortForm": "M"
+            }
+          ],
+          "B": [
+            {
+              "fullName": "Arjun",
+              "shortForm": "A"
+            }
+          ],
+          "C": [
+            {
+              "fullName": "Suneetha",
+              "shortForm": "S"
+            }
+          ],
+          "D": [
+            {
+              "fullName": "Hari",
+              "shortForm": "H"
+            }
+          ]
+        }
+      },
+      {
+        "subject": "CN",
+        "code": "4",
+        "type": "lab",
+        "periodsPerWeek": 3,
+        "sections": {
+          "A": [
+            {
+              "fullName": "Kavya",
+              "shortForm": "K"
+            },
+            {
+              "fullName": "Hari",
+              "shortForm": "H"
+            },
+            {
+              "fullName": "Ali",
+              "shortForm": "A"
+            }
+          ],
+          "B": [
+            {
+              "fullName": "Dhruthi",
+              "shortForm": "D"
+            },
+            {
+              "fullName": "Lalitha",
+              "shortForm": "L"
+            },
+            {
+              "fullName": "Muhamad",
+              "shortForm": "M"
+            }
+          ],
+          "C": [
+            {
+              "fullName": "Navya",
+              "shortForm": "N"
+            },
+            {
+              "fullName": "Haritha",
+              "shortForm": "H"
+            },
+            {
+              "fullName": "johu",
+              "shortForm": "J"
+            }
+          ],
+          "D": [
+            {
+              "fullName": "Eshwar",
+              "shortForm": "E"
+            },
+            {
+              "fullName": "Balu",
+              "shortForm": "B"
+            },
+            {
+              "fullName": "uri",
+              "shortForm": "U"
+            }
+          ]
+        }
+      },
+      {
+        "subject": "AI",
+        "code": "5",
+        "type": "theory",
+        "periodsPerWeek": 3,
+        "sections": {
+          "A": [
+            {
+              "fullName": "Navya",
+              "shortForm": "N"
+            }
+          ],
+          "B": [
+            {
+              "fullName": "Pallavi",
+              "shortForm": "P"
+            }
+          ],
+          "C": [
+            {
+              "fullName": "Maya",
+              "shortForm": "M"
+            }
+          ],
+          "D": [
+            {
+              "fullName": "Mahesh",
+              "shortForm": "M"
+            }
+          ]
+        }
+      }
+    ],
+    "rooms": [
+      {
+        "code": "SAMPLE-Y3-ROOM-01",
+        "type": "classroom"
+      },
+      {
+        "code": "SAMPLE-Y3-DBMS-LAB",
+        "type": "lab"
+      },
+      {
+        "code": "SAMPLE-Y3-CN-LAB",
+        "type": "lab"
+      }
+    ]
+  },
+  "runId": "c0480ecf-8162-4fd9-805b-e272c7bba04f",
+  "scheduleVersionId": "b23b50a0-01cf-45e1-9c76-e566b47149fc",
+  "eventCount": 52,
+  "scheduledPeriods": 68,
+  "events": [
+    {
+      "subject": "CN",
+      "code": "4",
+      "section": "C",
+      "day": 3,
+      "period": 1,
+      "periodCount": 3,
+      "teachers": [
+        {
+          "fullName": "Navya",
+          "shortForm": "N"
+        },
+        {
+          "fullName": "Haritha",
+          "shortForm": "H"
+        },
+        {
+          "fullName": "johu",
+          "shortForm": "J"
+        }
+      ],
+      "room": "SAMPLE-Y3-CN-LAB"
+    },
+    {
+      "subject": "DBMS",
+      "code": "2",
+      "section": "D",
+      "day": 6,
+      "period": 4,
+      "periodCount": 3,
+      "teachers": [
+        {
+          "fullName": "Keerthi",
+          "shortForm": "K"
+        },
+        {
+          "fullName": "harsha",
+          "shortForm": "H"
+        },
+        {
+          "fullName": "anitha",
+          "shortForm": "A"
+        }
+      ],
+      "room": "SAMPLE-Y3-DBMS-LAB"
+    },
+    {
+      "subject": "CN",
+      "code": "4",
+      "section": "B",
+      "day": 1,
+      "period": 1,
+      "periodCount": 3,
+      "teachers": [
+        {
+          "fullName": "Dhruthi",
+          "shortForm": "D"
+        },
+        {
+          "fullName": "Lalitha",
+          "shortForm": "L"
+        },
+        {
+          "fullName": "Muhamad",
+          "shortForm": "M"
+        }
+      ],
+      "room": "SAMPLE-Y3-CN-LAB"
+    },
+    {
+      "subject": "CN",
+      "code": "4",
+      "section": "A",
+      "day": 6,
+      "period": 4,
+      "periodCount": 3,
+      "teachers": [
+        {
+          "fullName": "Kavya",
+          "shortForm": "K"
+        },
+        {
+          "fullName": "Hari",
+          "shortForm": "H"
+        },
+        {
+          "fullName": "Ali",
+          "shortForm": "A"
+        }
+      ],
+      "room": "SAMPLE-Y3-CN-LAB"
+    },
+    {
+      "subject": "CN",
+      "code": "4",
+      "section": "D",
+      "day": 3,
+      "period": 4,
+      "periodCount": 3,
+      "teachers": [
+        {
+          "fullName": "Eshwar",
+          "shortForm": "E"
+        },
+        {
+          "fullName": "Balu",
+          "shortForm": "B"
+        },
+        {
+          "fullName": "uri",
+          "shortForm": "U"
+        }
+      ],
+      "room": "SAMPLE-Y3-CN-LAB"
+    },
+    {
+      "subject": "DBMS",
+      "code": "2",
+      "section": "B",
+      "day": 6,
+      "period": 1,
+      "periodCount": 3,
+      "teachers": [
+        {
+          "fullName": "heera",
+          "shortForm": "H"
+        },
+        {
+          "fullName": "wor",
+          "shortForm": "W"
+        },
+        {
+          "fullName": "ganesh",
+          "shortForm": "G"
+        }
+      ],
+      "room": "SAMPLE-Y3-DBMS-LAB"
+    },
+    {
+      "subject": "DBMS",
+      "code": "2",
+      "section": "A",
+      "day": 4,
+      "period": 4,
+      "periodCount": 3,
+      "teachers": [
+        {
+          "fullName": "Maya",
+          "shortForm": "M"
+        },
+        {
+          "fullName": "Haritha",
+          "shortForm": "H"
+        },
+        {
+          "fullName": "jalu",
+          "shortForm": "J"
+        }
+      ],
+      "room": "SAMPLE-Y3-DBMS-LAB"
+    },
+    {
+      "subject": "DBMS",
+      "code": "2",
+      "section": "C",
+      "day": 2,
+      "period": 4,
+      "periodCount": 3,
+      "teachers": [
+        {
+          "fullName": "Pallavi",
+          "shortForm": "P"
+        },
+        {
+          "fullName": "holmes",
+          "shortForm": "H"
+        },
+        {
+          "fullName": "lucky",
+          "shortForm": "L"
+        }
+      ],
+      "room": "SAMPLE-Y3-DBMS-LAB"
+    },
+    {
+      "subject": "AI",
+      "code": "5",
+      "section": "A",
+      "day": 2,
+      "period": 2,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Navya",
+          "shortForm": "N"
+        }
+      ],
+      "room": "116"
+    },
+    {
+      "subject": "AI",
+      "code": "5",
+      "section": "A",
+      "day": 4,
+      "period": 3,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Navya",
+          "shortForm": "N"
+        }
+      ],
+      "room": "105"
+    },
+    {
+      "subject": "AI",
+      "code": "5",
+      "section": "A",
+      "day": 4,
+      "period": 2,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Navya",
+          "shortForm": "N"
+        }
+      ],
+      "room": "SAMPLE-Y3-ROOM-01"
+    },
+    {
+      "subject": "CD",
+      "code": "3",
+      "section": "D",
+      "day": 4,
+      "period": 4,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Hari",
+          "shortForm": "H"
+        }
+      ],
+      "room": "SAMPLE-Y3-ROOM-01"
+    },
+    {
+      "subject": "CD",
+      "code": "3",
+      "section": "D",
+      "day": 4,
+      "period": 5,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Hari",
+          "shortForm": "H"
+        }
+      ],
+      "room": "116"
+    },
+    {
+      "subject": "CD",
+      "code": "3",
+      "section": "D",
+      "day": 5,
+      "period": 2,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Hari",
+          "shortForm": "H"
+        }
+      ],
+      "room": "116"
+    },
+    {
+      "subject": "OS",
+      "code": "1",
+      "section": "B",
+      "day": 3,
+      "period": 6,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Maya",
+          "shortForm": "M"
+        }
+      ],
+      "room": "104"
+    },
+    {
+      "subject": "AI",
+      "code": "5",
+      "section": "B",
+      "day": 4,
+      "period": 2,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Pallavi",
+          "shortForm": "P"
+        }
+      ],
+      "room": "116"
+    },
+    {
+      "subject": "OS",
+      "code": "1",
+      "section": "A",
+      "day": 2,
+      "period": 3,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Suneetha",
+          "shortForm": "S"
+        }
+      ],
+      "room": "SAMPLE-Y3-ROOM-01"
+    },
+    {
+      "subject": "CD",
+      "code": "3",
+      "section": "C",
+      "day": 1,
+      "period": 3,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Suneetha",
+          "shortForm": "S"
+        }
+      ],
+      "room": "116"
+    },
+    {
+      "subject": "CD",
+      "code": "3",
+      "section": "B",
+      "day": 4,
+      "period": 1,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Arjun",
+          "shortForm": "A"
+        }
+      ],
+      "room": "104"
+    },
+    {
+      "subject": "Library",
+      "section": "C",
+      "day": 6,
+      "period": 1,
+      "periodCount": 1,
+      "teachers": [],
+      "room": "Unassigned"
+    },
+    {
+      "subject": "Counselling",
+      "section": "C",
+      "day": 6,
+      "period": 3,
+      "periodCount": 1,
+      "teachers": [],
+      "room": "Unassigned"
+    },
+    {
+      "subject": "AI",
+      "code": "5",
+      "section": "D",
+      "day": 5,
+      "period": 5,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Mahesh",
+          "shortForm": "M"
+        }
+      ],
+      "room": "116"
+    },
+    {
+      "subject": "AI",
+      "code": "5",
+      "section": "C",
+      "day": 2,
+      "period": 1,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Maya",
+          "shortForm": "M"
+        }
+      ],
+      "room": "116"
+    },
+    {
+      "subject": "OS",
+      "code": "1",
+      "section": "A",
+      "day": 5,
+      "period": 6,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Suneetha",
+          "shortForm": "S"
+        }
+      ],
+      "room": "116"
+    },
+    {
+      "subject": "Counselling",
+      "section": "A",
+      "day": 6,
+      "period": 3,
+      "periodCount": 1,
+      "teachers": [],
+      "room": "Unassigned"
+    },
+    {
+      "subject": "CD",
+      "code": "3",
+      "section": "B",
+      "day": 6,
+      "period": 6,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Arjun",
+          "shortForm": "A"
+        }
+      ],
+      "room": "105"
+    },
+    {
+      "subject": "OS",
+      "code": "1",
+      "section": "C",
+      "day": 4,
+      "period": 1,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Keerthi",
+          "shortForm": "K"
+        }
+      ],
+      "room": "SAMPLE-Y3-ROOM-01"
+    },
+    {
+      "subject": "AI",
+      "code": "5",
+      "section": "C",
+      "day": 6,
+      "period": 6,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Maya",
+          "shortForm": "M"
+        }
+      ],
+      "room": "SAMPLE-Y3-ROOM-01"
+    },
+    {
+      "subject": "Library",
+      "section": "B",
+      "day": 5,
+      "period": 1,
+      "periodCount": 1,
+      "teachers": [],
+      "room": "Unassigned"
+    },
+    {
+      "subject": "CD",
+      "code": "3",
+      "section": "A",
+      "day": 4,
+      "period": 1,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Megan",
+          "shortForm": "M"
+        }
+      ],
+      "room": "105"
+    },
+    {
+      "subject": "OS",
+      "code": "1",
+      "section": "D",
+      "day": 1,
+      "period": 5,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "pragnya",
+          "shortForm": "P"
+        }
+      ],
+      "room": "SAMPLE-Y3-ROOM-01"
+    },
+    {
+      "subject": "CD",
+      "code": "3",
+      "section": "A",
+      "day": 5,
+      "period": 5,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Megan",
+          "shortForm": "M"
+        }
+      ],
+      "room": "SAMPLE-Y3-ROOM-01"
+    },
+    {
+      "subject": "CD",
+      "code": "3",
+      "section": "A",
+      "day": 5,
+      "period": 2,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Megan",
+          "shortForm": "M"
+        }
+      ],
+      "room": "105"
+    },
+    {
+      "subject": "OS",
+      "code": "1",
+      "section": "C",
+      "day": 6,
+      "period": 2,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Keerthi",
+          "shortForm": "K"
+        }
+      ],
+      "room": "104"
+    },
+    {
+      "subject": "CD",
+      "code": "3",
+      "section": "C",
+      "day": 1,
+      "period": 5,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Suneetha",
+          "shortForm": "S"
+        }
+      ],
+      "room": "104"
+    },
+    {
+      "subject": "Counselling",
+      "section": "B",
+      "day": 2,
+      "period": 1,
+      "periodCount": 1,
+      "teachers": [],
+      "room": "Unassigned"
+    },
+    {
+      "subject": "OS",
+      "code": "1",
+      "section": "C",
+      "day": 5,
+      "period": 6,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Keerthi",
+          "shortForm": "K"
+        }
+      ],
+      "room": "SAMPLE-Y3-ROOM-01"
+    },
+    {
+      "subject": "Library",
+      "section": "D",
+      "day": 1,
+      "period": 6,
+      "periodCount": 1,
+      "teachers": [],
+      "room": "Unassigned"
+    },
+    {
+      "subject": "CD",
+      "code": "3",
+      "section": "B",
+      "day": 5,
+      "period": 6,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Arjun",
+          "shortForm": "A"
+        }
+      ],
+      "room": "105"
+    },
+    {
+      "subject": "Counselling",
+      "section": "D",
+      "day": 1,
+      "period": 2,
+      "periodCount": 1,
+      "teachers": [],
+      "room": "Unassigned"
+    },
+    {
+      "subject": "AI",
+      "code": "5",
+      "section": "B",
+      "day": 2,
+      "period": 3,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Pallavi",
+          "shortForm": "P"
+        }
+      ],
+      "room": "105"
+    },
+    {
+      "subject": "AI",
+      "code": "5",
+      "section": "D",
+      "day": 3,
+      "period": 2,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Mahesh",
+          "shortForm": "M"
+        }
+      ],
+      "room": "104"
+    },
+    {
+      "subject": "AI",
+      "code": "5",
+      "section": "D",
+      "day": 1,
+      "period": 4,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Mahesh",
+          "shortForm": "M"
+        }
+      ],
+      "room": "116"
+    },
+    {
+      "subject": "OS",
+      "code": "1",
+      "section": "D",
+      "day": 5,
+      "period": 3,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "pragnya",
+          "shortForm": "P"
+        }
+      ],
+      "room": "SAMPLE-Y3-ROOM-01"
+    },
+    {
+      "subject": "OS",
+      "code": "1",
+      "section": "B",
+      "day": 2,
+      "period": 6,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Maya",
+          "shortForm": "M"
+        }
+      ],
+      "room": "116"
+    },
+    {
+      "subject": "CD",
+      "code": "3",
+      "section": "C",
+      "day": 1,
+      "period": 2,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Suneetha",
+          "shortForm": "S"
+        }
+      ],
+      "room": "116"
+    },
+    {
+      "subject": "OS",
+      "code": "1",
+      "section": "B",
+      "day": 3,
+      "period": 3,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Maya",
+          "shortForm": "M"
+        }
+      ],
+      "room": "105"
+    },
+    {
+      "subject": "OS",
+      "code": "1",
+      "section": "A",
+      "day": 5,
+      "period": 1,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Suneetha",
+          "shortForm": "S"
+        }
+      ],
+      "room": "104"
+    },
+    {
+      "subject": "AI",
+      "code": "5",
+      "section": "B",
+      "day": 1,
+      "period": 6,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Pallavi",
+          "shortForm": "P"
+        }
+      ],
+      "room": "SAMPLE-Y3-ROOM-01"
+    },
+    {
+      "subject": "AI",
+      "code": "5",
+      "section": "C",
+      "day": 1,
+      "period": 6,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "Maya",
+          "shortForm": "M"
+        }
+      ],
+      "room": "105"
+    },
+    {
+      "subject": "Library",
+      "section": "A",
+      "day": 2,
+      "period": 1,
+      "periodCount": 1,
+      "teachers": [],
+      "room": "Unassigned"
+    },
+    {
+      "subject": "OS",
+      "code": "1",
+      "section": "D",
+      "day": 6,
+      "period": 2,
+      "periodCount": 1,
+      "teachers": [
+        {
+          "fullName": "pragnya",
+          "shortForm": "P"
+        }
+      ],
+      "room": "SAMPLE-Y3-ROOM-01"
+    }
+  ],
+  "warnings": [
+    "Year 3 working day extended from 5 to 6 periods so three-period afternoon labs fit.",
+    "Best-effort generation relaxed Lalitha's saved availability for CN in B; the assigned lab teachers had no common three-period slot.",
+    "Best-effort generation relaxed Haritha's saved availability for DBMS in A; the assigned lab teachers had no common three-period slot.",
+    "Library: no assigned teacher was available; it was scheduled without a teacher.",
+    "Counselling: no assigned teacher was available; it was scheduled without a teacher."
+  ],
+  "notPlaced": [],
+  "verification": {
+    "valid": true,
+    "errors": [],
+    "warnings": []
+  }
+}

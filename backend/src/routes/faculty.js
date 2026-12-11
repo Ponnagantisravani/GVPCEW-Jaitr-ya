@@ -10,6 +10,39 @@ const visibleStudent=`exists(select 1 from ${effectiveFacultyAssignments} fa whe
 const studentInSubject=parameter=>`exists(select 1 from ${effectiveFacultyAssignments} fa where fa.faculty_id=f.id and fa.academic_section_id=s.academic_section_id and fa.subject_id=${parameter} and fa.status='active')`;
 const assignedSubject=`exists(select 1 from ${effectiveFacultyAssignments} fa where fa.faculty_id=f.id and fa.subject_id=su.id and fa.status='active')`;
 async function context(userId){const {rows}=await pool.query('select f.*,u.full_name,u.email,d.name department from faculty f join users u on u.id=f.user_id left join departments d on d.id=f.department_id where f.user_id=$1',[userId]);return rows[0];}
+const availabilitySlot=z.tuple([z.number().int().min(1).max(6),z.number().int().min(1).max(12)]);
+const timetableAvailabilityInput=z.object({
+ preset:z.enum(['any','mornings','afternoons','custom','busy']),
+ days:z.array(z.number().int().min(1).max(6)).min(1).max(6),
+ maxPerDay:z.number().int().min(1).max(12),
+ maxPerWeek:z.number().int().min(1).max(60),
+ firstPeriodLimit:z.number().int().min(0).max(6),
+ availableSlots:z.array(availabilitySlot).max(72).default([]),
+ unavailableSlots:z.array(availabilitySlot).max(72).default([])
+}).superRefine((value,ctx)=>{
+ const uniqueDays=new Set(value.days);if(uniqueDays.size!==value.days.length)ctx.addIssue({code:'custom',path:['days'],message:'Remove duplicate days.'});
+ for(const [field,slots] of [['availableSlots',value.availableSlots],['unavailableSlots',value.unavailableSlots]]){const keys=slots.map(slot=>slot.join(':'));if(new Set(keys).size!==keys.length)ctx.addIssue({code:'custom',path:[field],message:'Remove duplicate period selections.'});if(slots.some(([day])=>!value.days.includes(day)))ctx.addIssue({code:'custom',path:[field],message:'Selected periods must belong to an enabled day.'});}
+ if(value.preset==='custom'&&!value.availableSlots.length)ctx.addIssue({code:'custom',path:['availableSlots'],message:'Select at least one period when using selected-period availability.'});
+ if(value.preset==='busy'&&!value.unavailableSlots.length)ctx.addIssue({code:'custom',path:['unavailableSlots'],message:'Select at least one unavailable period.'});
+});
+function facultyAvailabilityScope(req){const academicYear=String(req.query.academicYear??req.body?.academicYear??'').trim(),semester=Number(req.query.semester??req.body?.semester);if(!academicYear||academicYear.length>40||!Number.isInteger(semester)||semester<1||semester>8)throw Object.assign(new Error('Choose a valid academic year and semester.'),{status:400});return {academicYear,semester};}
+facultyRouter.get('/timetable-availability',async(req,res)=>{
+ const {academicYear,semester}=facultyAvailabilityScope(req),teacher=await context(req.user.sub);if(!teacher||!teacher.department_id)return res.status(404).json({message:'Your faculty profile or department has not been assigned. Contact the administrator.'});
+ const [saved,settings]=await Promise.all([
+  pool.query('select availability from teacher_availability where department_id=$1 and academic_year=$2 and semester_number=$3 and faculty_id=$4',[teacher.department_id,academicYear,semester,teacher.id]),
+  pool.query('select settings from generation_settings where department_id=$1 and academic_year=$2 and semester_number=$3 and year_number=$4',[teacher.department_id,academicYear,semester,Math.ceil(semester/2)])
+ ]);
+ res.json({faculty:{full_name:teacher.full_name,department:teacher.department,employee_code:teacher.employee_code},academicYear,semester,periodCount:Number(settings.rows[0]?.settings?.periodsPerDay)||7,availability:saved.rows[0]?.availability||{preset:'any',days:[1,2,3,4,5,6],maxPerDay:6,maxPerWeek:24,firstPeriodLimit:1,availableSlots:[],unavailableSlots:[]}});
+});
+facultyRouter.put('/timetable-availability',async(req,res)=>{
+ const {academicYear,semester}=facultyAvailabilityScope(req),parsed=timetableAvailabilityInput.safeParse(req.body?.availability);if(!parsed.success)return res.status(400).json({message:parsed.error.issues[0]?.message||'Check your availability selections.'});
+ const teacher=await context(req.user.sub);if(!teacher||!teacher.department_id)return res.status(404).json({message:'Your faculty profile or department has not been assigned. Contact the administrator.'});
+ const availability={...parsed.data,days:[...new Set(parsed.data.days)].sort((a,b)=>a-b),availableSlots:parsed.data.availableSlots,unavailableSlots:parsed.data.unavailableSlots};
+ const saved=(await pool.query(`insert into teacher_availability(department_id,academic_year,semester_number,faculty_id,availability,updated_by)
+  values($1,$2,$3,$4,$5::jsonb,$6) on conflict(department_id,academic_year,semester_number,faculty_id)
+  do update set availability=excluded.availability,updated_by=excluded.updated_by,updated_at=now() returning availability`,[teacher.department_id,academicYear,semester,teacher.id,JSON.stringify(availability),req.user.sub])).rows[0];
+ res.json({saved:true,academicYear,semester,availability:saved.availability});
+});
 facultyRouter.get('/workspace',async(req,res)=>{
  const faculty=await context(req.user.sub);
  if(!faculty)return res.status(404).json({message:'Your faculty profile has not been assigned. Contact the administrator.'});

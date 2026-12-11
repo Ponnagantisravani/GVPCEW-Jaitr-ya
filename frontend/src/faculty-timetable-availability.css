@@ -1,0 +1,37 @@
+.faculty-availability { display: grid; gap: 18px; color: #183a31; }
+.faculty-availability > header p { margin: 0; color: #147765; font-size: 12px; font-weight: 800; letter-spacing: .13em; }
+.faculty-availability > header h1 { margin: 5px 0; font-size: clamp(28px, 4vw, 38px); line-height: 1.1; }
+.faculty-availability > header span { color: #63736b; }
+.faculty-availability-card { display: grid; gap: 18px; min-width: 0; padding: clamp(16px, 3vw, 26px); border: 1px solid #e2ddcf; border-radius: 14px; background: #fff; box-shadow: 0 5px 18px rgb(28 45 37 / 5%); }
+.faculty-availability-title { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.faculty-availability-title h2 { margin: 0; font-size: 20px; }
+.faculty-availability-title p { margin: 4px 0 0; color: #6b7972; }
+.faculty-availability-card label { min-width: 0; }
+.faculty-availability-scope,.faculty-availability-limits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.faculty-availability-scope { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 620px; }
+.faculty-availability-scope label,.faculty-availability-limits label { display: grid; align-content: start; gap: 6px; color: #3b5046; font-size: 13px; font-weight: 650; }
+.faculty-availability-card input:not([type=checkbox]):not([type=radio]),.faculty-availability-card select { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid #cfd9d2; border-radius: 8px; background: #fff; color: #203b31; font: inherit; }
+.faculty-availability-fieldset { min-width: 0; margin: 0; padding: 14px; border: 1px solid #e0e7e1; border-radius: 10px; }
+.faculty-availability-fieldset legend { padding: 0 6px; color: #284a3b; font-size: 14px; font-weight: 750; }
+.faculty-availability-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.faculty-availability-presets label { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 7px 11px; border: 1px solid #dce4de; border-radius: 8px; color: #465b50; font-size: 13px; cursor: pointer; }
+.faculty-availability-presets label.selected { border-color: #27816b; background: #eef8f3; color: #185c49; font-weight: 700; }
+.faculty-availability-days { display: flex; flex-wrap: wrap; gap: 9px 18px; }
+.faculty-availability-days label { display: inline-flex; align-items: center; gap: 7px; color: #40564b; font-size: 13px; }
+.faculty-availability-card input[type=checkbox],.faculty-availability-card input[type=radio] { accent-color: #167764; }
+.faculty-availability-help { margin: 0 0 10px; color: #68776e; font-size: 12px; }
+.faculty-availability-grid { display: grid; grid-template-columns: 78px repeat(12, minmax(34px, 1fr)); width: 100%; overflow-x: auto; }
+.faculty-availability-grid > * { display: grid; min-height: 34px; place-items: center; border-right: 1px solid #e5ebe6; border-bottom: 1px solid #e5ebe6; }
+.faculty-availability-grid > b { position: sticky; top: 0; background: #f4f8f5; color: #455a4e; font-size: 11px; }
+.faculty-availability-grid > label { cursor: pointer; background: #fff; }
+.faculty-availability-grid > label:has(input:checked) { background: #cceede; }
+.faculty-availability-note { margin: 0; padding: 11px 13px; border-radius: 8px; background: #f3f7f4; color: #55685d; font-size: 12px; line-height: 1.5; }
+.faculty-availability-message { margin: 0; padding: 11px 13px; border-radius: 8px; }
+.faculty-availability-message.is-error { background: #fff0ed; color: #9c3024; }
+.faculty-availability-message.is-success { background: #eaf7ef; color: #236344; }
+.faculty-availability-card footer { display: flex; justify-content: flex-end; }
+.faculty-availability-save,.faculty-availability-refresh { min-height: 40px; padding: 8px 14px; border: 1px solid #176c60; border-radius: 8px; background: #14786e; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.faculty-availability-refresh { border-color: #ccd8d0; background: #fff; color: #285041; }
+.faculty-availability-card button:disabled { opacity: .55; cursor: wait; }
+.faculty-availability-card button:focus-visible,.faculty-availability-card input:focus-visible,.faculty-availability-card select:focus-visible { outline: 3px solid #84c9b3; outline-offset: 2px; }
+@media (max-width: 720px) { .faculty-availability-scope,.faculty-availability-limits { grid-template-columns: 1fr; } .faculty-availability-grid { grid-template-columns: 65px repeat(12, minmax(32px, 1fr)); } }

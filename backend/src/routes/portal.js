@@ -90,6 +90,10 @@ portalRouter.patch('/users/:id/roles', requireAuth, allowRoles('admin'), async (
     if(!requestedRoles.includes('academic_coordinator')){await client.query('delete from academic_coordinator_departments where user_id=$1',[req.params.id]);await client.query('delete from academic_institution_access where user_id=$1',[req.params.id]);}
     if(!requestedRoles.includes('hod'))await client.query('delete from hod_departments where user_id=$1',[req.params.id]);
     if(!requestedRoles.includes('student_coordinator'))await client.query('delete from student_coordinator_sections where user_id=$1',[req.params.id]);
+    else await client.query(`insert into student_coordinator_sections(user_id,academic_section_id)
+      select s.user_id,s.academic_section_id from students s
+      where s.user_id=$1 and s.academic_section_id is not null
+      on conflict(user_id,academic_section_id) do nothing`,[req.params.id]);
     const primaryRole = requestedRoles.includes('admin')
       ? 'admin'
       : requestedRoles.includes('faculty')

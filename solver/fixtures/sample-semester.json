@@ -1,0 +1,2826 @@
+{
+  "years": [
+    {
+      "year": 3,
+      "semester": 6,
+      "settings": {
+        "days": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "periodsPerDay": 6,
+        "lunchAfter": 3
+      }
+    }
+  ],
+  "periods": [
+    {
+      "day": 1,
+      "teachingPeriods": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "day": 2,
+      "teachingPeriods": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "day": 3,
+      "teachingPeriods": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "day": 4,
+      "teachingPeriods": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "day": 5,
+      "teachingPeriods": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "day": 6,
+      "teachingPeriods": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "id": "III-CSE-A",
+      "name": "III CSE-A",
+      "year": 3,
+      "semester": 6,
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "periodsPerDay": 6,
+      "lunchAfter": 3
+    },
+    {
+      "id": "III-CSE-B",
+      "name": "III CSE-B",
+      "year": 3,
+      "semester": 6,
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "periodsPerDay": 6,
+      "lunchAfter": 3
+    },
+    {
+      "id": "III-CSE-C",
+      "name": "III CSE-C",
+      "year": 3,
+      "semester": 6,
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "periodsPerDay": 6,
+      "lunchAfter": 3
+    },
+    {
+      "id": "III-CSE-D",
+      "name": "III CSE-D",
+      "year": 3,
+      "semester": 6,
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "periodsPerDay": 6,
+      "lunchAfter": 3
+    }
+  ],
+  "tasks": [
+    {
+      "key": "III-CSE-A-CNS-1",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-A-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-CNS-2",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-A-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-CNS-3",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-A-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-CNS-4",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-A-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-CNS-5",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-A-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-DBMS-1",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-DBMS",
+      "subjectName": "Database Systems",
+      "subjectCode": "DBMS",
+      "teacherIds": [
+        "T-III-CSE-A-DBMS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-DBMS-2",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-DBMS",
+      "subjectName": "Database Systems",
+      "subjectCode": "DBMS",
+      "teacherIds": [
+        "T-III-CSE-A-DBMS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-DBMS-3",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-DBMS",
+      "subjectName": "Database Systems",
+      "subjectCode": "DBMS",
+      "teacherIds": [
+        "T-III-CSE-A-DBMS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-DBMS-4",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-DBMS",
+      "subjectName": "Database Systems",
+      "subjectCode": "DBMS",
+      "teacherIds": [
+        "T-III-CSE-A-DBMS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-DAA-1",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-DAA",
+      "subjectName": "Design and Analysis of Algorithms",
+      "subjectCode": "DAA",
+      "teacherIds": [
+        "T-III-CSE-A-DAA"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-DAA-2",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-DAA",
+      "subjectName": "Design and Analysis of Algorithms",
+      "subjectCode": "DAA",
+      "teacherIds": [
+        "T-III-CSE-A-DAA"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-DAA-3",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-DAA",
+      "subjectName": "Design and Analysis of Algorithms",
+      "subjectCode": "DAA",
+      "teacherIds": [
+        "T-III-CSE-A-DAA"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-DAA-4",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-DAA",
+      "subjectName": "Design and Analysis of Algorithms",
+      "subjectCode": "DAA",
+      "teacherIds": [
+        "T-III-CSE-A-DAA"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-SE-1",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-SE",
+      "subjectName": "Software Engineering",
+      "subjectCode": "SE",
+      "teacherIds": [
+        "T-III-CSE-A-SE"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-SE-2",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-SE",
+      "subjectName": "Software Engineering",
+      "subjectCode": "SE",
+      "teacherIds": [
+        "T-III-CSE-A-SE"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-SE-3",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-SE",
+      "subjectName": "Software Engineering",
+      "subjectCode": "SE",
+      "teacherIds": [
+        "T-III-CSE-A-SE"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-SE-4",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-SE",
+      "subjectName": "Software Engineering",
+      "subjectCode": "SE",
+      "teacherIds": [
+        "T-III-CSE-A-SE"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-AI-1",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-AI",
+      "subjectName": "Artificial Intelligence",
+      "subjectCode": "AI",
+      "teacherIds": [
+        "T-III-CSE-A-AI"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-AI-2",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-AI",
+      "subjectName": "Artificial Intelligence",
+      "subjectCode": "AI",
+      "teacherIds": [
+        "T-III-CSE-A-AI"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-AI-3",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-AI",
+      "subjectName": "Artificial Intelligence",
+      "subjectCode": "AI",
+      "teacherIds": [
+        "T-III-CSE-A-AI"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-AI-4",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "SUB-AI",
+      "subjectName": "Artificial Intelligence",
+      "subjectCode": "AI",
+      "teacherIds": [
+        "T-III-CSE-A-AI"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-A-NETWORKS-LAB",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "LAB-NETWORKS-LAB",
+      "subjectName": "Networks Lab",
+      "subjectCode": "NETWORKS-LAB",
+      "teacherIds": [
+        "T-NETWORKS-LAB-MAIN",
+        "T-NETWORKS-LAB-ASSISTANT-1",
+        "T-NETWORKS-LAB-ASSISTANT-2"
+      ],
+      "periodCount": 3,
+      "type": "lab",
+      "roomIds": [
+        "LAB-A1",
+        "LAB-A2"
+      ]
+    },
+    {
+      "key": "III-CSE-A-PROJECT-LAB",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "LAB-PROJECT-LAB",
+      "subjectName": "Project Lab",
+      "subjectCode": "PROJECT-LAB",
+      "teacherIds": [
+        "T-PROJECT-LAB-MAIN",
+        "T-PROJECT-LAB-ASSISTANT-1",
+        "T-PROJECT-LAB-ASSISTANT-2"
+      ],
+      "periodCount": 3,
+      "type": "lab",
+      "roomIds": [
+        "LAB-B1",
+        "LAB-B2"
+      ]
+    },
+    {
+      "key": "III-CSE-A-LIBRARY",
+      "classIds": [
+        "III-CSE-A"
+      ],
+      "subjectId": "LIBRARY",
+      "subjectName": "Library",
+      "subjectCode": "LIB",
+      "teacherIds": [],
+      "periodCount": 1,
+      "type": "library"
+    },
+    {
+      "key": "III-CSE-B-CNS-1",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-B-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-CNS-2",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-B-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-CNS-3",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-B-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-CNS-4",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-B-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-CNS-5",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-B-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-DBMS-1",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-DBMS",
+      "subjectName": "Database Systems",
+      "subjectCode": "DBMS",
+      "teacherIds": [
+        "T-III-CSE-B-DBMS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-DBMS-2",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-DBMS",
+      "subjectName": "Database Systems",
+      "subjectCode": "DBMS",
+      "teacherIds": [
+        "T-III-CSE-B-DBMS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-DBMS-3",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-DBMS",
+      "subjectName": "Database Systems",
+      "subjectCode": "DBMS",
+      "teacherIds": [
+        "T-III-CSE-B-DBMS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-DBMS-4",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-DBMS",
+      "subjectName": "Database Systems",
+      "subjectCode": "DBMS",
+      "teacherIds": [
+        "T-III-CSE-B-DBMS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-DAA-1",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-DAA",
+      "subjectName": "Design and Analysis of Algorithms",
+      "subjectCode": "DAA",
+      "teacherIds": [
+        "T-III-CSE-B-DAA"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-DAA-2",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-DAA",
+      "subjectName": "Design and Analysis of Algorithms",
+      "subjectCode": "DAA",
+      "teacherIds": [
+        "T-III-CSE-B-DAA"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-DAA-3",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-DAA",
+      "subjectName": "Design and Analysis of Algorithms",
+      "subjectCode": "DAA",
+      "teacherIds": [
+        "T-III-CSE-B-DAA"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-DAA-4",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-DAA",
+      "subjectName": "Design and Analysis of Algorithms",
+      "subjectCode": "DAA",
+      "teacherIds": [
+        "T-III-CSE-B-DAA"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-SE-1",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-SE",
+      "subjectName": "Software Engineering",
+      "subjectCode": "SE",
+      "teacherIds": [
+        "T-III-CSE-B-SE"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-SE-2",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-SE",
+      "subjectName": "Software Engineering",
+      "subjectCode": "SE",
+      "teacherIds": [
+        "T-III-CSE-B-SE"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-SE-3",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-SE",
+      "subjectName": "Software Engineering",
+      "subjectCode": "SE",
+      "teacherIds": [
+        "T-III-CSE-B-SE"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-SE-4",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-SE",
+      "subjectName": "Software Engineering",
+      "subjectCode": "SE",
+      "teacherIds": [
+        "T-III-CSE-B-SE"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-AI-1",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-AI",
+      "subjectName": "Artificial Intelligence",
+      "subjectCode": "AI",
+      "teacherIds": [
+        "T-III-CSE-B-AI"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-AI-2",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-AI",
+      "subjectName": "Artificial Intelligence",
+      "subjectCode": "AI",
+      "teacherIds": [
+        "T-III-CSE-B-AI"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-AI-3",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-AI",
+      "subjectName": "Artificial Intelligence",
+      "subjectCode": "AI",
+      "teacherIds": [
+        "T-III-CSE-B-AI"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-AI-4",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "SUB-AI",
+      "subjectName": "Artificial Intelligence",
+      "subjectCode": "AI",
+      "teacherIds": [
+        "T-III-CSE-B-AI"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-B-NETWORKS-LAB",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "LAB-NETWORKS-LAB",
+      "subjectName": "Networks Lab",
+      "subjectCode": "NETWORKS-LAB",
+      "teacherIds": [
+        "T-NETWORKS-LAB-MAIN",
+        "T-NETWORKS-LAB-ASSISTANT-1",
+        "T-NETWORKS-LAB-ASSISTANT-2"
+      ],
+      "periodCount": 3,
+      "type": "lab",
+      "roomIds": [
+        "LAB-A1",
+        "LAB-A2"
+      ]
+    },
+    {
+      "key": "III-CSE-B-PROJECT-LAB",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "LAB-PROJECT-LAB",
+      "subjectName": "Project Lab",
+      "subjectCode": "PROJECT-LAB",
+      "teacherIds": [
+        "T-PROJECT-LAB-MAIN",
+        "T-PROJECT-LAB-ASSISTANT-1",
+        "T-PROJECT-LAB-ASSISTANT-2"
+      ],
+      "periodCount": 3,
+      "type": "lab",
+      "roomIds": [
+        "LAB-B1",
+        "LAB-B2"
+      ]
+    },
+    {
+      "key": "III-CSE-B-LIBRARY",
+      "classIds": [
+        "III-CSE-B"
+      ],
+      "subjectId": "LIBRARY",
+      "subjectName": "Library",
+      "subjectCode": "LIB",
+      "teacherIds": [],
+      "periodCount": 1,
+      "type": "library"
+    },
+    {
+      "key": "III-CSE-C-CNS-1",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-C-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-CNS-2",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-C-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-CNS-3",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-C-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-CNS-4",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-C-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-CNS-5",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-C-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-DBMS-1",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-DBMS",
+      "subjectName": "Database Systems",
+      "subjectCode": "DBMS",
+      "teacherIds": [
+        "T-III-CSE-C-DBMS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-DBMS-2",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-DBMS",
+      "subjectName": "Database Systems",
+      "subjectCode": "DBMS",
+      "teacherIds": [
+        "T-III-CSE-C-DBMS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-DBMS-3",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-DBMS",
+      "subjectName": "Database Systems",
+      "subjectCode": "DBMS",
+      "teacherIds": [
+        "T-III-CSE-C-DBMS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-DBMS-4",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-DBMS",
+      "subjectName": "Database Systems",
+      "subjectCode": "DBMS",
+      "teacherIds": [
+        "T-III-CSE-C-DBMS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-DAA-1",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-DAA",
+      "subjectName": "Design and Analysis of Algorithms",
+      "subjectCode": "DAA",
+      "teacherIds": [
+        "T-III-CSE-C-DAA"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-DAA-2",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-DAA",
+      "subjectName": "Design and Analysis of Algorithms",
+      "subjectCode": "DAA",
+      "teacherIds": [
+        "T-III-CSE-C-DAA"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-DAA-3",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-DAA",
+      "subjectName": "Design and Analysis of Algorithms",
+      "subjectCode": "DAA",
+      "teacherIds": [
+        "T-III-CSE-C-DAA"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-DAA-4",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-DAA",
+      "subjectName": "Design and Analysis of Algorithms",
+      "subjectCode": "DAA",
+      "teacherIds": [
+        "T-III-CSE-C-DAA"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-SE-1",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-SE",
+      "subjectName": "Software Engineering",
+      "subjectCode": "SE",
+      "teacherIds": [
+        "T-III-CSE-C-SE"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-SE-2",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-SE",
+      "subjectName": "Software Engineering",
+      "subjectCode": "SE",
+      "teacherIds": [
+        "T-III-CSE-C-SE"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-SE-3",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-SE",
+      "subjectName": "Software Engineering",
+      "subjectCode": "SE",
+      "teacherIds": [
+        "T-III-CSE-C-SE"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-SE-4",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-SE",
+      "subjectName": "Software Engineering",
+      "subjectCode": "SE",
+      "teacherIds": [
+        "T-III-CSE-C-SE"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-AI-1",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-AI",
+      "subjectName": "Artificial Intelligence",
+      "subjectCode": "AI",
+      "teacherIds": [
+        "T-III-CSE-C-AI"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-AI-2",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-AI",
+      "subjectName": "Artificial Intelligence",
+      "subjectCode": "AI",
+      "teacherIds": [
+        "T-III-CSE-C-AI"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-AI-3",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-AI",
+      "subjectName": "Artificial Intelligence",
+      "subjectCode": "AI",
+      "teacherIds": [
+        "T-III-CSE-C-AI"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-AI-4",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "SUB-AI",
+      "subjectName": "Artificial Intelligence",
+      "subjectCode": "AI",
+      "teacherIds": [
+        "T-III-CSE-C-AI"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-C-NETWORKS-LAB",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "LAB-NETWORKS-LAB",
+      "subjectName": "Networks Lab",
+      "subjectCode": "NETWORKS-LAB",
+      "teacherIds": [
+        "T-NETWORKS-LAB-MAIN",
+        "T-NETWORKS-LAB-ASSISTANT-1",
+        "T-NETWORKS-LAB-ASSISTANT-2"
+      ],
+      "periodCount": 3,
+      "type": "lab",
+      "roomIds": [
+        "LAB-A1",
+        "LAB-A2"
+      ]
+    },
+    {
+      "key": "III-CSE-C-PROJECT-LAB",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "LAB-PROJECT-LAB",
+      "subjectName": "Project Lab",
+      "subjectCode": "PROJECT-LAB",
+      "teacherIds": [
+        "T-PROJECT-LAB-MAIN",
+        "T-PROJECT-LAB-ASSISTANT-1",
+        "T-PROJECT-LAB-ASSISTANT-2"
+      ],
+      "periodCount": 3,
+      "type": "lab",
+      "roomIds": [
+        "LAB-B1",
+        "LAB-B2"
+      ]
+    },
+    {
+      "key": "III-CSE-C-LIBRARY",
+      "classIds": [
+        "III-CSE-C"
+      ],
+      "subjectId": "LIBRARY",
+      "subjectName": "Library",
+      "subjectCode": "LIB",
+      "teacherIds": [],
+      "periodCount": 1,
+      "type": "library"
+    },
+    {
+      "key": "III-CSE-D-CNS-1",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-D-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-CNS-2",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-D-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-CNS-3",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-D-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-CNS-4",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-D-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-CNS-5",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-CNS",
+      "subjectName": "Computer Networks",
+      "subjectCode": "CNS",
+      "teacherIds": [
+        "T-III-CSE-D-CNS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-DBMS-1",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-DBMS",
+      "subjectName": "Database Systems",
+      "subjectCode": "DBMS",
+      "teacherIds": [
+        "T-III-CSE-D-DBMS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-DBMS-2",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-DBMS",
+      "subjectName": "Database Systems",
+      "subjectCode": "DBMS",
+      "teacherIds": [
+        "T-III-CSE-D-DBMS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-DBMS-3",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-DBMS",
+      "subjectName": "Database Systems",
+      "subjectCode": "DBMS",
+      "teacherIds": [
+        "T-III-CSE-D-DBMS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-DBMS-4",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-DBMS",
+      "subjectName": "Database Systems",
+      "subjectCode": "DBMS",
+      "teacherIds": [
+        "T-III-CSE-D-DBMS"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-DAA-1",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-DAA",
+      "subjectName": "Design and Analysis of Algorithms",
+      "subjectCode": "DAA",
+      "teacherIds": [
+        "T-III-CSE-D-DAA"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-DAA-2",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-DAA",
+      "subjectName": "Design and Analysis of Algorithms",
+      "subjectCode": "DAA",
+      "teacherIds": [
+        "T-III-CSE-D-DAA"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-DAA-3",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-DAA",
+      "subjectName": "Design and Analysis of Algorithms",
+      "subjectCode": "DAA",
+      "teacherIds": [
+        "T-III-CSE-D-DAA"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-DAA-4",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-DAA",
+      "subjectName": "Design and Analysis of Algorithms",
+      "subjectCode": "DAA",
+      "teacherIds": [
+        "T-III-CSE-D-DAA"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-SE-1",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-SE",
+      "subjectName": "Software Engineering",
+      "subjectCode": "SE",
+      "teacherIds": [
+        "T-III-CSE-D-SE"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-SE-2",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-SE",
+      "subjectName": "Software Engineering",
+      "subjectCode": "SE",
+      "teacherIds": [
+        "T-III-CSE-D-SE"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-SE-3",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-SE",
+      "subjectName": "Software Engineering",
+      "subjectCode": "SE",
+      "teacherIds": [
+        "T-III-CSE-D-SE"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-SE-4",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-SE",
+      "subjectName": "Software Engineering",
+      "subjectCode": "SE",
+      "teacherIds": [
+        "T-III-CSE-D-SE"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-AI-1",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-AI",
+      "subjectName": "Artificial Intelligence",
+      "subjectCode": "AI",
+      "teacherIds": [
+        "T-III-CSE-D-AI"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-AI-2",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-AI",
+      "subjectName": "Artificial Intelligence",
+      "subjectCode": "AI",
+      "teacherIds": [
+        "T-III-CSE-D-AI"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-AI-3",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-AI",
+      "subjectName": "Artificial Intelligence",
+      "subjectCode": "AI",
+      "teacherIds": [
+        "T-III-CSE-D-AI"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-AI-4",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "SUB-AI",
+      "subjectName": "Artificial Intelligence",
+      "subjectCode": "AI",
+      "teacherIds": [
+        "T-III-CSE-D-AI"
+      ],
+      "periodCount": 1,
+      "type": "theory"
+    },
+    {
+      "key": "III-CSE-D-NETWORKS-LAB",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "LAB-NETWORKS-LAB",
+      "subjectName": "Networks Lab",
+      "subjectCode": "NETWORKS-LAB",
+      "teacherIds": [
+        "T-NETWORKS-LAB-MAIN",
+        "T-NETWORKS-LAB-ASSISTANT-1",
+        "T-NETWORKS-LAB-ASSISTANT-2"
+      ],
+      "periodCount": 3,
+      "type": "lab",
+      "roomIds": [
+        "LAB-A1",
+        "LAB-A2"
+      ]
+    },
+    {
+      "key": "III-CSE-D-PROJECT-LAB",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "LAB-PROJECT-LAB",
+      "subjectName": "Project Lab",
+      "subjectCode": "PROJECT-LAB",
+      "teacherIds": [
+        "T-PROJECT-LAB-MAIN",
+        "T-PROJECT-LAB-ASSISTANT-1",
+        "T-PROJECT-LAB-ASSISTANT-2"
+      ],
+      "periodCount": 3,
+      "type": "lab",
+      "roomIds": [
+        "LAB-B1",
+        "LAB-B2"
+      ]
+    },
+    {
+      "key": "III-CSE-D-LIBRARY",
+      "classIds": [
+        "III-CSE-D"
+      ],
+      "subjectId": "LIBRARY",
+      "subjectName": "Library",
+      "subjectCode": "LIB",
+      "teacherIds": [],
+      "periodCount": 1,
+      "type": "library"
+    },
+    {
+      "key": "III-CSE-PE-1",
+      "classIds": [
+        "III-CSE-A",
+        "III-CSE-B",
+        "III-CSE-C",
+        "III-CSE-D"
+      ],
+      "subjectId": "ELECTIVE-PE",
+      "subjectName": "Professional Elective",
+      "subjectCode": "PE",
+      "teacherIds": [
+        "T-ELECTIVE-PE"
+      ],
+      "periodCount": 1,
+      "type": "elective",
+      "alignmentKey": "III-CSE-PE-1"
+    },
+    {
+      "key": "III-CSE-PE-2",
+      "classIds": [
+        "III-CSE-A",
+        "III-CSE-B",
+        "III-CSE-C",
+        "III-CSE-D"
+      ],
+      "subjectId": "ELECTIVE-PE",
+      "subjectName": "Professional Elective",
+      "subjectCode": "PE",
+      "teacherIds": [
+        "T-ELECTIVE-PE"
+      ],
+      "periodCount": 1,
+      "type": "elective",
+      "alignmentKey": "III-CSE-PE-2"
+    },
+    {
+      "key": "III-CSE-PE-3",
+      "classIds": [
+        "III-CSE-A",
+        "III-CSE-B",
+        "III-CSE-C",
+        "III-CSE-D"
+      ],
+      "subjectId": "ELECTIVE-PE",
+      "subjectName": "Professional Elective",
+      "subjectCode": "PE",
+      "teacherIds": [
+        "T-ELECTIVE-PE"
+      ],
+      "periodCount": 1,
+      "type": "elective",
+      "alignmentKey": "III-CSE-PE-3"
+    },
+    {
+      "key": "III-CSE-PE-4",
+      "classIds": [
+        "III-CSE-A",
+        "III-CSE-B",
+        "III-CSE-C",
+        "III-CSE-D"
+      ],
+      "subjectId": "ELECTIVE-PE",
+      "subjectName": "Professional Elective",
+      "subjectCode": "PE",
+      "teacherIds": [
+        "T-ELECTIVE-PE"
+      ],
+      "periodCount": 1,
+      "type": "elective",
+      "alignmentKey": "III-CSE-PE-4"
+    },
+    {
+      "key": "III-CSE-OE-1",
+      "classIds": [
+        "III-CSE-A",
+        "III-CSE-B",
+        "III-CSE-C",
+        "III-CSE-D"
+      ],
+      "subjectId": "ELECTIVE-OE",
+      "subjectName": "Open Elective",
+      "subjectCode": "OE",
+      "teacherIds": [
+        "T-ELECTIVE-OE"
+      ],
+      "periodCount": 1,
+      "type": "elective",
+      "alignmentKey": "III-CSE-OE-1"
+    },
+    {
+      "key": "III-CSE-OE-2",
+      "classIds": [
+        "III-CSE-A",
+        "III-CSE-B",
+        "III-CSE-C",
+        "III-CSE-D"
+      ],
+      "subjectId": "ELECTIVE-OE",
+      "subjectName": "Open Elective",
+      "subjectCode": "OE",
+      "teacherIds": [
+        "T-ELECTIVE-OE"
+      ],
+      "periodCount": 1,
+      "type": "elective",
+      "alignmentKey": "III-CSE-OE-2"
+    },
+    {
+      "key": "III-CSE-OE-3",
+      "classIds": [
+        "III-CSE-A",
+        "III-CSE-B",
+        "III-CSE-C",
+        "III-CSE-D"
+      ],
+      "subjectId": "ELECTIVE-OE",
+      "subjectName": "Open Elective",
+      "subjectCode": "OE",
+      "teacherIds": [
+        "T-ELECTIVE-OE"
+      ],
+      "periodCount": 1,
+      "type": "elective",
+      "alignmentKey": "III-CSE-OE-3"
+    },
+    {
+      "key": "III-CSE-OE-4",
+      "classIds": [
+        "III-CSE-A",
+        "III-CSE-B",
+        "III-CSE-C",
+        "III-CSE-D"
+      ],
+      "subjectId": "ELECTIVE-OE",
+      "subjectName": "Open Elective",
+      "subjectCode": "OE",
+      "teacherIds": [
+        "T-ELECTIVE-OE"
+      ],
+      "periodCount": 1,
+      "type": "elective",
+      "alignmentKey": "III-CSE-OE-4"
+    }
+  ],
+  "teachers": [
+    {
+      "id": "T-NETWORKS-LAB-MAIN",
+      "name": "NETWORKS-LAB faculty 1",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-NETWORKS-LAB-ASSISTANT-1",
+      "name": "NETWORKS-LAB faculty 2",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-NETWORKS-LAB-ASSISTANT-2",
+      "name": "NETWORKS-LAB faculty 3",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-PROJECT-LAB-MAIN",
+      "name": "PROJECT-LAB faculty 1",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-PROJECT-LAB-ASSISTANT-1",
+      "name": "PROJECT-LAB faculty 2",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-PROJECT-LAB-ASSISTANT-2",
+      "name": "PROJECT-LAB faculty 3",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-A-CNS",
+      "name": "Computer Networks teacher (III CSE-A)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-A-DBMS",
+      "name": "Database Systems teacher (III CSE-A)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-A-DAA",
+      "name": "Design and Analysis of Algorithms teacher (III CSE-A)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-A-SE",
+      "name": "Software Engineering teacher (III CSE-A)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-A-AI",
+      "name": "Artificial Intelligence teacher (III CSE-A)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-B-CNS",
+      "name": "Computer Networks teacher (III CSE-B)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-B-DBMS",
+      "name": "Database Systems teacher (III CSE-B)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-B-DAA",
+      "name": "Design and Analysis of Algorithms teacher (III CSE-B)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-B-SE",
+      "name": "Software Engineering teacher (III CSE-B)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-B-AI",
+      "name": "Artificial Intelligence teacher (III CSE-B)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-C-CNS",
+      "name": "Computer Networks teacher (III CSE-C)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-C-DBMS",
+      "name": "Database Systems teacher (III CSE-C)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-C-DAA",
+      "name": "Design and Analysis of Algorithms teacher (III CSE-C)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-C-SE",
+      "name": "Software Engineering teacher (III CSE-C)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-C-AI",
+      "name": "Artificial Intelligence teacher (III CSE-C)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-D-CNS",
+      "name": "Computer Networks teacher (III CSE-D)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-D-DBMS",
+      "name": "Database Systems teacher (III CSE-D)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-D-DAA",
+      "name": "Design and Analysis of Algorithms teacher (III CSE-D)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-D-SE",
+      "name": "Software Engineering teacher (III CSE-D)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-III-CSE-D-AI",
+      "name": "Artificial Intelligence teacher (III CSE-D)",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-ELECTIVE-PE",
+      "name": "Professional Elective coordinator",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    },
+    {
+      "id": "T-ELECTIVE-OE",
+      "name": "Open Elective coordinator",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "firstPeriodLimit": 1,
+      "maxPerDay": 6,
+      "maxPerWeek": 30
+    }
+  ],
+  "rooms": [
+    {
+      "id": "CLASS-A",
+      "name": "Section room 1",
+      "type": "classroom",
+      "year": 3,
+      "capacity": 60,
+      "active": true
+    },
+    {
+      "id": "CLASS-B",
+      "name": "Section room 2",
+      "type": "classroom",
+      "year": 3,
+      "capacity": 60,
+      "active": true
+    },
+    {
+      "id": "CLASS-C",
+      "name": "Section room 3",
+      "type": "classroom",
+      "year": 3,
+      "capacity": 60,
+      "active": true
+    },
+    {
+      "id": "CLASS-D",
+      "name": "Section room 4",
+      "type": "classroom",
+      "year": 3,
+      "capacity": 60,
+      "active": true
+    },
+    {
+      "id": "LAB-A1",
+      "name": "LAB-A1",
+      "type": "lab",
+      "capacity": 60,
+      "active": true
+    },
+    {
+      "id": "LAB-A2",
+      "name": "LAB-A2",
+      "type": "lab",
+      "capacity": 60,
+      "active": true
+    },
+    {
+      "id": "LAB-B1",
+      "name": "LAB-B1",
+      "type": "lab",
+      "capacity": 60,
+      "active": true
+    },
+    {
+      "id": "LAB-B2",
+      "name": "LAB-B2",
+      "type": "lab",
+      "capacity": 60,
+      "active": true
+    }
+  ],
+  "labVenues": [
+    {
+      "id": "POOL-A",
+      "name": "CS Lab Pair A",
+      "active": true,
+      "roomIds": [
+        "LAB-A1",
+        "LAB-A2"
+      ],
+      "years": [
+        3
+      ]
+    },
+    {
+      "id": "POOL-B",
+      "name": "CS Lab Pair B",
+      "active": true,
+      "roomIds": [
+        "LAB-B1",
+        "LAB-B2"
+      ],
+      "years": [
+        3
+      ]
+    }
+  ],
+  "secondPersons": [
+    {
+      "id": "T-NETWORKS-LAB-MAIN"
+    },
+    {
+      "id": "T-NETWORKS-LAB-ASSISTANT-1"
+    },
+    {
+      "id": "T-NETWORKS-LAB-ASSISTANT-2"
+    },
+    {
+      "id": "T-PROJECT-LAB-MAIN"
+    },
+    {
+      "id": "T-PROJECT-LAB-ASSISTANT-1"
+    },
+    {
+      "id": "T-PROJECT-LAB-ASSISTANT-2"
+    },
+    {
+      "id": "T-III-CSE-A-CNS"
+    },
+    {
+      "id": "T-III-CSE-A-DBMS"
+    },
+    {
+      "id": "T-III-CSE-A-DAA"
+    },
+    {
+      "id": "T-III-CSE-A-SE"
+    },
+    {
+      "id": "T-III-CSE-A-AI"
+    },
+    {
+      "id": "T-III-CSE-B-CNS"
+    },
+    {
+      "id": "T-III-CSE-B-DBMS"
+    },
+    {
+      "id": "T-III-CSE-B-DAA"
+    },
+    {
+      "id": "T-III-CSE-B-SE"
+    },
+    {
+      "id": "T-III-CSE-B-AI"
+    },
+    {
+      "id": "T-III-CSE-C-CNS"
+    },
+    {
+      "id": "T-III-CSE-C-DBMS"
+    },
+    {
+      "id": "T-III-CSE-C-DAA"
+    },
+    {
+      "id": "T-III-CSE-C-SE"
+    },
+    {
+      "id": "T-III-CSE-C-AI"
+    },
+    {
+      "id": "T-III-CSE-D-CNS"
+    },
+    {
+      "id": "T-III-CSE-D-DBMS"
+    },
+    {
+      "id": "T-III-CSE-D-DAA"
+    },
+    {
+      "id": "T-III-CSE-D-SE"
+    },
+    {
+      "id": "T-III-CSE-D-AI"
+    },
+    {
+      "id": "T-ELECTIVE-PE"
+    },
+    {
+      "id": "T-ELECTIVE-OE"
+    }
+  ],
+  "electiveBlocks": [],
+  "labPrecheck": [],
+  "labTeamPrecheck": [],
+  "lockedCells": [],
+  "blockedSlots": [],
+  "fixedEvents": [],
+  "previous": [],
+  "rules": [
+    {
+      "id": "RULE-WEEKLY-36",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "semester",
+      "scope_ref": "6",
+      "rule_code": "weekly_periods_match",
+      "params": {
+        "require_full_grid": true
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-FIRST-HOUR-DEVI-LIKE",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-III-CSE-A-CNS",
+      "rule_code": "first_hour_caps",
+      "params": {
+        "max_theory": 1,
+        "max_lab": 0,
+        "max_total": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-NEVER-FIRST",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-III-CSE-B-DBMS",
+      "rule_code": "never_first_hour",
+      "params": {
+        "period": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-ONE-LAB-T-NETWORKS-LAB-MAIN",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-NETWORKS-LAB-MAIN",
+      "rule_code": "one_lab_per_day",
+      "params": {
+        "max": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-LAB-REST-T-NETWORKS-LAB-MAIN",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-NETWORKS-LAB-MAIN",
+      "rule_code": "free_period_after_lab",
+      "params": {
+        "periods": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-ONE-LAB-T-NETWORKS-LAB-ASSISTANT-1",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-NETWORKS-LAB-ASSISTANT-1",
+      "rule_code": "one_lab_per_day",
+      "params": {
+        "max": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-LAB-REST-T-NETWORKS-LAB-ASSISTANT-1",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-NETWORKS-LAB-ASSISTANT-1",
+      "rule_code": "free_period_after_lab",
+      "params": {
+        "periods": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-ONE-LAB-T-NETWORKS-LAB-ASSISTANT-2",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-NETWORKS-LAB-ASSISTANT-2",
+      "rule_code": "one_lab_per_day",
+      "params": {
+        "max": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-LAB-REST-T-NETWORKS-LAB-ASSISTANT-2",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-NETWORKS-LAB-ASSISTANT-2",
+      "rule_code": "free_period_after_lab",
+      "params": {
+        "periods": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-ONE-LAB-T-PROJECT-LAB-MAIN",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-PROJECT-LAB-MAIN",
+      "rule_code": "one_lab_per_day",
+      "params": {
+        "max": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-LAB-REST-T-PROJECT-LAB-MAIN",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-PROJECT-LAB-MAIN",
+      "rule_code": "free_period_after_lab",
+      "params": {
+        "periods": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-ONE-LAB-T-PROJECT-LAB-ASSISTANT-1",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-PROJECT-LAB-ASSISTANT-1",
+      "rule_code": "one_lab_per_day",
+      "params": {
+        "max": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-LAB-REST-T-PROJECT-LAB-ASSISTANT-1",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-PROJECT-LAB-ASSISTANT-1",
+      "rule_code": "free_period_after_lab",
+      "params": {
+        "periods": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-ONE-LAB-T-PROJECT-LAB-ASSISTANT-2",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-PROJECT-LAB-ASSISTANT-2",
+      "rule_code": "one_lab_per_day",
+      "params": {
+        "max": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-LAB-REST-T-PROJECT-LAB-ASSISTANT-2",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-PROJECT-LAB-ASSISTANT-2",
+      "rule_code": "free_period_after_lab",
+      "params": {
+        "periods": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-TEACHER-GAPS",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-III-CSE-A-CNS",
+      "rule_code": "no_back_to_back",
+      "params": {
+        "exception_days": 1
+      },
+      "mode": "preferred",
+      "weight": 80,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-ELECTIVES-SYNC",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "semester",
+      "scope_ref": "6",
+      "rule_code": "elective_sync",
+      "params": {
+        "section_ids": [
+          "III-CSE-A",
+          "III-CSE-B",
+          "III-CSE-C",
+          "III-CSE-D"
+        ],
+        "groups": [
+          "ELECTIVE-PE",
+          "ELECTIVE-OE"
+        ]
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-LIBRARY-III-CSE-A",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "section",
+      "scope_ref": "III-CSE-A",
+      "rule_code": "library_once",
+      "params": {
+        "periods_per_week": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-LIBRARY-III-CSE-B",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "section",
+      "scope_ref": "III-CSE-B",
+      "rule_code": "library_once",
+      "params": {
+        "periods_per_week": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-LIBRARY-III-CSE-C",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "section",
+      "scope_ref": "III-CSE-C",
+      "rule_code": "library_once",
+      "params": {
+        "periods_per_week": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-LIBRARY-III-CSE-D",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "section",
+      "scope_ref": "III-CSE-D",
+      "rule_code": "library_once",
+      "params": {
+        "periods_per_week": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-LABS-START",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "semester",
+      "scope_ref": "6",
+      "rule_code": "lab_start_slots",
+      "params": {
+        "starts": [
+          1,
+          4
+        ]
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-SUBJECT-SPACING",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "semester",
+      "scope_ref": "6",
+      "rule_code": "subject_once_per_day",
+      "params": {
+        "max_per_day": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-CNS-WINDOW",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-III-CSE-A-CNS",
+      "rule_code": "availability_window",
+      "params": {
+        "days": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "unavailable_periods": [
+          1
+        ]
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-DBMS-REQUIRED",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-III-CSE-B-DBMS",
+      "rule_code": "required_slot",
+      "params": {
+        "slots": [
+          {
+            "day": 2,
+            "period": 3
+          }
+        ]
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-EXTENDED-DAY",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "teacher",
+      "scope_ref": "T-III-CSE-D-AI",
+      "rule_code": "finish_by",
+      "params": {
+        "last_period": 5,
+        "extended_to": 6,
+        "extended_days": 1
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    },
+    {
+      "id": "RULE-LAB-ROOM-POOL",
+      "department": "CSE",
+      "programme": "B.Tech",
+      "academic_year": "SAMPLE",
+      "year_of_study": 3,
+      "semester": 6,
+      "scope_type": "semester",
+      "scope_ref": "6",
+      "rule_code": "lab_room_lock",
+      "params": {
+        "pools": [
+          {
+            "rooms": [
+              "LAB-A1",
+              "LAB-A2"
+            ]
+          },
+          {
+            "rooms": [
+              "LAB-B1",
+              "LAB-B2"
+            ]
+          }
+        ]
+      },
+      "mode": "strict",
+      "weight": 0,
+      "status": "active",
+      "source": "sample_fixture"
+    }
+  ],
+  "allowBestEffort": false,
+  "weights": {
+    "teacherGaps": 0,
+    "sameSubjectPerDay": 3,
+    "stability": 5
+  },
+  "timeLimitSeconds": 30,
+  "randomSeed": 42
+}

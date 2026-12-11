@@ -1,0 +1,857 @@
+{
+  "source": {
+    "program": "B.Tech CSE",
+    "academicYear": "2026-2027",
+    "year": 3,
+    "semester": 5,
+    "sections": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "classrooms": [
+      "104",
+      "105",
+      "116"
+    ],
+    "sampleOnlyLabs": [
+      "SAMPLE-DBMS-LAB",
+      "SAMPLE-CN-LAB"
+    ],
+    "teachers": [
+      "Suneetha",
+      "Maya",
+      "Keerthi",
+      "pragnya",
+      "Haritha",
+      "jalu",
+      "heera",
+      "wor",
+      "ganesh",
+      "Pallavi",
+      "holmes",
+      "lucky",
+      "harsha",
+      "anitha",
+      "Megan",
+      "Arjun",
+      "Hari",
+      "Kavya",
+      "Ali",
+      "Dhruthi",
+      "Lalitha",
+      "Muhamad",
+      "Navya",
+      "johu",
+      "Eshwar",
+      "Balu",
+      "uri",
+      "Mahesh"
+    ],
+    "savedPeriodsPerDay": 5,
+    "effectiveSampleSettings": {
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "periodsPerDay": 6,
+      "lunchAfter": 3
+    },
+    "sampleOnlyCompromises": [
+      "Teaching day extended from 5 to 6 periods so afternoon three-period labs fit.",
+      "Best-effort generation relaxed Lalitha's saved availability for CN in Year III B; the assigned lab teachers had no common three-period slot.",
+      "Best-effort generation relaxed Haritha's saved availability for CN in Year III C; the assigned lab teachers had no common three-period slot."
+    ]
+  },
+  "taskCount": 64,
+  "ruleCount": 0,
+  "result": {
+    "status": "feasible",
+    "bestEffort": true,
+    "solveTimeMs": 21,
+    "events": [
+      {
+        "key": "4:B:1",
+        "subjectName": "CN",
+        "section": "B",
+        "day": "Monday",
+        "period": 1,
+        "periodCount": 3,
+        "teacherNames": [
+          "Dhruthi",
+          "Lalitha",
+          "Muhamad"
+        ],
+        "room": "SAMPLE-CN-LAB"
+      },
+      {
+        "key": "2:D:1",
+        "subjectName": "DBMS",
+        "section": "D",
+        "day": "Tuesday",
+        "period": 4,
+        "periodCount": 3,
+        "teacherNames": [
+          "Keerthi",
+          "harsha",
+          "anitha"
+        ],
+        "room": "SAMPLE-DBMS-LAB"
+      },
+      {
+        "key": "4:C:1",
+        "subjectName": "CN",
+        "section": "C",
+        "day": "Saturday",
+        "period": 1,
+        "periodCount": 3,
+        "teacherNames": [
+          "Navya",
+          "Haritha",
+          "johu"
+        ],
+        "room": "SAMPLE-CN-LAB"
+      },
+      {
+        "key": "4:A:1",
+        "subjectName": "CN",
+        "section": "A",
+        "day": "Wednesday",
+        "period": 4,
+        "periodCount": 3,
+        "teacherNames": [
+          "Kavya",
+          "Hari",
+          "Ali"
+        ],
+        "room": "SAMPLE-CN-LAB"
+      },
+      {
+        "key": "2:A:1",
+        "subjectName": "DBMS",
+        "section": "A",
+        "day": "Monday",
+        "period": 4,
+        "periodCount": 3,
+        "teacherNames": [
+          "Maya",
+          "Haritha",
+          "jalu"
+        ],
+        "room": "SAMPLE-DBMS-LAB"
+      },
+      {
+        "key": "2:B:1",
+        "subjectName": "DBMS",
+        "section": "B",
+        "day": "Thursday",
+        "period": 1,
+        "periodCount": 3,
+        "teacherNames": [
+          "heera",
+          "wor",
+          "ganesh"
+        ],
+        "room": "SAMPLE-DBMS-LAB"
+      },
+      {
+        "key": "4:D:1",
+        "subjectName": "CN",
+        "section": "D",
+        "day": "Saturday",
+        "period": 4,
+        "periodCount": 3,
+        "teacherNames": [
+          "Eshwar",
+          "Balu",
+          "uri"
+        ],
+        "room": "SAMPLE-CN-LAB"
+      },
+      {
+        "key": "2:C:1",
+        "subjectName": "DBMS",
+        "section": "C",
+        "day": "Wednesday",
+        "period": 4,
+        "periodCount": 3,
+        "teacherNames": [
+          "Pallavi",
+          "holmes",
+          "lucky"
+        ],
+        "room": "SAMPLE-DBMS-LAB"
+      },
+      {
+        "key": "5:A:1",
+        "subjectName": "AI",
+        "section": "A",
+        "day": "Tuesday",
+        "period": 2,
+        "periodCount": 1,
+        "teacherNames": [
+          "Navya"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "5:A:4",
+        "subjectName": "AI",
+        "section": "A",
+        "day": "Thursday",
+        "period": 2,
+        "periodCount": 1,
+        "teacherNames": [
+          "Navya"
+        ],
+        "room": "105"
+      },
+      {
+        "key": "5:A:3",
+        "subjectName": "AI",
+        "section": "A",
+        "day": "Monday",
+        "period": 2,
+        "periodCount": 1,
+        "teacherNames": [
+          "Navya"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "5:A:2",
+        "subjectName": "AI",
+        "section": "A",
+        "day": "Thursday",
+        "period": 3,
+        "periodCount": 1,
+        "teacherNames": [
+          "Navya"
+        ],
+        "room": "105"
+      },
+      {
+        "key": "3:D:4",
+        "subjectName": "CD",
+        "section": "D",
+        "day": "Thursday",
+        "period": 5,
+        "periodCount": 1,
+        "teacherNames": [
+          "Hari"
+        ],
+        "room": "105"
+      },
+      {
+        "key": "3:D:1",
+        "subjectName": "CD",
+        "section": "D",
+        "day": "Saturday",
+        "period": 3,
+        "periodCount": 1,
+        "teacherNames": [
+          "Hari"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "3:D:3",
+        "subjectName": "CD",
+        "section": "D",
+        "day": "Friday",
+        "period": 2,
+        "periodCount": 1,
+        "teacherNames": [
+          "Hari"
+        ],
+        "room": "105"
+      },
+      {
+        "key": "3:D:2",
+        "subjectName": "CD",
+        "section": "D",
+        "day": "Tuesday",
+        "period": 3,
+        "periodCount": 1,
+        "teacherNames": [
+          "Hari"
+        ],
+        "room": "116"
+      },
+      {
+        "key": "3:B:3",
+        "subjectName": "CD",
+        "section": "B",
+        "day": "Wednesday",
+        "period": 6,
+        "periodCount": 1,
+        "teacherNames": [
+          "Arjun"
+        ],
+        "room": "116"
+      },
+      {
+        "key": "C:library",
+        "subjectName": "Library",
+        "section": "C",
+        "day": "Friday",
+        "period": 5,
+        "periodCount": 1,
+        "teacherNames": [],
+        "room": null
+      },
+      {
+        "key": "5:C:2",
+        "subjectName": "AI",
+        "section": "C",
+        "day": "Wednesday",
+        "period": 3,
+        "periodCount": 1,
+        "teacherNames": [
+          "Maya"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "1:D:4",
+        "subjectName": "OS",
+        "section": "D",
+        "day": "Thursday",
+        "period": 4,
+        "periodCount": 1,
+        "teacherNames": [
+          "pragnya"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "1:B:3",
+        "subjectName": "OS",
+        "section": "B",
+        "day": "Friday",
+        "period": 6,
+        "periodCount": 1,
+        "teacherNames": [
+          "Maya"
+        ],
+        "room": "116"
+      },
+      {
+        "key": "5:B:2",
+        "subjectName": "AI",
+        "section": "B",
+        "day": "Thursday",
+        "period": 6,
+        "periodCount": 1,
+        "teacherNames": [
+          "Pallavi"
+        ],
+        "room": "105"
+      },
+      {
+        "key": "1:A:2",
+        "subjectName": "OS",
+        "section": "A",
+        "day": "Tuesday",
+        "period": 6,
+        "periodCount": 1,
+        "teacherNames": [
+          "Suneetha"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "A:counselling",
+        "subjectName": "Counselling",
+        "section": "A",
+        "day": "Tuesday",
+        "period": 4,
+        "periodCount": 1,
+        "teacherNames": [],
+        "room": null
+      },
+      {
+        "key": "D:counselling",
+        "subjectName": "Counselling",
+        "section": "D",
+        "day": "Monday",
+        "period": 2,
+        "periodCount": 1,
+        "teacherNames": [],
+        "room": null
+      },
+      {
+        "key": "1:D:2",
+        "subjectName": "OS",
+        "section": "D",
+        "day": "Tuesday",
+        "period": 1,
+        "periodCount": 1,
+        "teacherNames": [
+          "pragnya"
+        ],
+        "room": "116"
+      },
+      {
+        "key": "1:D:1",
+        "subjectName": "OS",
+        "section": "D",
+        "day": "Friday",
+        "period": 5,
+        "periodCount": 1,
+        "teacherNames": [
+          "pragnya"
+        ],
+        "room": "105"
+      },
+      {
+        "key": "5:D:1",
+        "subjectName": "AI",
+        "section": "D",
+        "day": "Wednesday",
+        "period": 4,
+        "periodCount": 1,
+        "teacherNames": [
+          "Mahesh"
+        ],
+        "room": "116"
+      },
+      {
+        "key": "3:A:1",
+        "subjectName": "CD",
+        "section": "A",
+        "day": "Thursday",
+        "period": 6,
+        "periodCount": 1,
+        "teacherNames": [
+          "Megan"
+        ],
+        "room": "116"
+      },
+      {
+        "key": "1:D:3",
+        "subjectName": "OS",
+        "section": "D",
+        "day": "Friday",
+        "period": 4,
+        "periodCount": 1,
+        "teacherNames": [
+          "pragnya"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "3:B:2",
+        "subjectName": "CD",
+        "section": "B",
+        "day": "Saturday",
+        "period": 2,
+        "periodCount": 1,
+        "teacherNames": [
+          "Arjun"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "1:C:3",
+        "subjectName": "OS",
+        "section": "C",
+        "day": "Thursday",
+        "period": 1,
+        "periodCount": 1,
+        "teacherNames": [
+          "Keerthi"
+        ],
+        "room": "116"
+      },
+      {
+        "key": "3:B:1",
+        "subjectName": "CD",
+        "section": "B",
+        "day": "Friday",
+        "period": 4,
+        "periodCount": 1,
+        "teacherNames": [
+          "Arjun"
+        ],
+        "room": "116"
+      },
+      {
+        "key": "1:C:1",
+        "subjectName": "OS",
+        "section": "C",
+        "day": "Friday",
+        "period": 2,
+        "periodCount": 1,
+        "teacherNames": [
+          "Keerthi"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "5:C:3",
+        "subjectName": "AI",
+        "section": "C",
+        "day": "Thursday",
+        "period": 3,
+        "periodCount": 1,
+        "teacherNames": [
+          "Maya"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "5:C:4",
+        "subjectName": "AI",
+        "section": "C",
+        "day": "Friday",
+        "period": 3,
+        "periodCount": 1,
+        "teacherNames": [
+          "Maya"
+        ],
+        "room": "105"
+      },
+      {
+        "key": "1:B:2",
+        "subjectName": "OS",
+        "section": "B",
+        "day": "Wednesday",
+        "period": 1,
+        "periodCount": 1,
+        "teacherNames": [
+          "Maya"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "5:D:4",
+        "subjectName": "AI",
+        "section": "D",
+        "day": "Tuesday",
+        "period": 2,
+        "periodCount": 1,
+        "teacherNames": [
+          "Mahesh"
+        ],
+        "room": "105"
+      },
+      {
+        "key": "1:A:4",
+        "subjectName": "OS",
+        "section": "A",
+        "day": "Tuesday",
+        "period": 5,
+        "periodCount": 1,
+        "teacherNames": [
+          "Suneetha"
+        ],
+        "room": "116"
+      },
+      {
+        "key": "1:C:2",
+        "subjectName": "OS",
+        "section": "C",
+        "day": "Wednesday",
+        "period": 2,
+        "periodCount": 1,
+        "teacherNames": [
+          "Keerthi"
+        ],
+        "room": "105"
+      },
+      {
+        "key": "B:counselling",
+        "subjectName": "Counselling",
+        "section": "B",
+        "day": "Tuesday",
+        "period": 4,
+        "periodCount": 1,
+        "teacherNames": [],
+        "room": null
+      },
+      {
+        "key": "3:A:2",
+        "subjectName": "CD",
+        "section": "A",
+        "day": "Saturday",
+        "period": 1,
+        "periodCount": 1,
+        "teacherNames": [
+          "Megan"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "5:D:2",
+        "subjectName": "AI",
+        "section": "D",
+        "day": "Monday",
+        "period": 5,
+        "periodCount": 1,
+        "teacherNames": [
+          "Mahesh"
+        ],
+        "room": "116"
+      },
+      {
+        "key": "3:A:3",
+        "subjectName": "CD",
+        "section": "A",
+        "day": "Saturday",
+        "period": 3,
+        "periodCount": 1,
+        "teacherNames": [
+          "Megan"
+        ],
+        "room": "116"
+      },
+      {
+        "key": "1:C:4",
+        "subjectName": "OS",
+        "section": "C",
+        "day": "Monday",
+        "period": 3,
+        "periodCount": 1,
+        "teacherNames": [
+          "Keerthi"
+        ],
+        "room": "105"
+      },
+      {
+        "key": "3:C:3",
+        "subjectName": "CD",
+        "section": "C",
+        "day": "Tuesday",
+        "period": 3,
+        "periodCount": 1,
+        "teacherNames": [
+          "Suneetha"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "A:library",
+        "subjectName": "Library",
+        "section": "A",
+        "day": "Saturday",
+        "period": 4,
+        "periodCount": 1,
+        "teacherNames": [],
+        "room": null
+      },
+      {
+        "key": "C:counselling",
+        "subjectName": "Counselling",
+        "section": "C",
+        "day": "Monday",
+        "period": 1,
+        "periodCount": 1,
+        "teacherNames": [],
+        "room": null
+      },
+      {
+        "key": "1:B:1",
+        "subjectName": "OS",
+        "section": "B",
+        "day": "Saturday",
+        "period": 5,
+        "periodCount": 1,
+        "teacherNames": [
+          "Maya"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "5:B:4",
+        "subjectName": "AI",
+        "section": "B",
+        "day": "Tuesday",
+        "period": 1,
+        "periodCount": 1,
+        "teacherNames": [
+          "Pallavi"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "D:library",
+        "subjectName": "Library",
+        "section": "D",
+        "day": "Monday",
+        "period": 3,
+        "periodCount": 1,
+        "teacherNames": [],
+        "room": null
+      },
+      {
+        "key": "5:B:1",
+        "subjectName": "AI",
+        "section": "B",
+        "day": "Tuesday",
+        "period": 6,
+        "periodCount": 1,
+        "teacherNames": [
+          "Pallavi"
+        ],
+        "room": "105"
+      },
+      {
+        "key": "1:B:4",
+        "subjectName": "OS",
+        "section": "B",
+        "day": "Tuesday",
+        "period": 3,
+        "periodCount": 1,
+        "teacherNames": [
+          "Maya"
+        ],
+        "room": "105"
+      },
+      {
+        "key": "5:D:3",
+        "subjectName": "AI",
+        "section": "D",
+        "day": "Thursday",
+        "period": 6,
+        "periodCount": 1,
+        "teacherNames": [
+          "Mahesh"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "1:A:1",
+        "subjectName": "OS",
+        "section": "A",
+        "day": "Friday",
+        "period": 2,
+        "periodCount": 1,
+        "teacherNames": [
+          "Suneetha"
+        ],
+        "room": "116"
+      },
+      {
+        "key": "1:A:3",
+        "subjectName": "OS",
+        "section": "A",
+        "day": "Saturday",
+        "period": 2,
+        "periodCount": 1,
+        "teacherNames": [
+          "Suneetha"
+        ],
+        "room": "116"
+      },
+      {
+        "key": "3:C:2",
+        "subjectName": "CD",
+        "section": "C",
+        "day": "Friday",
+        "period": 4,
+        "periodCount": 1,
+        "teacherNames": [
+          "Suneetha"
+        ],
+        "room": "105"
+      },
+      {
+        "key": "3:A:4",
+        "subjectName": "CD",
+        "section": "A",
+        "day": "Saturday",
+        "period": 6,
+        "periodCount": 1,
+        "teacherNames": [
+          "Megan"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "3:C:4",
+        "subjectName": "CD",
+        "section": "C",
+        "day": "Tuesday",
+        "period": 4,
+        "periodCount": 1,
+        "teacherNames": [
+          "Suneetha"
+        ],
+        "room": "105"
+      },
+      {
+        "key": "5:B:3",
+        "subjectName": "AI",
+        "section": "B",
+        "day": "Saturday",
+        "period": 4,
+        "periodCount": 1,
+        "teacherNames": [
+          "Pallavi"
+        ],
+        "room": "105"
+      },
+      {
+        "key": "5:C:1",
+        "subjectName": "AI",
+        "section": "C",
+        "day": "Tuesday",
+        "period": 6,
+        "periodCount": 1,
+        "teacherNames": [
+          "Maya"
+        ],
+        "room": "116"
+      },
+      {
+        "key": "3:B:4",
+        "subjectName": "CD",
+        "section": "B",
+        "day": "Monday",
+        "period": 5,
+        "periodCount": 1,
+        "teacherNames": [
+          "Arjun"
+        ],
+        "room": "104"
+      },
+      {
+        "key": "3:C:1",
+        "subjectName": "CD",
+        "section": "C",
+        "day": "Wednesday",
+        "period": 1,
+        "periodCount": 1,
+        "teacherNames": [
+          "Suneetha"
+        ],
+        "room": "116"
+      },
+      {
+        "key": "B:library",
+        "subjectName": "Library",
+        "section": "B",
+        "day": "Friday",
+        "period": 3,
+        "periodCount": 1,
+        "teacherNames": [],
+        "room": null
+      }
+    ],
+    "notPlaced": [],
+    "warnings": [],
+    "localSolver": true,
+    "objective": 0
+  },
+  "verification": {
+    "valid": true,
+    "errors": [],
+    "warnings": []
+  }
+}
