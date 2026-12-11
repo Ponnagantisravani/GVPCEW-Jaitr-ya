@@ -16,6 +16,8 @@ export function checkGeneratedTimetable(input,result,{allowBestEffort=false}={})
  const errors=[],warnings=[],tasks=new Map((input.tasks||[]).map(task=>[String(task.key),task])),events=result?.events;
  if(!Array.isArray(events))return{valid:false,errors:['The solver response has no event list.'],warnings};
  const classes=new Map((input.classes||[]).map(cls=>[String(cls.id),cls]));
+ const teachers=new Map((input.teachers||[]).map(teacher=>[String(teacher.id),teacher]));
+ const rooms=new Map((input.rooms||[]).map(room=>[String(room.id),room]));
  const eventByKey=new Map();
  for(const event of events){
   const key=String(event.key),task=tasks.get(key);
@@ -24,31 +26,46 @@ export function checkGeneratedTimetable(input,result,{allowBestEffort=false}={})
   eventByKey.set(key,event);
   if(Number(event.periodCount)!==Number(task.periodCount)||String(event.subjectId)!==String(task.subjectId)||[...event.classIds||[]].map(String).sort().join('|')!==[...task.classIds||[]].map(String).sort().join('|'))errors.push(`${task.subjectName||key}: event does not match its saved assignment.`);
   if(!Array.isArray(event.teacherIds)||[...event.teacherIds].map(String).sort().join('|')!==[...task.teacherIds].map(String).sort().join('|'))errors.push(`${task.subjectName||key}: assigned teachers changed in the solver result.`);
+  if(task.type==='lab'&&(Number(task.periodCount)!==3||(task.teacherIds||[]).length!==3))errors.push(`${task.subjectName||key}: each lab needs one continuous three-period block and exactly one main teacher plus two assistants.`);
   if(!Number.isInteger(Number(event.day))||Number(event.day)<1||Number(event.day)>6||!Number.isInteger(Number(event.period))||Number(event.period)<1)errors.push(`${task.subjectName||key}: invalid day or period.`);
+  if(task.fixedDay&&Number(event.day)!==Number(task.fixedDay)||task.fixedPeriod&&Number(event.period)!==Number(task.fixedPeriod))errors.push(`${task.subjectName||key}: the fixed placement moved.`);
+  const fixed=(input.fixedEvents||[]).find(item=>String(item.key)===String(task.fixedKey||task.key));
+  if(fixed&&(Number(event.day)!==Number(fixed.day)||Number(event.period)!==Number(fixed.period)))errors.push(`${task.subjectName||key}: a saved fixed event moved.`);
  }
  const missing=[...tasks.keys()].filter(key=>!eventByKey.has(key)),unplaced=new Set((result?.notPlaced||[]).map(item=>String(item.key)));
  if(!allowBestEffort&&(missing.length||unplaced.size))errors.push(`Incomplete timetable: ${missing.length||unplaced.size} assignment(s) were not placed.`);
- const occupied=new Map(),byTeacher=new Map(),byRoom=new Map(),bySectionSubjectDay=new Map(),labDaysByTeacher=new Map();
+ const occupied=new Map(),byTeacher=new Map(),byRoom=new Map(),bySectionSubjectDay=new Map(),labDaysByTeacher=new Map(),teacherDayLoad=new Map(),teacherWeekLoad=new Map(),teacherFirstLoad=new Map();
  const claim=(map,key,what)=>{if(map.has(key))errors.push(`${what} clash at ${key}.`);else map.set(key,true);};
  for(const event of events){
   const task=tasks.get(String(event.key));if(!task)continue;
   const day=Number(event.day),periods=eventPeriods(event),type=task.type||event.type;
   for(const cid of task.classIds||[]){const cls=classes.get(String(cid));if(!cls){errors.push(`${task.subjectName}: class is missing from the solver snapshot.`);continue;}
    if(!(cls.days||[1,2,3,4,5,6]).map(Number).includes(day)||periods.some(p=>p>Number(cls.periodsPerDay||6)))errors.push(`${cls.name}: ${dayName(day)} placement is outside its working grid.`);
+   const lunch=Number(cls.lunchAfter||3);if(periods.length>1&&periods[0]<=lunch&&periods.at(-1)>lunch)errors.push(`${task.subjectName||key}: a continuous block cannot cross lunch.`);
    if(type==='lab'&&(Number(event.period)!==1&&Number(event.period)!==Number(cls.lunchAfter||3)+1||periods.length!==3))errors.push(`${task.subjectName}: lab must be a continuous three-period block starting at the morning or afternoon boundary.`);
    if(type==='lab'&&Array.isArray(task.roomIds)&&task.roomIds.length&&[event.roomId,...(event.labRoomIds||[])].filter(Boolean).some(roomId=>!task.roomIds.map(String).includes(String(roomId))))errors.push(`${task.subjectName}: assigned lab room is outside its configured room pool.`);
    for(const period of periods)claim(occupied,`${cid}/${day}/${period}`,`${cls.name} section`);
    const subjectDay=`${cid}/${String(task.subjectId)}/${day}`;bySectionSubjectDay.set(subjectDay,(bySectionSubjectDay.get(subjectDay)||0)+1);
   }
-  for(const tid of [...(task.teacherIds||[]),...(event.secondPersonIds||[])])for(const period of periods)claim(byTeacher,`${tid}/${day}/${period}`,`Teacher ${tid}`);
+  for(const tid of [...(task.teacherIds||[]),...(event.secondPersonIds||[])]){
+   const teacher=teachers.get(String(tid));if((input.teachers||[]).length&&!teacher)errors.push(`${task.subjectName||key}: assigned teacher ${tid} is missing from the solver snapshot.`);
+   for(const period of periods){claim(byTeacher,`${tid}/${day}/${period}`,`Teacher ${tid}`);const availableDays=(teacher?.days||[1,2,3,4,5,6]).map(Number),availableSlots=teacher?.preset==='only'||teacher?.preset==='custom'?teacher.availableSlots:null;
+    if(!availableDays.includes(day)||(teacher?.preset==='mornings'&&period>3)||(teacher?.preset==='afternoons'&&period<=3)||(availableSlots&&!availableSlots.some(slot=>Number(slot[0])===day&&Number(slot[1])===period))||(teacher?.unavailableSlots||[]).some(slot=>Number(slot[0])===day&&Number(slot[1])===period))errors.push(`Teacher ${teacher?.name||tid} is unavailable on ${dayName(day)} period ${period}.`);
+    const dayKey=`${tid}/${day}`;teacherDayLoad.set(dayKey,(teacherDayLoad.get(dayKey)||0)+1);teacherWeekLoad.set(String(tid),(teacherWeekLoad.get(String(tid))||0)+1);if(period===1)teacherFirstLoad.set(String(tid),(teacherFirstLoad.get(String(tid))||0)+1);
+   }
+  }
   if(type==='lab')for(const tid of [...(task.teacherIds||[]),...(event.secondPersonIds||[])]){const key=`${tid}/${day}`;labDaysByTeacher.set(key,(labDaysByTeacher.get(key)||0)+1);}
-  const rooms=[event.roomId,...(event.labRoomIds||[])].filter(Boolean);
-  for(const roomId of rooms)for(const period of periods)claim(byRoom,`${roomId}/${day}/${period}`,`Room ${roomId}`);
+  const usedRooms=[event.roomId,...(event.labRoomIds||[])].filter(Boolean);
+  for(const roomId of usedRooms){const room=rooms.get(String(roomId));if((input.rooms||[]).length&&!room)errors.push(`${task.subjectName||key}: room ${roomId} is missing from the solver snapshot.`);else if(room?.active===false)errors.push(`${task.subjectName||key}: inactive room ${room.name||roomId} was selected.`);else if(type==='lab'&&room&&!['lab','projects_lab'].includes(room.type))errors.push(`${task.subjectName||key}: lab placement uses a non-lab room.`);else if(type!=='lab'&&room?.type&&room.type!=='classroom')errors.push(`${task.subjectName||key}: classroom placement uses an incompatible room.`);if(task.roomIds?.length&&!task.roomIds.map(String).includes(String(roomId)))errors.push(`${task.subjectName||key}: room ${room?.name||roomId} is outside its configured room pool.`);if(room?.capacity&&Number(room.capacity)<Number(task.batchSize||0))errors.push(`${task.subjectName||key}: room ${room.name||roomId} is too small for the assigned section.`);for(const period of periods)claim(byRoom,`${roomId}/${day}/${period}`,`Room ${roomId}`);}
+  if((input.rooms||[]).length&&type==='lab'&&!usedRooms.length)errors.push(`${task.subjectName||key}: the lab has no assigned active lab room.`);
+  if((input.rooms||[]).length&&!['lab','library','counselling','continuous'].includes(type)&&!event.roomId)errors.push(`${task.subjectName||key}: the class has no assigned classroom.`);
  }
+ for(const [key,count] of teacherDayLoad){const [teacherId]=key.split('/'),teacher=teachers.get(teacherId);if(count>Number(teacher?.maxPerDay??Infinity))errors.push(`Teacher ${teacher?.name||teacherId} exceeds the daily workload limit.`);}
+ for(const [teacherId,count] of teacherWeekLoad){const teacher=teachers.get(teacherId);if(count>Number(teacher?.maxPerWeek??Infinity))errors.push(`Teacher ${teacher?.name||teacherId} exceeds the weekly workload limit.`);if((teacherFirstLoad.get(teacherId)||0)>Number(teacher?.firstPeriodLimit??Infinity))errors.push(`Teacher ${teacher?.name||teacherId} exceeds the first-period limit.`);}
  for(const [key,count] of labDaysByTeacher)if(count>1){const [teacher,day]=key.split('/');errors.push(`Teacher ${teacher} has ${count} lab blocks on ${dayName(Number(day))}; the daily maximum is one.`);}
  for(const rule of input.rules||[]){
   const relevant=[...tasks.values()].filter(task=>applies(rule,task,classes));if(!relevant.length)continue;
-  const params=rule.params||{},mode=allowBestEffort&&rule.mode==='strict'?'preferred':rule.mode||'strict',fail=(message)=>{(mode==='strict'?errors:warnings).push(message);};
+  const params=rule.params||{},mode=rule.mode||'strict',fail=(message)=>{(mode==='strict'?errors:warnings).push(message);};
   if(mode==='ignored')continue;
   if(rule.rule_code==='first_hour_caps'){
    const tid=String(rule.scope_ref),first=events.filter(e=>relevant.some(t=>String(t.key)===String(e.key))&&Number(e.period)===1);
@@ -88,8 +105,8 @@ export function checkGeneratedTimetable(input,result,{allowBestEffort=false}={})
   if(rule.rule_code==='fixed_slot'&&events.some(e=>relevant.some(t=>String(t.key)===String(e.key))&&String(e.subjectId)===String(params.subject_id)&&(Number(e.day)!==Number(params.day)||Number(e.period)!==Number(params.period))))fail(`Fixed placement for ${params.subject_id} moved.`);
   if(rule.rule_code==='subject_once_per_day')for(const [key,count] of bySectionSubjectDay){
    const [sectionId,subjectId]=key.split('/'),matching=relevant.filter(t=>String(t.subjectId)===subjectId&&t.classIds.some(id=>String(id)===sectionId));if(!matching.length)continue;
-   const weekly=matching.reduce((sum,t)=>sum+Number(t.periodCount||1),0),limit=Number(params.max_per_day||1),dailyLimit=params.respect_weekly_count&&weekly<=2?Math.min(1,limit):limit,strictIds=new Set((params.strict_for_teacher_ids||[]).map(String)),hard=!allowBestEffort&&(mode==='strict'||matching.some(task=>task.teacherIds.some(id=>strictIds.has(String(id)))));
-   if(count>dailyLimit)(hard?errors:warnings).push(`Subject ${subjectId} repeats ${count} times in one section day; limit ${dailyLimit}.`);
+   const weekly=matching.reduce((sum,t)=>sum+Number(t.periodCount||1),0),limit=Number(params.max_per_day||1),dailyLimit=params.respect_weekly_count&&weekly<=2?Math.min(1,limit):limit;
+   if(count>dailyLimit)(mode==='strict'?errors:warnings).push(`Subject ${subjectId} repeats ${count} times in one section day; limit ${dailyLimit}.`);
   }
   if(rule.rule_code==='availability_window'){
    const tid=String(rule.scope_ref),allowed=params.available_slots||params.availableSlots,days=params.days?.map(Number),unavailable=new Set((params.unavailable_slots||params.unavailableSlots||[]).map(s=>`${s[0]}/${s[1]}`));
@@ -123,6 +140,6 @@ export function checkGeneratedTimetable(input,result,{allowBestEffort=false}={})
    }
   }
  }
- if(!allowBestEffort&&(result?.notPlaced||[]).length)errors.push('A strict timetable cannot contain unplaced assignments.');
+ if((missing.length||(result?.notPlaced||[]).length))errors.push(`Incomplete timetable: ${missing.length||result.notPlaced.length} assignment(s) were not placed.`);
  return{valid:errors.length===0,errors:[...new Set(errors)],warnings:[...new Set(warnings)]};
 }

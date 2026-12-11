@@ -12,7 +12,7 @@ test('coordinator wizard and conflict screen render their initial states',async(
   const conflicts=renderToStaticMarkup(React.createElement(ConflictDetection));
   assert.match(wizard,/GENERATE TIMETABLE/);
   assert.match(wizard,/Generate and review/);
-  assert.match(wizard,/reports every compromise/);
+  assert.match(wizard,/every required assignment and hard constraint passes validation/);
   assert.match(conflicts,/Timetable conflict checks/);
   assert.match(conflicts,/Checking published timetables/);
  }finally{await server.close();}

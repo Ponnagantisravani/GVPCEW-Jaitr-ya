@@ -130,3 +130,29 @@
 .coordinator-teacher-options>button,.teacher-similar,.teacher-name-warning,.teacher-similar button,.teacher-name-warning button{font-size:14px}
 .coordinator-lab-count{display:block;color:#53675d;font-size:12px;font-weight:650}
 .coordinator-teacher-values span button{padding:0 4px;border:0;border-radius:4px;background:#f4eee3;color:#704d32;font-size:11px;cursor:pointer}
+
+/* Keep the editable assignment grid readable at desktop widths; scroll the sheet
+   as a whole instead of squeezing faculty names into narrow vertical fragments. */
+.coordinator-edit-table{min-width:1460px;table-layout:fixed}
+.coordinator-edit-table th:first-child,.coordinator-edit-table td:first-child{width:210px}
+.coordinator-edit-table th:nth-child(2){width:108px}
+.coordinator-edit-table th:nth-child(3){width:92px}
+.coordinator-edit-table th:nth-child(4){width:118px}
+.coordinator-edit-table th:nth-child(n+5):not(:last-child){width:220px}
+.coordinator-edit-table th:last-child{width:88px}
+.coordinator-edit-table td{padding:10px 11px;line-height:1.4}
+.coordinator-edit-table td:first-child{display:table-cell}
+.coordinator-edit-table td:first-child>input{display:block;min-height:36px;margin:0 0 8px;font-size:13px}
+.coordinator-edit-table td:first-child>input:last-child{margin-bottom:0}
+.coordinator-edit-table td>select,.coordinator-edit-table td>input[type=number]{width:100%;min-height:38px;font-size:13px}
+.coordinator-edit-table .coordinator-teacher-cell{min-width:0}
+.coordinator-edit-table .coordinator-teacher-values{display:grid;gap:6px;margin:0 0 8px;font-size:12px}
+.coordinator-edit-table .coordinator-teacher-values>span{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 6px;min-width:0;padding:6px 7px;border:1px solid #e0e7e1;border-radius:7px;background:#f8faf8}
+.coordinator-edit-table .coordinator-teacher-values>span>b{min-width:0;overflow-wrap:anywhere;font-size:12px;font-weight:650}
+.coordinator-edit-table .coordinator-teacher-values>span>small{color:#61746a;font-size:11px}
+.coordinator-edit-table .coordinator-teacher-values>span>em{grid-column:2;grid-row:1;justify-self:end}
+.coordinator-edit-table .coordinator-teacher-values>span>button{grid-column:2;grid-row:2;justify-self:end;padding:3px 7px;font-size:11px;white-space:nowrap}
+.coordinator-edit-table .coordinator-teacher-cell>input{min-height:38px;font-size:12px}
+.coordinator-edit-table .coordinator-lab-count{margin:0 0 6px;font-size:11px;line-height:1.35}
+.coordinator-edit-table-wrap{max-width:100%;overflow:auto}
+@media(max-width:760px){.coordinator-edit-table{min-width:1320px}.coordinator-edit-table th:nth-child(n+5):not(:last-child){width:195px}}

@@ -2,7 +2,6 @@ import {StudentSubjectAttendance,FacultySubjectAttendance} from './SubjectAttend
 import {LocalAttendanceAlerts,MobileAttendanceHistory,MobileAttendanceReports} from './MobileAttendance.jsx';
 import {ManualCoordinatorAttendance,TestAttendanceFacultyDashboard} from './TestAttendanceDashboards.jsx';
 import { AcademicManagement as LiveAcademicManagement, AcademicReports as LiveAcademicReports, NotificationCenter, SectionAssignment, StudentAssignments, AttendanceSessionControl, StudentCheckIn } from './LiveWorkspaces.jsx';
-import { ClassSectionManagement } from './ClassSectionManagement.jsx';
 import {FacultyDirectory} from './FacultyDirectory.jsx';
 import {StudentManagement} from './StudentManagement.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -17,10 +16,9 @@ import {
 import { TimetableManagement } from './TimetableManagement.jsx';
 import { RoomAllotment } from './RoomAllotment.jsx';
 import { RoomsLabs } from './RoomsLabs.jsx';
-import { LabSetup } from './LabSetup.jsx';
 import { TimetableWizard } from './TimetableWizard.jsx';
-import { ActiveSemesterSettings } from './ActiveSemesterSettings.jsx';
 import { TimetableReview } from './TimetableReview.jsx';
+import { SavedTimetables } from './SavedTimetables.jsx';
 import { FacultyTimetableAvailability } from './FacultyTimetableAvailability.jsx';
 import { StudentElectiveChoices } from './StudentElectiveChoices.jsx';
 import { ConflictDetection } from './ConflictDetection.jsx';
@@ -76,7 +74,7 @@ const menus = {
     'Academic Reports',
     'Exam Schedule'
   ],
-  academic_coordinator: ['Students','HOD Assignment Sheets', 'Timetable Management', 'Conflict Detection', 'Rooms and Labs', 'Lab setup', 'Received from HOD', 'Timetable Settings', 'Generate Timetable', 'Generate and Review', 'Syllabus', 'Class & Section Management', 'Academic Calendar', 'Exam Schedule', 'Academic Announcements', 'Academic Reports', 'Mobile Attendance Reports'],
+  academic_coordinator: ['Students','HOD Assignment Sheets', 'Timetable Management', 'Rooms and Labs', 'Generate Timetable', 'ReviewTable', 'Syllabus', 'Academic Calendar'],
   hod: ['Faculty', 'Syllabus Structure', 'Preference Sheets', 'Preferences View', 'Assignments', 'Send to Coordinator', 'Notifications'],
   student: ['Academic Calendar', 'Mark Attendance', 'Syllabus', 'Exam Schedule', 'Digital ID', 'Student Profile', 'Attendance', 'My Timetable', 'My Subjects', 'My Faculty', 'Assignments', 'Internal Marks & Results', 'Leave Requests', 'Notices & Announcements', 'Notifications'],
   student_coordinator: ['Attendance Session', 'Class Timetable', 'Class Students', 'Class Attendance', 'Class Performance', 'Class Assignments', 'Class Announcements', 'Class Information', 'Syllabus', 'Academic Calendar', 'Exam Schedule', 'Notifications', 'Attendance Status']
@@ -660,7 +658,7 @@ function StudentCalendarHighlight({ onNavigate }) {
   );
 }
 
-// Class & Section Management View (Academic Coordinator)
+// Legacy class and section view (no longer routed).
 function AcademicReports(){return <LiveAcademicReports/>;}
 function ReminderCenter(){return <NotificationCenter/>;}
 
@@ -1029,9 +1027,8 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
     'Internal Marks & Results': 'Check internal examination marks, mid evaluations, and results.',
     'Notices & Announcements': 'Official circulars, events, and college notices.',
     'Leave Requests': 'Submit and track student leave requests.',
-    'Timetable Management': 'Create, edit, validate, and publish department timetables.',
+    'Timetable Management': 'Browse saved timetable drafts and published schedules by year and section.',
     'Conflict Detection': 'Institution-wide faculty and classroom collision detector.',
-    'Class & Section Management': 'Manage classroom allocations, sections, and class incharge assignments.',
     'Academic Reports': 'View institutional analytics and academic performance summaries.',
     'Section Assignment': 'Assign selected students to their official department and class section.',
     'Attendance Session': 'Start in the Android app and follow your class attendance here.',
@@ -1195,13 +1192,6 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
   );
 }
 
-class LabSetupRenderBoundary extends React.Component {
-  state={error:null};
-  static getDerivedStateFromError(error){return {error};}
-  componentDidCatch(error,info){console.error('Lab setup render failed:',error,info.componentStack);}
-  render(){return this.state.error?<section className="panel" role="alert"><h2>Lab setup could not render</h2><p>{String(this.state.error?.message||this.state.error)}</p><p>Open the browser console and report this message if it persists after refresh.</p></section>:this.props.children;}
-}
-
 // Workspace Component rendering active sub-modules
 function Workspace({ role, title, data, student, name, canPublish, canSessions, reload, values, timetableAlerts, onNavigate }) {
   if(role==='admin'&&title==='User Management')return <UserAccessManagement role={role} users={data.users||[]} reload={reload}/>;
@@ -1234,18 +1224,14 @@ function Workspace({ role, title, data, student, name, canPublish, canSessions, 
     content=<RoomAllotment/>;
   } else if(role==='academic_coordinator'&&title==='Rooms and Labs'){
     content=<RoomsLabs onNavigate={onNavigate}/>;
-  } else if(role==='academic_coordinator'&&title==='Lab setup'){
-    content=<LabSetupRenderBoundary><LabSetup onNavigate={onNavigate}/></LabSetupRenderBoundary>;
+  } else if(role==='academic_coordinator'&&title==='Timetable Management'){
+    content=<SavedTimetables onNavigate={onNavigate}/>;
   } else if(role==='academic_coordinator'&&title==='Generate Timetable'){
     content=<TimetableWizard onNavigate={onNavigate}/>;
-  } else if(role==='academic_coordinator'&&title==='Generate and Review'){
+  } else if(role==='academic_coordinator'&&title==='ReviewTable'){
     content=<TimetableReview onNavigate={onNavigate}/>;
   } else if(role==='academic_coordinator'&&title==='Conflict Detection'){
     content=<ConflictDetection/>;
-  } else if(role==='academic_coordinator'&&title==='Timetable Settings'){
-    content=<><ActiveSemesterSettings departmentId={data.departments?.[0]?.id} academicYear={new Date().getFullYear()+'-'+(new Date().getFullYear()+1)}/><TimetableManagement role={role} rows={data.timetable} reload={reload} student={student} initialView="grid"/></>;
-  } else if(role==='academic_coordinator'&&title==='Received from HOD'){
-    content=<TimetableManagement role={role} rows={data.timetable} reload={reload} student={student} initialView="grid"/>;
   } else if(role==='student_coordinator'&&['Class Students','Class Performance','Class Assignments','Class Information'].includes(title)){
     content=<CoordinatorWorkspace title={title}/>;
   } else if (role==='student_coordinator'&&['Attendance Session','Class Attendance','Attendance Status','Session QR & Timer'].includes(title)) {
@@ -1260,8 +1246,6 @@ function Workspace({ role, title, data, student, name, canPublish, canSessions, 
     content=<StudentManagement/>;
   } else if (title === 'Timetable Management' || title.includes('Timetable') || title === 'Conflict Detection' || title.includes('Timetable Monitoring')) {
     content = <>{role==='student'&&title==='My Timetable'&&<StudentElectiveChoices/>}<TimetableManagement role={role} rows={data.timetable} reload={reload} student={student} initialView={title === 'Conflict Detection' ? 'conflicts' : 'grid'} /></>;
-  } else if (title === 'Class & Section Management') {
-    content = <ClassSectionManagement />;
   } else if (title === 'Academic Reports') {
     content = <AcademicReports />;
   } else if (title === 'Academic Management') {
@@ -1333,7 +1317,7 @@ function Workspace({ role, title, data, student, name, canPublish, canSessions, 
   }
 
   return (
-    <section className={role==='academic_coordinator'&&['Rooms and Labs','Room Allotment','Lab setup'].includes(title)?'grid room-workspace-grid':'grid'}>
+    <section className={role==='academic_coordinator'&&['Rooms and Labs','Room Allotment'].includes(title)?'grid room-workspace-grid':'grid'}>
       <article className="panel span2">
         <div className="panel-head">
           <h2>{title}</h2>

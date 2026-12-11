@@ -34,14 +34,13 @@ test('strict teacher availability allows Friday morning periods and rejects othe
  assert.equal(outside.valid,false);assert.ok(outside.errors.some(message=>message.includes('outside their availability window')));
 });
 
-test('best effort reports rule violations and incomplete work while retaining hard clash checks',()=>{
+test('best effort cannot mark strict rule violations or incomplete work as valid',()=>{
  const input=fixture();input.rules[0].params.max_theory=0;input.rules[0].params.max_total=0;
  const result={events:[event(1,1)],notPlaced:[{key:'A2'}]};
- const relaxed={...input,rules:input.rules.map(rule=>({...rule,mode:'preferred'}))};
- const checked=checkGeneratedTimetable(relaxed,result,{allowBestEffort:true});
- assert.equal(checked.valid,true);assert.ok(checked.warnings.some(x=>x.includes('First-hour cap')));
+ const checked=checkGeneratedTimetable(input,result,{allowBestEffort:true});
+ assert.equal(checked.valid,false);assert.ok(checked.errors.some(x=>x.includes('First-hour cap')));assert.ok(checked.errors.some(x=>x.includes('Incomplete')));
  input.tasks.push({key:'A2',classIds:['S1'],subjectId:'SUB2',subjectName:'Networks',teacherIds:['T1'],periodCount:1,type:'theory',roomIds:['R1']});
- const collision=checkGeneratedTimetable(relaxed,{events:[event(1,1),{...event(1,1),key:'A2',subjectId:'SUB2'}],notPlaced:[]},{allowBestEffort:true});
+ const collision=checkGeneratedTimetable(input,{events:[event(1,1),{...event(1,1),key:'A2',subjectId:'SUB2'}],notPlaced:[]},{allowBestEffort:true});
  assert.equal(collision.valid,false);
 });
 
