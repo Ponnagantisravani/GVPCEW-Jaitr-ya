@@ -45,11 +45,11 @@ portalRouter.get('/dashboard', requireAuth, async (req, res, next) => {
   }
 });
 portalRouter.get('/subjects', requireAuth, async (req, res) => {
-  const { rows } = await pool.query(`select s.id,s.code,s.name,d.name department,coalesce(f.full_name,u.full_name) faculty from subjects s left join departments d on d.id=s.department_id left join faculty f on f.id=s.faculty_id left join users u on u.id=f.user_id where ${subjectScope('s')} order by s.code`,[req.user.sub,req.user.activeRole]);
+  const { rows } = await pool.query(`select s.id,s.code,s.name,d.name department,coalesce(to_jsonb(f)->>'full_name',u.full_name) faculty from subjects s left join departments d on d.id=s.department_id left join faculty f on f.id=s.faculty_id left join users u on u.id=f.user_id where ${subjectScope('s')} order by s.code`,[req.user.sub,req.user.activeRole]);
   res.json({ subjects: rows });
 });
 portalRouter.get('/timetable', requireAuth, async (req, res) => {
-  const { rows } = await pool.query(`select t.id,t.day_of_week,t.start_time,t.end_time,t.status,t.academic_section_id section_id,t.academic_year,x.year_number,x.semester_number,x.section_name,d.name department,s.code,s.name subject,c.room_code classroom,coalesce(f.full_name,u.full_name) faculty from timetable t join academic_sections x on x.id=t.academic_section_id join departments d on d.id=x.department_id join subjects s on s.id=t.subject_id join classrooms c on c.id=t.classroom_id join faculty f on f.id=t.faculty_id left join users u on u.id=f.user_id where ${manageDepartmentScope('x.department_id')} or (t.status='published' and (($2='faculty' and f.user_id=$1) or ($2 in ('student','student_coordinator') and ${sectionScope('t.academic_section_id')}))) order by t.day_of_week,t.start_time`,[req.user.sub,req.user.activeRole]);
+  const { rows } = await pool.query(`select t.id,t.day_of_week,t.start_time,t.end_time,t.status,t.academic_section_id section_id,t.academic_year,x.year_number,x.semester_number,x.section_name,d.name department,s.code,s.name subject,c.room_code classroom,coalesce(to_jsonb(f)->>'full_name',u.full_name) faculty from timetable t join academic_sections x on x.id=t.academic_section_id join departments d on d.id=x.department_id join subjects s on s.id=t.subject_id join classrooms c on c.id=t.classroom_id join faculty f on f.id=t.faculty_id left join users u on u.id=f.user_id where ${manageDepartmentScope('x.department_id')} or (t.status='published' and (($2='faculty' and f.user_id=$1) or ($2 in ('student','student_coordinator') and ${sectionScope('t.academic_section_id')}))) order by t.day_of_week,t.start_time`,[req.user.sub,req.user.activeRole]);
   res.json({ timetable: rows });
 });
 portalRouter.get('/users', requireAuth, allowRoles('admin'), async (_req, res) => {

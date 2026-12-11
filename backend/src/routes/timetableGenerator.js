@@ -198,7 +198,8 @@ timetableGeneratorRouter.get('/config',safe(async(req,res)=>{
   pool.query('select id,room_code,room_name,room_type,capacity,department_id from classrooms where active and not is_test and (department_id is null or department_id=$1) order by room_code',[departmentId]),
   pool.query('select s.room_id,s.day_of_week,s.period_start,s.period_end,s.note from room_closed_slots s join classrooms c on c.id=s.room_id where c.active and (c.department_id is null or c.department_id=$1)',[departmentId])
  ]);
- const availability=teacherRows.rows.length?await pool.query('select distinct on(faculty_id) faculty_id,availability from teacher_availability where department_id=$1 and semester_number=any($2::int[]) and academic_year=$3 and faculty_id=any($4::uuid[]) order by faculty_id,updated_at desc',[departmentId,rows.map(y=>y.semester),academicYear,teacherRows.rows.map(t=>t.faculty_id)]):{rows:[]};
+ const preferenceSemester=Number(rows.find(y=>y.year===selectedYear)?.semester);
+ const availability=teacherRows.rows.length&&Number.isInteger(preferenceSemester)?await pool.query('select faculty_id,availability from teacher_availability where department_id=$1 and semester_number=$2 and academic_year=$3 and faculty_id=any($4::uuid[])',[departmentId,preferenceSemester,academicYear,teacherRows.rows.map(t=>t.faculty_id)]):{rows:[]};
  const roomPools=Object.fromEntries(roomRows.rows.map(x=>[x.year_number,{count:x.room_ids.length,ids:x.room_ids,codes:x.room_codes}]));
  const labVenues=venueRows.rows.map(v=>({...v,roomCount:v.room_codes.length}));
  const labYears=new Set(rows.filter(y=>y.subjects.some(s=>s.type==='lab')).map(y=>y.year));
@@ -209,7 +210,7 @@ timetableGeneratorRouter.get('/config',safe(async(req,res)=>{
 }));
 
 timetableGeneratorRouter.put('/config',safe(async(req,res)=>{
- const {departmentId,program='B.Tech',academicYear,yearAcademicYears={},yearSemesters={},settings,teacherAvailability={},rules={}}=req.body||{};
+ const {departmentId,program='B.Tech',academicYear,yearAcademicYears={},yearSemesters={},teacherAvailabilitySemester,settings,teacherAvailability={},rules={}}=req.body||{};
  await requireDepartment(req,departmentId);
  if(typeof academicYear!=='string'||!academicYear.trim()||academicYear.length>40||!settings||typeof settings!=='object'||Array.isArray(settings))throw Object.assign(new Error('Provide a department, academic year, and year settings.'),{status:400});
  const client=await pool.connect();
@@ -234,7 +235,11 @@ timetableGeneratorRouter.put('/config',safe(async(req,res)=>{
    if(!value.days.every(day=>Number.isInteger(Number(day))&&Number(day)>=1&&Number(day)<=6))throw Object.assign(new Error('Teacher working days must be Monday to Saturday.'),{status:400});
    const exists=await client.query('select 1 from faculty where id=$1 and department_id=$2',[facultyId,departmentId]);
    if(!exists.rowCount)throw Object.assign(new Error('A selected teacher is outside this department.'),{status:403});
-   const availabilitySemesters=[...new Set(Object.values(yearSemesters).map(Number).filter(item=>Number.isInteger(item)&&item>=1&&item<=8))];
+   const requestedAvailabilitySemester=Number(teacherAvailabilitySemester);
+   const availabilitySemesters=teacherAvailabilitySemester!==undefined
+    ? (Number.isInteger(requestedAvailabilitySemester)&&requestedAvailabilitySemester>=1&&requestedAvailabilitySemester<=8&&Object.values(yearSemesters).map(Number).includes(requestedAvailabilitySemester)?[requestedAvailabilitySemester]:[])
+    : [...new Set(Object.values(yearSemesters).map(Number).filter(item=>Number.isInteger(item)&&item>=1&&item<=8))];
+   if(teacherAvailabilitySemester!==undefined&&!availabilitySemesters.length)throw Object.assign(new Error('Choose a valid semester for these teacher preferences.'),{status:400});
    for(const availabilitySemester of availabilitySemesters)await client.query(`insert into teacher_availability(department_id,academic_year,semester_number,faculty_id,availability,updated_by)
     values($1,$2,$3,$4,$5::jsonb,$6) on conflict(department_id,academic_year,semester_number,faculty_id)
     do update set availability=excluded.availability,updated_by=excluded.updated_by,updated_at=now()`,[departmentId,academicYear.trim(),availabilitySemester,facultyId,JSON.stringify(value),req.user.sub]);
