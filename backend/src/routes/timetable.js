@@ -6,6 +6,7 @@ import { academicAccess, requireDepartment, requireSections, forbidden } from '.
 import { manageDepartmentScope } from '../services/portalScope.js';
 import { notifyPublication } from '../services/publicationAccess.js';
 import { resolveTimetableFaculty, syncTimetableAssignments } from '../services/timetablePublication.js';
+import { checkPublishedConflicts } from '../services/publishedTimetableReader.js';
 
 export const timetableRouter = Router();
 const days = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
@@ -143,32 +144,11 @@ timetableRouter.get('/catalog', allowRoles('academic_coordinator','admin'), asyn
 });
 timetableRouter.get('/conflicts', allowRoles('academic_coordinator','admin'), async (req,res) => {
  try {
- const {rows}=await pool.query(`
-  select 'Class' kind,x.section_name resource,a.day_of_week,a.start_time,a.end_time,
-    x.section_name || ' · ' || su.code message
-  from timetable a join timetable b on a.id::text<b.id::text and a.academic_section_id=b.academic_section_id and a.academic_year=b.academic_year and a.day_of_week=b.day_of_week and a.start_time<b.end_time and b.start_time<a.end_time
-  join academic_sections x on x.id=a.academic_section_id join subjects su on su.id=a.subject_id
-  where a.status='published' and b.status='published' and a.entry_type<>'break' and b.entry_type<>'break'
-    and ${manageDepartmentScope('x.department_id')}
-  union all
-  select 'Teacher',u.full_name,a.day_of_week,a.start_time,a.end_time,
-    u.full_name || ' · ' || x.section_name || ' / ' || y.section_name
-  from timetable a join timetable b on a.id::text<b.id::text and a.faculty_id=b.faculty_id and a.academic_year=b.academic_year and a.day_of_week=b.day_of_week and a.start_time<b.end_time and b.start_time<a.end_time
-  join faculty f on f.id=a.faculty_id join users u on u.id=f.user_id
-  join academic_sections x on x.id=a.academic_section_id join academic_sections y on y.id=b.academic_section_id
-  where a.status='published' and b.status='published' and a.entry_type<>'break' and b.entry_type<>'break'
-    and not(a.subject_id=b.subject_id and a.start_time=b.start_time and a.end_time=b.end_time)
-    and (${manageDepartmentScope('x.department_id')} or ${manageDepartmentScope('y.department_id')})
-  union all
-  select 'Room',c.room_code,a.day_of_week,a.start_time,a.end_time,
-    c.room_code || ' · ' || x.section_name || ' / ' || y.section_name
-  from timetable a join timetable b on a.id::text<b.id::text and a.classroom_id=b.classroom_id and a.academic_year=b.academic_year and a.day_of_week=b.day_of_week and a.start_time<b.end_time and b.start_time<a.end_time
-  join classrooms c on c.id=a.classroom_id join academic_sections x on x.id=a.academic_section_id join academic_sections y on y.id=b.academic_section_id
-  where a.status='published' and b.status='published' and a.entry_type<>'break' and b.entry_type<>'break'
-    and not(a.subject_id=b.subject_id and a.start_time=b.start_time and a.end_time=b.end_time)
-    and (${manageDepartmentScope('x.department_id')} or ${manageDepartmentScope('y.department_id')})
-  order by day_of_week,start_time,kind,resource`,[req.user.sub,req.user.activeRole]);
- res.json({conflicts:rows});
+  const access=await academicAccess(req);
+  const deptFilter=access.institutionWide?(req.query.departmentId||null):(access.departmentIds[0]||null);
+  const issues=await checkPublishedConflicts(pool,{departmentId:deptFilter,academicYear:req.query.academicYear||null});
+  const conflicts=issues.map(item=>({kind:item.type||'Rule',resource:item.source||'Checker',day_of_week:null,start_time:null,end_time:null,message:item.message}));
+  res.json({conflicts,issues});
  } catch(error) {
   console.error('Timetable conflict scan failed:',error.code||error.name,error.message);
   res.status(500).json({message:'Conflict checks could not be loaded. Please retry.'});

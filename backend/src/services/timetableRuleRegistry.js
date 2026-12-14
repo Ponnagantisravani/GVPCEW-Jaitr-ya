@@ -1,4 +1,4 @@
-function matchesType(value,type){
+﻿function matchesType(value,type){
  const types=Array.isArray(type)?type:[type];
  return types.some(item=>item==='integer'?Number.isInteger(value):item==='number'?typeof value==='number'&&Number.isFinite(value):item==='null'?value===null:item==='array'?Array.isArray(value):item==='object'?value!==null&&typeof value==='object'&&!Array.isArray(value):typeof value===item);
 }
@@ -48,6 +48,14 @@ export async function createRuleWithAudit(db,rule,changedBy,reason=''){
  await db.query(`insert into rule_change_log(rule_id,rule_code,action,old_value,new_value,changed_by,reason)
   values($1,$2,$3,null,$4::jsonb,$5,$6)`,[saved.id,saved.rule_code,rule.inherited_from_rule_id?'copy':'create',JSON.stringify(ruleAuditValue(saved)),changedBy,reason]);
  return saved;
+}
+
+export async function copyRuleWithAudit(db,original,destination,changedBy,reason=''){
+ const copy={...original,department_id:destination.department_id??null,program:destination.program??original.program??null,
+  academic_year:destination.academic_year,year_of_study:destination.year_of_study??original.year_of_study??null,
+  semester:destination.semester??original.semester??null,source:'coordinator',requested_by:changedBy,status:'active',
+  inherited_from_rule_id:original.id};
+ return createRuleWithAudit(db,copy,changedBy,reason);
 }
 
 export async function updateRuleWithAudit(db,id,changes,changedBy,reason=''){

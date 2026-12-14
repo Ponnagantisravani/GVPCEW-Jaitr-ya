@@ -175,8 +175,9 @@ def _normalize(config):
         for _ in range(n):
             units.append({"kind":"elective", "subject":options[0]["name"], "group":group, "options":[o["name"] for o in options], "sections":list(config["sections"]), "teachers":[], "room":"", "size":1})
     used = {s: sum(u["size"] for u in units if s in u["sections"]) for s in config["sections"]}
+    periods_per_day = max(0, int(config.get("periodsPerDay", 6)))
     for section in config["sections"]:
-        for _ in range(max(0, len(days)*6-used[section])):
+        for _ in range(max(0, len(days)*periods_per_day-used[section])):
             units.append({"kind":"free", "subject":"FREE", "sections":[section], "teachers":[], "room":"", "size":1})
     return days, units
 
@@ -184,10 +185,8 @@ def _normalize(config):
 def diagnose(config, days, units):
     errors = []
     sections = config.get("sections", [])
-    slots = len(days) * 6
+    slots = len(days) * max(0, int(config.get("periodsPerDay", 6)))
     for section in sections:
-        if slots > 36:
-            pass
         if sum(u["size"] for u in units if section in u["sections"]) > slots:
             errors.append(f"Section {section} needs more periods than the {slots} available slots.")
     lab_days = len({d for d in days})

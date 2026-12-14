@@ -41,6 +41,14 @@ ALTER TABLE timetable_schedule_events ADD COLUMN IF NOT EXISTS room_id uuid REFE
 UPDATE timetable_schedule_events e SET room_id=(e.metadata->>'roomId')::uuid WHERE e.room_id IS NULL AND coalesce(e.metadata->>'roomId','') ~* '^[0-9a-f-]{36}$';
 
 -- Compatibility view: older portal modules still use classrooms as the room master.
-CREATE OR REPLACE VIEW rooms AS
- SELECT id,room_code AS name,room_type AS type,capacity,department_id,active,is_test
- FROM classrooms;
+DO $$
+BEGIN
+ IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='classrooms' AND column_name='room_number')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='classrooms' AND column_name='block')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='classrooms' AND column_name='seats') THEN
+  EXECUTE 'CREATE OR REPLACE VIEW rooms AS SELECT id,room_code AS name,room_type AS type,capacity,department_id,active,is_test,room_number,block,COALESCE(seats,capacity) AS seats FROM classrooms';
+ ELSE
+  EXECUTE 'CREATE OR REPLACE VIEW rooms AS SELECT id,room_code AS name,room_type AS type,capacity,department_id,active,is_test FROM classrooms';
+ END IF;
+END
+$$;

@@ -11,6 +11,7 @@ function assertProductionSecret(name, value) {
 assertProductionSecret('JWT_SECRET', secret);
 assertProductionSecret('ENROLLMENT_API_KEY', process.env.ENROLLMENT_API_KEY);
 assertProductionSecret('DATASET_ADMIN_API_KEY', process.env.DATASET_ADMIN_API_KEY);
+assertProductionSecret('TIMETABLE_SOLVER_SECRET', process.env.TIMETABLE_SOLVER_SECRET);
 if (process.env.FACE_API_URL) assertProductionSecret('FACE_SERVICE_KEY', process.env.FACE_SERVICE_KEY);
 export const env = {
   production,
@@ -30,6 +31,7 @@ export const env = {
   faceApiUrl: process.env.FACE_API_URL || '',
   faceServiceKey: process.env.FACE_SERVICE_KEY || '',
   timetableSolverUrl: process.env.TIMETABLE_SOLVER_URL ? (/^https?:\/\//i.test(process.env.TIMETABLE_SOLVER_URL) ? process.env.TIMETABLE_SOLVER_URL.replace(/\/$/,'') : `http://${process.env.TIMETABLE_SOLVER_URL.replace(/\/$/,'')}`) : '',
+  timetableSolverSecret: process.env.TIMETABLE_SOLVER_SECRET || '',
   s3Bucket: process.env.S3_BUCKET || '',
   s3Region: process.env.S3_REGION || 'auto',
   s3Endpoint: process.env.S3_ENDPOINT || '',

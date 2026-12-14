@@ -130,3 +130,269 @@
 .coordinator-teacher-options>button,.teacher-similar,.teacher-name-warning,.teacher-similar button,.teacher-name-warning button{font-size:14px}
 .coordinator-lab-count{display:block;color:#53675d;font-size:12px;font-weight:650}
 .coordinator-teacher-values span button{padding:0 4px;border:0;border-radius:4px;background:#f4eee3;color:#704d32;font-size:11px;cursor:pointer}
+
+/* Coordinator assignment sheet reference layout. */
+.coordinator-semester-sheet { width:100%; max-width:none; gap:10px; color:#202d27; }
+.coordinator-sheet-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin:0 0 1px; }
+.coordinator-sheet-heading h2 { margin:0; color:#202d27; font-size:clamp(28px,2.2vw,38px); line-height:1.12; font-weight:750; }
+.coordinator-sheet-heading>div>p:last-child { margin:5px 0 0; color:#59625d; font-size:13px; }
+.coordinator-sheet-heading .hod-pref-eyebrow { margin-bottom:4px; color:#17634b; font-size:11px; letter-spacing:.14em; }
+.coordinator-refresh { min-height:38px; margin-top:2px; padding:7px 17px; border:1px solid #d5cebc; border-radius:8px; background:#fff; color:#26342d; font-size:12px; font-weight:650; }
+.coordinator-sheet-settings { gap:12px; min-height:55px; padding:9px 14px; border-color:#e1dbc9; border-radius:11px; }
+.coordinator-sheet-settings label { gap:7px; font-size:12px; font-weight:500; white-space:nowrap; }
+.coordinator-sheet-settings select,.coordinator-sheet-settings input { min-height:35px; border-color:#d3cbb8; border-radius:7px; font-size:12px; }
+.coordinator-sheet-settings label:first-child select { width:min(28vw,290px); }
+.coordinator-sheet-settings label:nth-child(2) input { width:110px; }
+.coordinator-sheet-settings label:nth-child(3) input { width:100px; }
+.coordinator-sheet-settings label:last-child select { width:200px; }
+.coordinator-sheet-settings strong { font-size:11px; font-weight:600; }
+.coordinator-year-tabs { gap:4px; }
+.coordinator-year-tabs button { min-height:34px; padding:6px 15px; border-radius:8px; font-size:12px; }
+.coordinator-year-tabs button.active { background:#e8e3d2; color:#17251e; }
+.coordinator-semester-controls { grid-template-columns:minmax(400px,.96fr) minmax(360px,1.35fr); gap:12px; }
+.coordinator-semester-switch { gap:8px; padding:0; border:0; background:transparent; }
+.coordinator-semester-switch button { min-height:54px; padding:9px 14px; border:1px solid #d8d1c0; border-radius:9px; background:#fff; font-size:13px; }
+.coordinator-semester-switch button.active { border:2px solid #0d4435; background:#fff; color:#26352d; }
+.coordinator-semester-switch button.active span { color:#69766e; }
+.coordinator-semester-switch button span { font-size:11px; }
+.coordinator-semester-switch button b { top:auto; right:9px; bottom:7px; background:transparent; color:#17634b; }
+.coordinator-active-toggle { min-height:54px; padding:9px 13px; border:1px solid #d8d1c0; border-radius:9px; background:#fff; color:#202d27; font-size:12px; font-weight:600; }
+.coordinator-active-toggle input { width:17px; height:17px; }
+.coordinator-assignment-toolbar { gap:6px; }
+.coordinator-assignment-toolbar button { min-height:35px; padding:6px 12px; border-color:#d4cdbb; border-radius:8px; font-size:12px; }
+.coordinator-assignment-toolbar span { color:#68736d; font-size:11px; font-weight:500; }
+.coordinator-new-teachers { border-color:#e1dbc9; border-radius:10px; }
+.coordinator-section-row { min-height:48px; gap:14px; padding:8px 14px; border-color:#e1dbc9; border-radius:10px; }
+.coordinator-section-row h3 { font-size:14px; }
+.coordinator-section-row label { font-size:11px; font-weight:500; }
+.coordinator-section-row input { min-height:32px; }
+.coordinator-section-row label input[type=number] { width:58px; }
+.coordinator-section-row label input:not([type=number]) { width:140px; }
+.coordinator-edit-table-wrap { border-color:#e1dbc9; border-radius:10px; }
+.coordinator-edit-table { min-width:1200px; font-size:12px; }
+.coordinator-edit-table th,.coordinator-edit-table td { padding:8px 9px; border-color:#e8e2d5; }
+.coordinator-edit-table th { background:#f1eee4; font-size:10px; letter-spacing:.055em; }
+.coordinator-edit-table th:first-child,.coordinator-edit-table td:first-child { width:8%; }
+.coordinator-edit-table th:nth-child(2) { width:8%; }
+.coordinator-edit-table th:nth-child(3) { width:8%; }
+.coordinator-edit-table th:nth-child(4) { width:8%; }
+.coordinator-edit-table th:nth-child(n+5):not(:last-child) { width:14%; }
+.coordinator-edit-table th:last-child { width:4%; text-align:center; }
+.coordinator-edit-table td:first-child>input { min-height:31px; padding:5px 8px; border-color:#d8d0bd; border-radius:7px; font-size:12px; }
+.coordinator-edit-table td:first-child>small { display:none; }
+.coordinator-edit-table td>select,.coordinator-edit-table td>input[type=number] { width:100%; min-height:31px; padding:4px 8px; border-color:#d8d0bd; border-radius:7px; font-size:12px; }
+.coordinator-edit-table td>input[type=checkbox] { width:17px; height:17px; accent-color:#0d4435; }
+.coordinator-lab-count { margin:0 0 4px; color:#737a75; font-size:10px; font-weight:500; line-height:1.25; }
+.coordinator-teacher-cell { display:grid; gap:5px; min-width:0; }
+.coordinator-teacher-cell>input { min-height:32px; border-color:#d8d0bd; border-radius:7px; font-size:11px; }
+.coordinator-teacher-cell.unassigned>input { border-color:#d8d0bd; background:#fff; color:#68736d; font-weight:500; }
+.coordinator-teacher-values { display:grid; gap:5px; font-size:11px; }
+.coordinator-teacher-values span { display:flex; justify-content:space-between; gap:6px; min-width:0; padding:5px 7px; border:1px solid #e0d9c8; border-radius:7px; background:#faf9f4; }
+.coordinator-teacher-values span button { flex:none; background:transparent; color:#858984; font-size:10px; }
+.coordinator-teacher-values em { flex:none; font-size:9px; }
+.coordinator-assignment-slots { display:grid; gap:4px; min-width:0; }
+.coordinator-assignment-slot { display:flex; align-items:center; gap:5px; min-width:0; min-height:27px; padding:3px 5px; border:1px solid #e1dbc9; border-radius:6px; background:#fbfaf6; }
+.coordinator-slot-role { flex:none; color:#6c706b; font-size:9px; font-weight:650; }
+.coordinator-slot-name { flex:1; min-width:0; overflow:hidden; color:#29372f; font-size:10px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+.coordinator-assignment-slot>button { flex:none; padding:1px 3px; border:0; background:transparent; color:#858984; font-size:9px; }
+.coordinator-assignment-slot .faculty-combobox,.coordinator-assignment-slot>div { flex:1; min-width:0; }
+.coordinator-assignment-slot .faculty-combobox input { width:100%; min-height:24px; padding:3px 5px; border:0; border-radius:4px; background:transparent; font-size:10px; }
+.coordinator-assignment-slot .coordinator-slot-role { width:24px; }
+.coordinator-teacher-cell:not(.unassigned) .coordinator-assignment-slot.empty { background:#fff; border-style:dashed; }
+.coordinator-edit-table td { overflow-wrap:normal; }
+.coordinator-edit-table th:first-child,.coordinator-edit-table td:first-child { width:14%; }
+.coordinator-edit-table th:nth-child(2) { width:11%; }
+.coordinator-edit-table th:nth-child(3) { width:6%; }
+.coordinator-edit-table th:nth-child(4) { width:5%; }
+.coordinator-edit-table th:nth-child(n+5):not(:last-child) { width:15%; }
+.coordinator-edit-table th:last-child { width:4%; }
+.coordinator-edit-table-wrap { overflow-x:auto; }
+.coordinator-sheet-heading,.coordinator-sheet-settings { display:none; }
+.coordinator-semester-sheet { gap:7px; }
+.coordinator-year-tabs { min-height:30px; }
+.coordinator-year-tabs button { min-height:30px; padding:5px 11px; font-size:11px; }
+.coordinator-semester-controls { grid-template-columns:minmax(340px,.95fr) minmax(320px,1.15fr); gap:8px; }
+.coordinator-semester-switch button,.coordinator-active-toggle { min-height:42px; font-size:11px; }
+.coordinator-assignment-toolbar { gap:5px; }
+.coordinator-assignment-toolbar button { min-height:31px; padding:5px 9px; font-size:11px; }
+.coordinator-section-row { min-height:40px; padding:6px 11px; }
+.coordinator-edit-table-wrap { min-width:0; width:100%; }
+.coordinator-edit-table { width:100%; min-width:1040px; table-layout:fixed; }
+.coordinator-edit-table th:first-child,.coordinator-edit-table td:first-child { width:13%; }
+.coordinator-edit-table th:nth-child(2) { width:9%; }
+.coordinator-edit-table th:nth-child(3) { width:5%; }
+.coordinator-edit-table th:nth-child(4) { width:5%; }
+.coordinator-edit-table th:nth-child(n+5):not(:last-child) { width:16%; }
+.coordinator-edit-table th:last-child { width:4%; }
+.coordinator-edit-table th,.coordinator-edit-table td { padding:5px 6px; }
+.coordinator-edit-table td:first-child>input,.coordinator-edit-table td>select,.coordinator-edit-table td>input[type=number] { box-sizing:border-box; min-width:0; min-height:27px; padding:3px 5px; font-size:10px; }
+.coordinator-edit-table td:first-child>input { width:100%; }
+.coordinator-edit-table .faculty-combobox { width:100%; min-width:0; }
+.coordinator-edit-table .faculty-combobox label { display:block; margin:0; color:transparent; font-size:0; }
+.coordinator-edit-table .faculty-combobox label input { box-sizing:border-box; width:100%; min-width:0; min-height:26px; padding:3px 5px; border:1px dashed #d6cfbd; border-radius:5px; background:#fff; color:#29372f; font-size:10px; }
+.coordinator-assignment-slots { gap:3px; }
+.coordinator-assignment-slot { box-sizing:border-box; min-height:25px; padding:2px 4px; border-radius:5px; }
+.coordinator-assignment-slot .faculty-combobox { flex:1; width:100%; min-width:0; }
+.coordinator-assignment-slot .faculty-combobox label input { min-height:22px; font-size:9px; }
+.coordinator-assignment-slot .coordinator-slot-role { width:20px; color:#69716b; font-size:9px; }
+.coordinator-slot-name { font-size:9px; }
+.coordinator-assignment-slot>button { padding:1px 2px; font-size:8px; }
+.coordinator-lab-count { margin:0 0 2px; font-size:9px; }
+.coordinator-sheet-help { font-size:10px; }
+@media(max-width:1100px) {
+  .coordinator-semester-controls { grid-template-columns:1fr; }
+  .coordinator-edit-table { min-width:1000px; }
+}
+.coordinator-sheet-help { margin:0; color:#69746d; font-size:11px; }
+@media(max-width:900px) {
+  .coordinator-sheet-settings { align-items:flex-start; }
+  .coordinator-semester-controls { grid-template-columns:1fr; }
+}
+@media(max-width:650px) {
+  .coordinator-sheet-heading h2 { font-size:27px; }
+  .coordinator-sheet-settings { gap:9px; }
+  .coordinator-sheet-settings label { align-items:flex-start; flex-direction:column; }
+  .coordinator-sheet-settings label:first-child select,.coordinator-sheet-settings label:last-child select { width:100%; }
+  .coordinator-semester-switch button { align-items:flex-start; flex-direction:column; }
+  .coordinator-assignment-toolbar span { width:100%; }
+}
+.coordinator-elective-row td{background:#f0f8f4}.coordinator-elective-row td[colspan]{color:#176347;font-size:13px}.coordinator-elective-detail>td{padding:10px 14px!important;background:#f1f7f2!important;border-top:1px solid #aacdbb!important}.coordinator-elective-block{border:1px solid #287253;border-radius:12px;overflow:hidden;background:#fff}.coordinator-elective-block>header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px;background:#e5f2eb;color:#153e30}.coordinator-elective-block>header span{font-size:12px;color:#52645a}.coordinator-elective-block button{white-space:nowrap}.coordinator-elective-scroll{overflow:auto}.coordinator-elective-block table{width:100%;border-collapse:collapse;min-width:740px}.coordinator-elective-block th,.coordinator-elective-block td{padding:8px 10px;border-bottom:1px solid #e7e5dc;text-align:left}.coordinator-elective-block th{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:#58635d;background:#f5f3ea}.coordinator-elective-block td input:not([type=checkbox]){width:100%;min-width:105px;box-sizing:border-box}.coordinator-elective-block footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 14px;background:#faf9f4;font-size:12px}.coordinator-elective-block footer>strong{flex:1;min-width:220px}.coordinator-elective-block footer label{white-space:nowrap}.coordinator-elective-block footer .ready{color:#176347}.coordinator-elective-block footer .attention{color:#9a5a00}.coordinator-elective-summary{display:block;width:100%;padding:12px 14px;text-align:left;border:0;background:#faf9f4;color:#26352e}.coordinator-elective-summary span{float:right;color:#176347}.coordinator-elective-legacy{padding:8px 14px;background:#fff3dc;color:#754900;font-size:12px}.coordinator-elective-legacy button{margin-left:8px}
+.coordinator-elective-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.coordinator-elective-actions>span{padding:6px 12px;border-radius:20px;background:#e5f2eb;color:#17634b;font-size:12px;font-weight:650}.coordinator-elective-actions>div{flex:1}.coordinator-elective-actions button,.coordinator-elective-warning button{min-height:36px;padding:7px 14px;border:1px solid #17634b;border-radius:8px;background:#fff;color:#17634b;font-weight:650}.coordinator-elective-actions button:last-child{background:#104431;color:#fff}.coordinator-elective-warning{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:8px 0 16px;padding:12px 16px;border:1px solid #f1ce70;border-radius:12px;background:#fff6df;color:#805500;font-size:13px}.coordinator-subjects-title,.coordinator-elective-list-heading h3{margin:12px 0 8px;color:#26352e;font-size:17px}.coordinator-elective-list{margin-top:18px}.coordinator-elective-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.coordinator-elective-list-heading h3{margin-bottom:8px}.coordinator-elective-list-heading span{color:#68736d;font-size:12px}.coordinator-elective-card{margin-bottom:12px;overflow:hidden;border:1px solid #17634b;border-radius:14px;background:#fff}.coordinator-elective-parent{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#e8f3ed}.coordinator-elective-parent>input:first-child{width:150px}.coordinator-elective-parent>input:nth-child(2){width:170px}.coordinator-elective-parent input:not([type=number]){min-height:34px;padding:6px 10px;border:1px solid #b9d7c6;border-radius:8px;background:#fff;font-size:14px;font-weight:700}.coordinator-elective-parent>span{padding:5px 10px;border:1px solid #b9d7c6;border-radius:18px;background:#fff;color:#17634b;font-size:11px;font-weight:650}.coordinator-elective-parent label{display:flex;align-items:center;gap:6px;color:#476056;font-size:12px}.coordinator-elective-parent label input{width:62px;min-height:32px}.coordinator-elective-parent small{margin-left:auto;color:#476056}.coordinator-elective-intro{display:none}.coordinator-elective-block{border:0;border-radius:0}.coordinator-elective-block>header{display:none}.coordinator-elective-block table{min-width:760px}.coordinator-elective-block th{padding:9px 12px}.coordinator-elective-block td{padding:8px 10px}.coordinator-elective-teacher{display:flex;align-items:center;gap:5px;min-width:0}.coordinator-elective-teacher .faculty-combobox{flex:1;min-width:0}.coordinator-elective-teacher .faculty-combobox label input{width:100%;min-width:0;min-height:34px;box-sizing:border-box;padding:6px 10px;border:1px solid #ddd3bb;border-radius:8px;background:#fbfaf6;font-size:12px}.coordinator-elective-teacher>button{padding:4px 7px;border:1px solid #d5cdbb;border-radius:7px;background:#fff;color:#66716a;font-size:10px}.coordinator-elective-teacher.not-offered{justify-content:center;min-height:34px;border:1px dashed #d7cdb9;border-radius:8px;color:#9a9c98;font-size:11px}.coordinator-elective-remove{border:0;background:transparent;color:#b42318;font-size:11px}.coordinator-elective-block footer{justify-content:space-between;border-top:1px solid #e8e1d1}.coordinator-elective-block footer>strong,.coordinator-elective-block footer>span{flex:1;min-width:230px;color:#17634b;font-size:12px;text-align:right}.coordinator-elective-block footer>strong.attention,.coordinator-elective-block footer>span.attention{color:#986000}.coordinator-elective-block footer small{margin-left:6px;color:#58635d;font-weight:500}.coordinator-elective-summary{display:flex;align-items:center;gap:12px;margin:8px 0;padding:12px 15px;border:1px solid #d8cfbb;border-radius:14px;background:#fff;text-align:left}.coordinator-elective-summary span{flex:1;color:#616c65;font-size:12px}.coordinator-elective-summary b{color:#17634b;font-size:11px}
+@media(max-width:900px){.coordinator-elective-actions>div{display:none}.coordinator-elective-parent{align-items:flex-start;flex-wrap:wrap}.coordinator-elective-parent small{width:100%;margin:0}.coordinator-elective-warning{align-items:flex-start;flex-direction:column}.coordinator-elective-list-heading{align-items:flex-start;flex-direction:column;gap:0}}
+.coordinator-elective-actions{margin:14px 0}.coordinator-elective-warning{min-height:40px}.coordinator-elective-warning>div{flex:1}.coordinator-legacy-options{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.coordinator-legacy-options label{display:flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid #ead8aa;border-radius:16px;background:#fff;font-size:11px}.coordinator-subjects-title{margin-top:18px}.coordinator-semester-sheet .coordinator-edit-table{min-width:820px;border:1px solid #dfd7c5;border-radius:12px;overflow:hidden}.coordinator-semester-sheet .coordinator-edit-table th{padding:11px 14px;background:#f0eddf;color:#5c625c;font-size:10px;letter-spacing:.08em}.coordinator-semester-sheet .coordinator-edit-table td{padding:11px 13px;border-color:#e8e0d0;font-size:12px}.coordinator-semester-sheet .coordinator-edit-table td:first-child input:first-child{font-weight:700}.coordinator-elective-parent{min-height:44px}.coordinator-elective-parent>input:first-child{width:150px}.coordinator-elective-parent>input:nth-child(2){width:auto}.coordinator-elective-parent small{width:auto;margin-left:auto}.coordinator-elective-settings{display:flex;align-items:center;gap:14px;margin-left:auto}.coordinator-elective-settings label{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#40544a;font-size:11px}.coordinator-elective-settings input{appearance:none;width:32px;height:18px;margin:0;border-radius:12px;background:#c8cec9;cursor:pointer;position:relative}.coordinator-elective-settings input:checked{background:#17634b}.coordinator-elective-settings input:before{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}.coordinator-elective-settings input:checked:before{transform:translateX(14px)}.coordinator-elective-block>header{display:flex;align-items:center;justify-content:space-between;padding:7px 14px;background:#f8faf7;border-bottom:1px solid #e8e1d1}.coordinator-elective-block>header>strong{display:none}.coordinator-elective-block>header>span{color:#59675f;font-size:11px}.coordinator-elective-block footer label{display:none}.coordinator-elective-block footer>strong{color:#17634b}.coordinator-elective-block footer>strong small{font-weight:500}.coordinator-elective-summary{min-height:48px}.coordinator-elective-summary>strong{color:#26352e}.coordinator-elective-summary>span{float:none}.coordinator-elective-teacher>button{font-size:9px}.coordinator-elective-list-heading{margin-bottom:2px}
+@media(max-width:900px){.coordinator-elective-parent{gap:7px}.coordinator-elective-parent small{width:auto;margin-left:0}.coordinator-elective-settings{width:100%;margin-left:0}.coordinator-elective-block footer>strong{min-width:100%;text-align:left}}
+
+/* Compact elective block layout aligned with the supplied HOD sheet reference. */
+.coordinator-elective-block{border:0;border-radius:0;overflow:visible;background:#fff}
+.coordinator-elective-block>header:not(.coordinator-elective-card-head){display:none}
+.coordinator-elective-block>.coordinator-elective-card-head{display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 14px;background:#e8f3ed;border:0;border-bottom:1px solid #d8e6dc}
+.coordinator-elective-card-head>input:first-child{box-sizing:border-box;width:150px;min-width:100px;height:36px;padding:7px 10px;border:1px solid #b9d7c6;border-radius:8px;background:#fff;color:#24352d;font-size:14px;font-weight:700}
+.coordinator-elective-card-head .coordinator-elective-badge{padding:5px 11px;border:1px solid #b9d7c6;border-radius:18px;background:#fff;color:#17634b;font-size:11px;font-weight:650;white-space:nowrap}
+.coordinator-elective-card-head .coordinator-elective-periods{display:flex;align-items:center;gap:6px;color:#52645a;font-size:12px;white-space:nowrap}
+.coordinator-elective-card-head .coordinator-elective-periods input{box-sizing:border-box;width:56px;height:36px;padding:5px 7px;border:1px solid #d8d0bd;border-radius:7px;background:#fff;font-size:13px}
+.coordinator-elective-card-head .coordinator-elective-sections{flex:1;color:#52645a;font-size:12px;text-align:center;white-space:nowrap}
+.coordinator-elective-card-head .coordinator-elective-settings{width:auto;margin:0;gap:12px}
+.coordinator-elective-card-head .coordinator-elective-settings label{font-size:11px}
+.coordinator-elective-card-head>button{min-height:32px;padding:5px 10px;border:1px solid #a8c9b7;border-radius:7px;background:#fff;color:#17634b;font-size:11px;font-weight:650}
+.coordinator-elective-intro{display:flex;align-items:center;justify-content:space-between;min-height:36px;padding:7px 14px;background:#f8faf7;color:#53635a;font-size:11px;border-bottom:1px solid #ece7d9}
+.coordinator-elective-block table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}
+.coordinator-elective-block th,.coordinator-elective-block td{padding:8px 10px;border-bottom:1px solid #e9e2d4}
+.coordinator-elective-block th{padding:9px 10px;background:#f1eee2;font-size:10px;letter-spacing:.07em}
+.coordinator-elective-block th:first-child{width:17%}
+.coordinator-elective-block th:nth-child(2){width:9%}
+.coordinator-elective-block th:nth-child(n+3):not(:last-child){width:auto}
+.coordinator-elective-block th:last-child{width:54px}
+.coordinator-elective-course-cell{display:flex;align-items:center;gap:6px}
+.coordinator-elective-course-cell>input{flex:1;width:1px;min-width:0!important;min-height:34px;padding:6px 9px;border:1px solid #d8d0bd;border-radius:7px;background:#fff;font-size:11px}
+.coordinator-elective-course-cell>select{flex:none;width:72px;min-width:0;min-height:30px;padding:4px 5px;border:1px solid #ddd3bb;border-radius:6px;background:#fbfaf6;font-size:10px}
+.coordinator-elective-block td>input{box-sizing:border-box;width:100%;min-width:0!important;min-height:34px;padding:6px 9px;border:1px solid #d8d0bd;border-radius:7px;background:#fff;font-size:11px}
+.coordinator-elective-teacher{min-height:34px}
+.coordinator-elective-teacher .faculty-combobox label input{min-height:34px;font-size:11px}
+.coordinator-elective-teacher>button{flex:none;max-width:72px;padding:4px 5px;font-size:9px}
+.coordinator-elective-block footer{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 14px;background:#faf9f4;border-top:0}
+.coordinator-elective-block footer>button{min-height:32px;padding:6px 11px;border:1px solid #17634b;border-radius:7px;background:#fff;color:#17634b;font-size:11px;font-weight:650}
+.coordinator-elective-block footer>strong{flex:1;min-width:0;font-size:11px;text-align:right}
+.coordinator-elective-block footer label{display:none}
+.coordinator-elective-block .coordinator-elective-remove{padding:4px;border:0;background:transparent;color:#b42318;font-size:10px}
+@media(max-width:900px){.coordinator-elective-block>.coordinator-elective-card-head{align-items:flex-start;flex-wrap:wrap}.coordinator-elective-card-head .coordinator-elective-sections{flex:1;text-align:left}.coordinator-elective-card-head .coordinator-elective-settings{width:auto}.coordinator-elective-intro{align-items:flex-start}.coordinator-elective-block table{min-width:760px}.coordinator-elective-scroll{overflow-x:auto}.coordinator-elective-block footer>strong{min-width:200px;text-align:left}}
+.coordinator-elective-block table{min-width:1050px}
+.coordinator-elective-teacher{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:stretch}
+.coordinator-elective-teacher .faculty-combobox{width:100%;min-width:0}
+.coordinator-elective-teacher .faculty-combobox label input{box-sizing:border-box;width:100%;min-width:0}
+.coordinator-elective-teacher .coordinator-elective-availability,.coordinator-elective-teacher .coordinator-elective-clear{justify-self:start;min-height:20px;padding:1px 0;border:0;background:transparent;color:#68736d;font-size:10px;text-align:left}
+.coordinator-elective-teacher .coordinator-elective-availability:hover,.coordinator-elective-teacher .coordinator-elective-clear:hover{text-decoration:underline;color:#17634b}
+.coordinator-elective-block td>.coordinator-elective-availability.is-unavailable{width:100%;min-height:34px;padding:6px 8px;border:1px dashed #d2c9b5;border-radius:7px;background:#f7f5ee;color:#68736d;font-size:11px;text-align:center}
+.coordinator-elective-block td>.coordinator-elective-availability.is-unavailable:hover{border-color:#17634b;background:#eef6f1;color:#17634b}
+.coordinator-elective-card-head .coordinator-elective-settings{display:flex;flex:0 0 auto;align-items:center;gap:18px;margin-left:auto}
+.coordinator-elective-card-head .coordinator-elective-settings label{display:inline-flex;flex:0 0 auto;align-items:center;gap:8px;white-space:nowrap}
+.coordinator-elective-card-head .coordinator-elective-settings label input[type=checkbox]{display:block;flex:none;width:34px;height:19px;margin:0 2px;box-sizing:border-box}
+.coordinator-elective-block footer>.coordinator-elective-save-status{flex:0 0 auto;min-width:0;color:#68736d;font-size:11px;white-space:nowrap}
+.coordinator-elective-block footer>.coordinator-elective-save{flex:none;min-height:32px;padding:6px 12px;border-color:#104431;background:#104431;color:#fff}
+.coordinator-elective-period-label{white-space:nowrap;color:#52645a;font-size:12px}
+.coordinator-elective-section-tag{padding:5px 10px;border:1px solid #b9d7c6;border-radius:18px;background:#fff;color:#17634b;font-size:11px;font-weight:600;white-space:nowrap}
+.coordinator-elective-block table{min-width:900px;table-layout:fixed}
+.coordinator-elective-block th:first-child{width:34%}.coordinator-elective-block th:nth-child(2){width:16%}.coordinator-elective-block th:nth-child(3){width:auto}.coordinator-elective-block th:nth-child(4){width:78px}.coordinator-elective-block th:last-child{width:72px}
+.coordinator-elective-block td>input:not([type=checkbox]){min-height:36px;padding:6px 10px;border:1px solid #d8d0bd;border-radius:7px;background:#fff;font-size:12px}
+.coordinator-elective-confirm{text-align:center!important}.coordinator-elective-confirm input{width:18px;height:18px;accent-color:#17634b}
+.coordinator-elective-add-row{padding:9px 14px;background:#fff}
+.coordinator-elective-add-row button{min-height:32px;padding:5px 11px;border:1px dashed #75a58b;border-radius:7px;background:#fff;color:#17634b;font-size:11px;font-weight:650}
+.coordinator-elective-block footer{justify-content:flex-end;min-height:40px;padding:8px 14px}
+.coordinator-elective-block footer>strong{flex:1;min-width:0;color:#17634b;font-size:11px;text-align:right}
+.coordinator-elective-block footer>strong.attention{color:#986000}
+.coordinator-elective-block footer>strong span{margin-left:5px;color:#58635d;font-weight:500}
+.coordinator-elective-duplicate{color:#b42318;font-size:11px;font-weight:650}
+.coordinator-elective-summary{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 14px}
+.coordinator-elective-summary>span{flex:1;color:#616c65;font-size:12px}
+.coordinator-elective-summary b.ready{color:#17634b}.coordinator-elective-summary b.attention{color:#986000}
+.coordinator-elective-summary button{min-height:30px;padding:4px 10px;border:1px solid #b9d7c6;border-radius:7px;background:#fff;color:#17634b;font-size:11px}
+.coordinator-edit-table-wrap{overflow-x:auto;overflow-y:auto;max-width:100%;overscroll-behavior-x:contain}
+.coordinator-edit-table-wrap:after{content:'Scroll sideways to see all sections';display:block;padding:5px 10px;color:#68736d;background:#f6f3e8;font-size:11px}
+.coordinator-semester-sheet .coordinator-edit-table{width:max-content;min-width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.coordinator-semester-sheet .coordinator-edit-table th{position:sticky;top:0;z-index:3}
+.coordinator-semester-sheet .coordinator-edit-table th:first-child,.coordinator-semester-sheet .coordinator-edit-table td:first-child{position:sticky;left:0;z-index:2;width:210px;min-width:210px;background:#fff}
+.coordinator-semester-sheet .coordinator-edit-table th:first-child{z-index:5;background:#f0eddf}
+.coordinator-semester-sheet .coordinator-edit-table th:last-child,.coordinator-semester-sheet .coordinator-edit-table td:last-child{position:sticky;right:0;z-index:2;width:78px;min-width:78px;background:#fff;text-align:center}
+.coordinator-semester-sheet .coordinator-edit-table th:last-child{z-index:5;background:#f0eddf}
+.coordinator-semester-sheet .coordinator-edit-table th:nth-child(2){width:125px;min-width:125px}
+.coordinator-semester-sheet .coordinator-edit-table th:nth-child(3){width:85px;min-width:85px}
+.coordinator-semester-sheet .coordinator-edit-table th:nth-child(4){width:125px;min-width:125px}
+.coordinator-semester-sheet .coordinator-edit-table th:nth-child(n+5):not(:last-child){width:190px;min-width:190px}
+.coordinator-semester-sheet .coordinator-edit-table td:first-child input{width:100%;box-sizing:border-box}
+.coordinator-semester-sheet .coordinator-edit-table td:first-child>small{display:block;color:#7a807c}
+.coordinator-sheet-full-page .shell.coordinator-full-page>aside{display:none!important}
+.coordinator-sheet-full-page .shell.coordinator-full-page>.content{width:100%!important;margin-left:0!important}
+.coordinator-sheet-full-page .shell.coordinator-full-page>.content>header{position:sticky;top:0;z-index:60;padding:8px 12px;background:#f8f5ed}
+.coordinator-full-page .coordinator-sheet-heading{position:sticky;top:62px;z-index:50;padding:8px 0;background:#f8f5ed}
+.coordinator-full-page .coordinator-elective-actions{position:sticky;top:122px;z-index:45;padding:7px 0;background:#f8f5ed}
+.coordinator-semester-sheet .coordinator-edit-table-wrap:not(.coordinator-subject-table-scroll){display:none}
+.coordinator-subject-table-scroll{display:block;max-height:none;overflow-x:auto;overflow-y:visible;border:1px solid #dfd7c5;border-radius:10px;background:#fff}
+.coordinator-subject-type-warning{margin-top:5px;padding:4px 6px;border-radius:5px;background:#fff3d5;color:#8a5b00!important;font-size:10px!important}
+.coordinator-hod-import-notice{margin:0;padding:10px 14px;border:1px solid #b9d7c6;border-radius:9px;background:#e8f3ed;color:#17634b;font-size:12px}
+.coordinator-lab-fixed-length{color:#17634b;font-size:11px;white-space:nowrap}
+@media(max-width:900px){.coordinator-elective-block>.coordinator-elective-card-head{align-items:center}.coordinator-elective-section-tag{white-space:normal}.coordinator-elective-block footer>strong{min-width:0;text-align:left}.coordinator-semester-sheet .coordinator-edit-table th:nth-child(n+5):not(:last-child){width:175px;min-width:175px}}
+.coordinator-elective-block table{min-width:1320px}
+.coordinator-elective-block th:first-child{width:20%}
+.coordinator-elective-block th:nth-child(2){width:12%}
+.coordinator-elective-block th:nth-child(n+3):not(:last-child){width:13%}
+.coordinator-elective-block th:nth-last-child(2){width:70px}
+.coordinator-elective-not-offered{display:inline-block;padding:7px 9px;border:1px dashed #d8d0bd;border-radius:6px;color:#8b908b;font-size:11px}
+
+/* Unified coordinator assignment sheet, including elective blocks. */
+.coordinator-period-summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:10px 0 14px;padding:13px 16px;border:1px solid #e6dcc4;border-radius:10px;background:#fff;color:#244b3d}
+.coordinator-period-summary strong{font-size:15px}.coordinator-period-summary>span{color:#344d43}.coordinator-period-summary small{margin-left:auto;color:#69736d;font-size:12px}
+.coordinator-unified-assignment-table{width:max-content;min-width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.coordinator-unified-assignment-table th:first-child,.coordinator-unified-assignment-table td:first-child{width:205px;min-width:205px}
+.coordinator-unified-assignment-table th:nth-child(2),.coordinator-unified-assignment-table td:nth-child(2){width:100px;min-width:100px}
+.coordinator-unified-assignment-table th:nth-child(3),.coordinator-unified-assignment-table td:nth-child(3){width:76px;min-width:76px}
+.coordinator-unified-assignment-table th:nth-child(4),.coordinator-unified-assignment-table td:nth-child(4){width:110px;min-width:110px}
+.coordinator-unified-assignment-table th:nth-child(n+5):not(:last-child),.coordinator-unified-assignment-table td:nth-child(n+5):not(:last-child){width:185px;min-width:185px}
+.coordinator-unified-assignment-table th:last-child,.coordinator-unified-assignment-table td:last-child{width:58px;min-width:58px;text-align:center}
+.coordinator-unified-assignment-table td{vertical-align:top}
+.coordinator-unified-assignment-table td:first-child>input{display:block;box-sizing:border-box;width:100%;min-height:32px;margin:0 0 5px;padding:6px 8px;border:1px solid #d8d0bd;border-radius:7px;background:#fff;color:#1d2924;font-size:12px}
+.coordinator-unified-assignment-table td:first-child>input:nth-of-type(2){margin-top:4px}
+.coordinator-elective-name-cell{background:#fff!important}
+.coordinator-elective-tag{display:inline-flex;margin:0 0 6px;padding:3px 7px;border-radius:999px;background:#0f3d2e;color:#fff;font-size:10px;font-weight:700}
+.coordinator-same-time{display:flex;align-items:center;gap:5px;margin:1px 0 7px;color:#36453d;font-size:10px;line-height:1.25}
+.coordinator-same-time input{accent-color:#0f3d2e}
+.coordinator-elective-option-fields{display:grid;grid-template-columns:1fr;gap:3px;padding:6px 0;border-top:1px solid #eee7d8}
+.coordinator-elective-option-fields>b{color:#0f3d2e;font-size:10px}
+.coordinator-elective-option-fields>button,.coordinator-add-option{justify-self:start;padding:4px 7px;border:1px dashed #c7bda7;border-radius:6px;background:#fdfbf6;color:#0f3d2e;font-size:10px;font-weight:650}
+.coordinator-add-option{margin-top:5px}
+.coordinator-type-label{color:#0f3d2e;font-weight:650}
+.coordinator-elective-section-cell{min-width:0}
+.coordinator-elective-option-assignment{min-width:0;padding:4px 0 7px;border-bottom:1px solid #eee7d8}
+.coordinator-elective-option-assignment:last-child{border-bottom:0}
+.coordinator-elective-option-assignment>strong{display:block;margin-bottom:4px;color:#0f3d2e;font-size:10px;line-height:1.25;overflow-wrap:anywhere}
+.coordinator-elective-teacher-picker{display:flex;align-items:center;gap:4px;min-width:0}
+.coordinator-elective-teacher-picker>.faculty-combobox{flex:1;min-width:0}
+.coordinator-elective-teacher-picker>.faculty-combobox label input{box-sizing:border-box;width:100%;min-height:29px;padding:5px 7px;border:1px solid #ece4d0;border-radius:7px;background:#faf6ec;color:#1d1d1a;font-size:10px}
+.coordinator-elective-teacher-picker>button{flex:none;padding:3px 2px;border:0;background:transparent;color:#858984;font-size:9px;font-weight:700}
+.coordinator-elective-empty{color:#7b817c;font-size:10px}
+.coordinator-confirm-cell input{width:16px;height:16px;accent-color:#0f3d2e}
+.coordinator-assignment-slot{background:#faf6ec;border-color:#ece4d0;color:#1d1d1a}
+.coordinator-assignment-slot.empty{background:#fdfbf6!important;border-color:#e0d8c3!important;border-style:dashed}
+.coordinator-slot-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#1d1d1a}
+.coordinator-assignment-slot>button{color:#858984;font-size:10px;font-weight:700}
+.coordinator-lab-count{display:block;margin:0 0 5px;color:#626d65;font-size:10px;line-height:1.3}
+.coordinator-elective-unified-row>td{background:#fff}
+@media(max-width:900px){.coordinator-period-summary small{margin-left:0}.coordinator-unified-assignment-table{min-width:1200px}}

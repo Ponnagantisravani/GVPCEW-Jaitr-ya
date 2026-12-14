@@ -222,12 +222,28 @@
 .room-allotment-history { margin-top: 14px; padding: 12px; border: 1px solid #e3e1d4; border-radius: 6px; background: #fff; font-size: 12px; }
 .room-allotment-history summary { cursor: pointer; font-weight: 650; }
 .room-allotment-history p { margin: 8px 0; color: #63766c; }
+.room-allotment-grid-compact { margin-top: 0; padding: 14px !important; }
+.room-allotment-table-compact { min-width: 1180px !important; table-layout: fixed; }
+.room-allotment-table-compact th:first-child { width: 105px; }
+.room-allotment-table-compact thead th { padding: 9px 7px; }
+.room-allotment-table-compact tbody th { width: 105px; }
+.room-allotment-table-compact tbody th small { display: block; margin-top: 2px; color: #7b857d; font-size: 10px; font-weight: 400; }
+.room-allotment-table-compact td { padding: 4px; }
+.room-allotment-table-compact .compact-cell { grid-template-columns: 22px minmax(54px,1fr); min-width: 0; margin: 2px 0; padding: 3px 4px; border-radius: 4px; }
+.room-allotment-table-compact .compact-cell select { text-align: center; }
+.room-allotment-embedded:has(.room-allotment-grid-compact) { gap: 12px; padding: 0; border: 0; background: transparent; }
+.room-allotment-embedded:has(.room-allotment-grid-compact) .room-page-header { padding: 0 2px; }
+.room-allotment-embedded:has(.room-allotment-grid-compact) .room-page-header h1 { font-size: 20px; }
+.room-allotment-embedded:has(.room-allotment-grid-compact) .room-allotment-grid { border-radius: 9px; }
+.room-allotment-embedded:has(.room-allotment-grid-compact) .room-allotment-footer { margin-top: 0; }
 
 /* Refreshed room grid, preserving the existing generation and publish controls. */
 .room-allotment {
   --page-bg:#F5F2EA;--surface:#fff;--line:#E6E2D6;--ink:#1f2d27;--muted:#66736b;--green:#1E4D3A;
   display:grid;gap:16px;min-width:0;padding:20px;border-radius:14px;background:var(--page-bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,sans-serif;
 }
+.room-allotment-embedded{margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:12px}
+.room-allotment-embedded .room-page-header h1{font-size:25px}
 .room-page-header{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;flex-wrap:wrap}
 .room-page-header h1{margin:0 0 5px;color:var(--ink);font-size:36px;line-height:1.12;font-weight:750;letter-spacing:-.025em}
 .room-page-header>div:first-child>p:last-child{margin:0;color:var(--muted);font-size:16px}
@@ -358,4 +374,51 @@
   .room-allotment-footer,
   .room-setup .room-allotment-footer { align-items: stretch; flex-direction: column; }
   .room-setup .room-allotment-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Rooms and Labs reference layout: warm canvas, compact controls and clear cards. */
+.room-setup { gap: 12px; color: #202d27; }
+.room-setup-title { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0 0 12px; }
+.room-setup-title h2 { color:#202d27; font-size:30px; line-height:1.15; }
+.room-setup-title p { font-size:14px; }
+.room-setup-eyebrow { display:block; margin-bottom:5px; color:#17634b; font-size:12px; font-weight:750; letter-spacing:.1em; text-transform:uppercase; }
+.room-setup-title button { min-height:42px; padding:9px 18px; border-radius:9px; background:#0d3c30; font-size:14px; }
+.rooms-labs-tabs { display:inline-flex; width:max-content; gap:4px; margin:0 0 4px; padding:4px; border-radius:10px; background:#e8e4d5; }
+.room-setup .rooms-labs-tabs button { min-width:92px; min-height:38px; padding:7px 16px; border-radius:8px; background:transparent; color:#536159; font-size:14px; }
+.room-setup .rooms-labs-tabs button.selected { background:#0d3c30; color:#fff; }
+.room-setup .panel { padding:16px 18px; border:1px solid #e1dbc9; border-radius:12px; background:#fff; box-shadow:0 1px 1px rgb(42 46 35 / 3%); }
+.room-setup h3 { margin:0 0 4px; color:#202d27; font-size:18px; }
+.room-setup-title + .rooms-labs-tabs + .room-allotment-alert,
+.room-setup-title + .rooms-labs-tabs + .room-allotment-success { margin:0 0 2px; }
+.room-setup .room-home-panel > p,
+.room-setup .room-allotment-section > p { margin:0 0 12px; color:#66736b; font-size:13px; }
+.room-setup .room-table-wrap { overflow-x:auto; border-radius:8px; }
+.room-setup .room-table-wrap table { min-width:720px; font-size:13px; }
+.room-setup .room-table-wrap th,
+.room-setup .room-table-wrap td { padding:8px 10px; border-color:#e8e3d5; vertical-align:middle; }
+.room-setup .room-table-wrap thead th { background:#eeebdf; color:#536159; font-size:11px; letter-spacing:.055em; text-transform:uppercase; }
+.room-setup .room-table-wrap tbody > tr:not(.section-room-row) > th { background:#fff; color:#26352e; font-weight:700; }
+.room-setup .room-table-wrap td:nth-child(2) { min-width:190px; }
+.room-setup .room-home-list { gap:5px; }
+.room-setup .room-home-list select,
+.room-setup .room-table-wrap td select { min-height:34px; border:1px solid #cfc8b5; border-radius:7px; background:#fff; color:#29372f; font-size:12px; }
+.room-setup .room-chip { min-height:30px; padding:5px 9px !important; border:1px solid #b6d2c2 !important; border-radius:7px; background:#e7f1ea !important; color:#18533f !important; font-size:12px; }
+.room-setup .room-chip b { color:#18533f; }
+.room-setup .section-room-row td { padding:9px 12px; background:#faf8f0; color:#68746c; font-size:12px; }
+.room-setup .section-room-row strong { color:#26352e; font-size:13px; }
+.room-setup .section-room-picks { display:flex; flex-wrap:wrap; gap:7px; margin-top:7px; }
+.room-setup .section-room-picks label { display:flex; align-items:center; gap:6px; padding:4px 7px; border:1px solid #e1dbc9; border-radius:7px; background:#fff; color:#39483f; font-size:12px; }
+.room-setup .section-room-picks select { min-height:30px; }
+.room-setup .room-borrow { margin:10px 0 2px; color:#2e3c34; font-size:13px; }
+.room-setup .room-borrow input { accent-color:#0d3c30; }
+.room-setup .room-home-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:8px; color:#68746c; font-size:12px; }
+.room-setup .room-home-footer button { min-height:38px; border-radius:8px; background:#0d3c30; }
+.room-setup .room-allotment-section { margin-top:0; }
+.room-setup .room-allotment-section .room-allotment { margin-top:8px; }
+
+@media (max-width:700px) {
+  .room-setup-title { align-items:flex-start; }
+  .room-setup-title h2 { font-size:25px; }
+  .room-setup .room-home-footer { align-items:stretch; flex-direction:column; }
+  .room-setup .room-home-footer button { width:100%; }
 }

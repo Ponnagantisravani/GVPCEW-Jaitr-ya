@@ -2,7 +2,6 @@ import {StudentSubjectAttendance,FacultySubjectAttendance} from './SubjectAttend
 import {LocalAttendanceAlerts,MobileAttendanceHistory,MobileAttendanceReports} from './MobileAttendance.jsx';
 import {ManualCoordinatorAttendance,TestAttendanceFacultyDashboard} from './TestAttendanceDashboards.jsx';
 import { AcademicManagement as LiveAcademicManagement, AcademicReports as LiveAcademicReports, NotificationCenter, SectionAssignment, StudentAssignments, AttendanceSessionControl, StudentCheckIn } from './LiveWorkspaces.jsx';
-import { ClassSectionManagement } from './ClassSectionManagement.jsx';
 import {FacultyDirectory} from './FacultyDirectory.jsx';
 import {StudentManagement} from './StudentManagement.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -15,12 +14,7 @@ import {
   Mail, ContactRound, LockKeyhole, Building2, LayoutGrid, EyeOff
 } from 'lucide-react';
 import { TimetableManagement } from './TimetableManagement.jsx';
-import { RoomAllotment } from './RoomAllotment.jsx';
-import { RoomsLabs } from './RoomsLabs.jsx';
-import { LabSetup } from './LabSetup.jsx';
-import { TimetableWizard } from './TimetableWizard.jsx';
-import { ActiveSemesterSettings } from './ActiveSemesterSettings.jsx';
-import { TimetableReview } from './TimetableReview.jsx';
+import {RoomsLabs} from './RoomsLabs.jsx';
 import { StudentElectiveChoices } from './StudentElectiveChoices.jsx';
 import { ConflictDetection } from './ConflictDetection.jsx';
 import { AcademicCalendarManagement } from './AcademicCalendarManagement.jsx';
@@ -31,6 +25,8 @@ import { StudentProfileView } from './StudentProfileView.jsx';
 import { FacultyDashboard } from './FacultyDashboard.jsx';
 import {HodWorkspace,FacultyPreferenceWorkspace,CoordinatorAssignmentSubmissions} from './HodWorkspace.jsx';
 import {CoordinatorAssignmentSheet} from './CoordinatorAssignmentSheet.jsx';
+import {TimetableRulesWorkspace} from './TimetableRulesWorkspace.jsx';
+import {TimetableGeneratorWorkspace} from './TimetableGeneratorWorkspace.jsx';
 import {AccessResponsibilities,CoordinatorWorkspace,MyFaculty} from './AccessWorkspaces.jsx';
 import {sectionLabel} from './PublicationAudience.jsx';
 import logoUrl from '../assets/gvpcew-official-logo.png';
@@ -75,7 +71,7 @@ const menus = {
     'Academic Reports',
     'Exam Schedule'
   ],
-  academic_coordinator: ['Students','HOD Assignment Sheets', 'Timetable Management', 'Conflict Detection', 'Rooms and Labs', 'Lab setup', 'Received from HOD', 'Timetable Settings', 'Generate Timetable', 'Generate and Review', 'Syllabus', 'Class & Section Management', 'Academic Calendar', 'Exam Schedule', 'Academic Announcements', 'Academic Reports', 'Mobile Attendance Reports'],
+  academic_coordinator: ['HOD Assignment Sheets','Rooms and Labs','Rules and checks','Generate Timetable','Generate and Review'],
   hod: ['Faculty', 'Syllabus Structure', 'Preference Sheets', 'Preferences View', 'Assignments', 'Send to Coordinator', 'Notifications'],
   student: ['Academic Calendar', 'Mark Attendance', 'Syllabus', 'Exam Schedule', 'Digital ID', 'Student Profile', 'Attendance', 'My Timetable', 'My Subjects', 'My Faculty', 'Assignments', 'Internal Marks & Results', 'Leave Requests', 'Notices & Announcements', 'Notifications'],
   student_coordinator: ['Attendance Session', 'Class Timetable', 'Class Students', 'Class Attendance', 'Class Performance', 'Class Assignments', 'Class Announcements', 'Class Information', 'Syllabus', 'Academic Calendar', 'Exam Schedule', 'Notifications', 'Attendance Status']
@@ -659,7 +655,6 @@ function StudentCalendarHighlight({ onNavigate }) {
   );
 }
 
-// Class & Section Management View (Academic Coordinator)
 function AcademicReports(){return <LiveAcademicReports/>;}
 function ReminderCenter(){return <NotificationCenter/>;}
 
@@ -679,8 +674,8 @@ function DashboardHome({ role, name, student, items, statValues, notifications, 
       { icon: Bell, title: 'Reminder support', text: 'Push clean class alerts before sessions start.' }
     ],
     academic_coordinator: [
-      { icon: ShieldCheck, title: 'Academic control', text: 'Oversee timetable, sections, exams, calendar, and notices from one dashboard.' },
-      { icon: TrendingUp, title: 'Daily review', text: 'Catch timetable clashes and send reminders before they become issues.' }
+      { icon: ShieldCheck, title: 'Assignment review', text: 'Review the confirmed HOD subject and faculty assignment sheets.' },
+      { icon: TrendingUp, title: 'Coordinator handoff', text: 'Keep department assignment information ready for the next academic workflow.' }
     ],
     admin: [
       { icon: ShieldCheck, title: 'Campus overview', text: 'Monitor the overall portal, notices, and academic operations.' },
@@ -697,7 +692,7 @@ function DashboardHome({ role, name, student, items, statValues, notifications, 
           <p>{campusLabel} portal with a cleaner layout, logo-based branding, quick actions, and reminder support for every role.</p>
           <div className="hero-actions">
             <button onClick={() => onNavigate(items[0] || 'Dashboard')}>Open workspace</button>
-            <button className="secondary" onClick={() => onNavigate(role === 'student' ? 'Notifications' : role === 'faculty' ? 'Class Announcements' : 'Academic Announcements')}>View alerts</button>
+            {role !== 'academic_coordinator' && <button className="secondary" onClick={() => onNavigate(role === 'student' ? 'Notifications' : role === 'faculty' ? 'Class Announcements' : 'Academic Announcements')}>View alerts</button>}
           </div>
         </div>
         <div className="hero-brand-card">
@@ -779,7 +774,7 @@ function DashboardHome({ role, name, student, items, statValues, notifications, 
               <h2>{item}</h2>
               <button onClick={() => onNavigate(item)}>Open</button>
             </div>
-            <p className="muted">{item === 'Timetable Management' ? 'Design, publish, and monitor class slots with less clutter.' : 'Open live academic records and actions in a cleaner workspace.'}</p>
+            <p className="muted">Open live academic records and actions in a cleaner workspace.</p>
           </article>
         ))}
       </section>
@@ -980,7 +975,7 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
     student: [['Home','Dashboard',Home],['Schedule','My Timetable',Calendar],['ID Card','Digital ID',IdCard]],
     faculty: [['Home','Dashboard',Home],['Schedule','My Timetable',Calendar],['Attendance','Attendance',CheckCircle2]],
     admin: [['Home','Dashboard',Home],['People','User Management',Users],['Faculty','Faculty',Users],['Academics','Academic Management',BookOpen]],
-    academic_coordinator: [['Home','Dashboard',Home],['Schedule','Timetable Management',Calendar],['Syllabus','Syllabus',BookOpen]],
+    academic_coordinator: [['Home','Dashboard',Home]],
     hod: [['Home','Dashboard',Home],['Faculty','Faculty',Users],['Syllabus','Syllabus Structure',BookOpen],['Preferences','Preference Sheets',BookMarked],['Assignments','Assignments',FileText]],
     student_coordinator: [['Home','Dashboard',Home],['Schedule','Class Timetable',Calendar],['Session','Attendance Session',QrCode]]
   }[role] || [];
@@ -1028,9 +1023,6 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
     'Internal Marks & Results': 'Check internal examination marks, mid evaluations, and results.',
     'Notices & Announcements': 'Official circulars, events, and college notices.',
     'Leave Requests': 'Submit and track student leave requests.',
-    'Timetable Management': 'Create, edit, validate, and publish department timetables.',
-    'Conflict Detection': 'Institution-wide faculty and classroom collision detector.',
-    'Class & Section Management': 'Manage classroom allocations, sections, and class incharge assignments.',
     'Academic Reports': 'View institutional analytics and academic performance summaries.',
     'Section Assignment': 'Assign selected students to their official department and class section.',
     'Attendance Session': 'Start in the Android app and follow your class attendance here.',
@@ -1084,7 +1076,7 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
       </aside>
 
       {/* Main Content */}
-      <main inert={mobileOpen} className="content">
+      <main inert={mobileOpen} className={`content ${role==='academic_coordinator'&&active==='Rooms and Labs'?'content-dedicated-room':''}`}>
         <header>
           <button className="mobile-menu" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Open navigation" aria-expanded={mobileOpen} aria-controls="portal-navigation">
             {mobileOpen ? <X /> : <Menu />}
@@ -1192,16 +1184,10 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
   );
 }
 
-class LabSetupRenderBoundary extends React.Component {
-  state={error:null};
-  static getDerivedStateFromError(error){return {error};}
-  componentDidCatch(error,info){console.error('Lab setup render failed:',error,info.componentStack);}
-  render(){return this.state.error?<section className="panel" role="alert"><h2>Lab setup could not render</h2><p>{String(this.state.error?.message||this.state.error)}</p><p>Open the browser console and report this message if it persists after refresh.</p></section>:this.props.children;}
-}
-
 // Workspace Component rendering active sub-modules
 function Workspace({ role, title, data, student, name, canPublish, canSessions, reload, values, timetableAlerts, onNavigate }) {
   if(role==='admin'&&title==='User Management')return <UserAccessManagement role={role} users={data.users||[]} reload={reload}/>;
+  if(role==='academic_coordinator'&&title==='Rooms and Labs')return <RoomsLabs onNavigate={onNavigate}/>;
   let content;
 
   const subjects = (data.subjects || []).map(x=>[x.code,x.name,x.department,x.faculty||'Not assigned']);
@@ -1225,22 +1211,14 @@ function Workspace({ role, title, data, student, name, canPublish, canSessions, 
     content=<HodWorkspace title={title} onNavigate={name=>{}}/>;
   } else if(role==='academic_coordinator'&&title==='HOD Assignment Sheets'){
     content=<CoordinatorAssignmentSheet/>;
-  } else if(role==='academic_coordinator'&&title==='Room Allotment'){
-    content=<RoomAllotment/>;
-  } else if(role==='academic_coordinator'&&title==='Rooms and Labs'){
-    content=<RoomsLabs onNavigate={onNavigate}/>;
-  } else if(role==='academic_coordinator'&&title==='Lab setup'){
-    content=<LabSetupRenderBoundary><LabSetup onNavigate={onNavigate}/></LabSetupRenderBoundary>;
+  } else if(role==='academic_coordinator'&&['Lab Setup','Lab setup'].includes(title)){
+    content=<RoomsLabs initialTab={title==='Rooms and Labs'?'rooms':'labs'} onNavigate={onNavigate}/>;
+  } else if(role==='academic_coordinator'&&title==='Rules and checks'){
+    content=<TimetableRulesWorkspace initialPage="rules" onNavigate={onNavigate}/>;
   } else if(role==='academic_coordinator'&&title==='Generate Timetable'){
-    content=<TimetableWizard onNavigate={onNavigate}/>;
+    content=<TimetableGeneratorWorkspace initialView="generate" onNavigate={onNavigate}/>;
   } else if(role==='academic_coordinator'&&title==='Generate and Review'){
-    content=<TimetableReview onNavigate={onNavigate}/>;
-  } else if(role==='academic_coordinator'&&title==='Conflict Detection'){
-    content=<ConflictDetection/>;
-  } else if(role==='academic_coordinator'&&title==='Timetable Settings'){
-    content=<><ActiveSemesterSettings departmentId={data.departments?.[0]?.id} academicYear={new Date().getFullYear()+'-'+(new Date().getFullYear()+1)}/><TimetableManagement role={role} rows={data.timetable} reload={reload} student={student} initialView="grid"/></>;
-  } else if(role==='academic_coordinator'&&title==='Received from HOD'){
-    content=<TimetableManagement role={role} rows={data.timetable} reload={reload} student={student} initialView="grid"/>;
+    content=<TimetableGeneratorWorkspace initialView="review" onNavigate={onNavigate}/>;
   } else if(role==='student_coordinator'&&['Class Students','Class Performance','Class Assignments','Class Information'].includes(title)){
     content=<CoordinatorWorkspace title={title}/>;
   } else if (role==='student_coordinator'&&['Attendance Session','Class Attendance','Attendance Status','Session QR & Timer'].includes(title)) {
@@ -1251,12 +1229,10 @@ function Workspace({ role, title, data, student, name, canPublish, canSessions, 
     content = <MobileAttendanceHistory guidance/>;
   } else if (title === 'User Management') {
     content = <UserAccessManagement users={data.users || []} reload={reload} />;
-  } else if(title==='Student Roster'||(title==='Students'&&role==='academic_coordinator')){
+  } else if(title==='Student Roster'){
     content=<StudentManagement/>;
   } else if (title === 'Timetable Management' || title.includes('Timetable') || title === 'Conflict Detection' || title.includes('Timetable Monitoring')) {
     content = <>{role==='student'&&title==='My Timetable'&&<StudentElectiveChoices/>}<TimetableManagement role={role} rows={data.timetable} reload={reload} student={student} initialView={title === 'Conflict Detection' ? 'conflicts' : 'grid'} /></>;
-  } else if (title === 'Class & Section Management') {
-    content = <ClassSectionManagement />;
   } else if (title === 'Academic Reports') {
     content = <AcademicReports />;
   } else if (title === 'Academic Management') {
@@ -1328,7 +1304,7 @@ function Workspace({ role, title, data, student, name, canPublish, canSessions, 
   }
 
   return (
-    <section className={role==='academic_coordinator'&&['Rooms and Labs','Room Allotment','Lab setup'].includes(title)?'grid room-workspace-grid':'grid'}>
+    <section className="grid">
       <article className="panel span2">
         <div className="panel-head">
           <h2>{title}</h2>

@@ -5,6 +5,7 @@ import { studentGroups } from '../config/studentGroups.js';
 import { requireAuth, allowRoles } from '../middleware/auth.js';
 import {managementScope,manageDepartmentScope,sectionScope,teachingScope,subjectScope,noticeScope} from '../services/portalScope.js';
 import {normalizeFacultyName,designationFromName} from '../services/facultyDirectory.js';
+import {UNIFIED_PUBLISHED_SLOTS_CTE} from '../services/publishedTimetableReader.js';
 
 export const portalRouter = Router();
 const portalRoles = ['admin', 'faculty', 'academic_coordinator', 'hod', 'student', 'student_coordinator'];
@@ -33,7 +34,7 @@ portalRouter.get('/dashboard', requireAuth, async (req, res, next) => {
     const args=[req.user.sub,role];
     const [students, faculty, subjects, sessions, notices] = await Promise.all([
       pool.query(`select count(*)::int total from students s where ${manageDepartmentScope('s.department_id')} or ($2='faculty' and ${teachingScope('s.academic_section_id')}) or ($2='student' and s.user_id=$1) or ($2='student_coordinator' and ${sectionScope('s.academic_section_id')})`,args),
-      pool.query(`select count(*)::int total from faculty f where f.active and (${manageDepartmentScope('f.department_id')} or ($2='faculty' and f.user_id=$1) or ($2 in ('student','student_coordinator') and exists(select 1 from timetable t where t.faculty_id=f.id and t.status='published' and ${sectionScope('t.academic_section_id')})))`,args),
+      pool.query(`select count(*)::int total from faculty f where f.active and (${manageDepartmentScope('f.department_id')} or ($2='faculty' and f.user_id=$1) or ($2 in ('student','student_coordinator') and (exists(select 1 from timetable t where t.faculty_id=f.id and t.status='published' and ${sectionScope('t.academic_section_id')}) or exists(select 1 from timetable_schedule_event_staff st join timetable_schedule_events e on e.id=st.event_id join timetable_schedule_versions v on v.id=e.version_id join timetable_schedule_event_sections es on es.event_id=e.id where st.faculty_id=f.id and v.status='published' and ${sectionScope('es.academic_section_id')}))))`,args),
       pool.query(`select count(*)::int total from subjects s where ${subjectScope('s')}`,args),
       pool.query(`select count(*)::int total from attendance_sessions a where stopped_at is null and expires_at>now() and (${manageDepartmentScope('(select department_id from academic_sections where id=a.academic_section_id)')} or ($2='faculty' and a.coordinator_user_id=$1) or ($2 in ('student','student_coordinator') and ${sectionScope('a.academic_section_id')}))`,args),
       pool.query(`select count(*)::int total from notices n where (expires_at is null or expires_at>now()) and ${noticeScope('n')}`,args)
@@ -49,7 +50,16 @@ portalRouter.get('/subjects', requireAuth, async (req, res) => {
   res.json({ subjects: rows });
 });
 portalRouter.get('/timetable', requireAuth, async (req, res) => {
-  const { rows } = await pool.query(`select t.id,t.day_of_week,t.start_time,t.end_time,t.status,t.academic_section_id section_id,t.academic_year,x.year_number,x.semester_number,x.section_name,d.name department,s.code,s.name subject,c.room_code classroom,coalesce(f.full_name,u.full_name) faculty from timetable t join academic_sections x on x.id=t.academic_section_id join departments d on d.id=x.department_id join subjects s on s.id=t.subject_id join classrooms c on c.id=t.classroom_id join faculty f on f.id=t.faculty_id left join users u on u.id=f.user_id where ${manageDepartmentScope('x.department_id')} or (t.status='published' and (($2='faculty' and f.user_id=$1) or ($2 in ('student','student_coordinator') and ${sectionScope('t.academic_section_id')}))) order by t.day_of_week,t.start_time`,[req.user.sub,req.user.activeRole]);
+  const { rows } = await pool.query(`${UNIFIED_PUBLISHED_SLOTS_CTE}
+    select u.id,u.version_id,u.version_number,u.day_of_week,u.start_time,u.end_time,u.entry_type,'published'::text as status,
+      u.section_id,u.academic_year,u.year_number,u.semester_number,u.section_name,u.department,
+      u.subject_code as code,u.subject_name as subject,coalesce(nullif(u.room_code,''),'Lab venue') as classroom,
+      u.faculty_name as faculty,u.source,u.signed_document_name
+    from unified_timetable_slots u
+    where ${manageDepartmentScope('u.department_id')}
+      or ($2='faculty' and exists(select 1 from faculty f where f.user_id=$1 and f.id=any(u.staff_ids)))
+      or ($2 in ('student','student_coordinator') and ${sectionScope('u.section_id')})
+    order by u.day_of_week,u.start_time`,[req.user.sub,req.user.activeRole]);
   res.json({ timetable: rows });
 });
 portalRouter.get('/users', requireAuth, allowRoles('admin'), async (_req, res) => {

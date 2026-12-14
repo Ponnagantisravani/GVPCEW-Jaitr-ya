@@ -15,9 +15,10 @@ import { facultyLeaveRequestsRouter } from './facultyLeaveRequests.js';
 import { syllabusRouter } from './syllabus.js';
 
 export const router = Router();
-import { timetableGeneratorRouter } from './timetableGenerator.js';
+import { timetableActiveSemestersRouter } from './timetableActiveSemesters.js';
 import { timetableRulesRouter } from './timetableRules.js';
 import { assignmentSheetsRouter } from './assignmentSheets.js';
+import {timetableRunsRouter} from './timetableRuns.js';
 
 router.use("/health", healthRouter);
 router.use("/auth", authRouter);
@@ -27,13 +28,16 @@ router.use('/students', studentDirectoryRouter);
 router.use('/students', studentRouter);
 router.use('/coordinator',coordinatorRouter);
 router.use('/', portalRouter);
-router.use('/timetable', timetableGeneratorRouter);
+router.use('/timetable', timetableActiveSemestersRouter);
+router.use('/timetable', timetableRunsRouter);
 router.use('/timetable', timetableRulesRouter);
 router.use('/assignment-sheets',assignmentSheetsRouter);
 router.use('/attendance-sessions', attendanceSessionRouter);
 router.use('/timetables', timetableRouter);
 router.use('/room-allotments', roomAllotmentRouter);
+router.use('/timetable/room-settings', roomAllotmentRouter);
 router.use('/lab-setup', labSetupRouter);
+router.use('/timetable/lab-setup', labSetupRouter);
 router.use('/faculty/leave-requests', facultyLeaveRequestsRouter);
 router.use('/syllabi', syllabusRouter);
 

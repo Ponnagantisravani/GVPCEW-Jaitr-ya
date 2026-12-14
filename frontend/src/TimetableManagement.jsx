@@ -15,7 +15,6 @@ import {
   parseLegendMap
 } from './utils/timetableSplitter.js';
 import { api } from './api.js';
-import { TimetableGenerator } from './TimetableGenerator.jsx';
 import { ConflictDetection } from './ConflictDetection.jsx';
 import { saveTimetableCache } from './timetable-cache.js';
 
@@ -103,103 +102,16 @@ export const SLOT_TYPES = {
   remedial: { label: 'Remedial / Special', color: '#fee2e2', textColor: '#991b1b', border: '#fca5a5' }
 };
 
-const createScheduleGrid = (branchKey, room, inchargeName, isSec3 = false) => ({
-  id: branchKey,
-  title: `II B.Tech II Semester (2025–26) — ${BRANCHES.find(b => b.key === branchKey)?.name || 'Branch'}`,
-  academicYear: '2025–2026',
-  classroom: `${room} (Academic Block)`,
-  incharge: inchargeName,
-  status: 'Published',
-  updatedAt: '2026-08-17',
-  days: STANDARD_DAYS,
-  periods: STANDARD_PERIODS,
-  grid: {
-    Monday: {
-      p1: { subject: 'Probability & Statistics', code: '24BM11RC06', faculty: 'Dr. V. Prasad', room, type: 'theory' },
-      p2: { subject: isSec3 ? 'Information Retrieved System (IRS)' : 'Design & Analysis of Algorithms', code: isSec3 ? '24CT11OE01' : '24CT11RC18', faculty: 'Dr. M. Lakshmi', room, type: isSec3 ? 'elective' : 'theory' },
-      p3: { subject: 'Database Management Systems', code: '24CT11RC12', faculty: 'Prof. R. Kiran', room, type: 'theory' },
-      p4: { subject: 'Prof. Ethics & Human Values', code: '24HM11MC01', faculty: 'Mrs. S. Bhavani', room, type: 'theory' },
-      lunch: { subject: 'LUNCH BREAK', code: '', faculty: '', room: 'Campus Cafeteria', type: 'break' },
-      p5: { subject: 'DBMS Lab (Batch 1) / OS Lab (Batch 2)', code: '24CT11LC08', faculty: 'Prof. R. Kiran / Dr. M. Lakshmi', room: 'Lab 4 (CS Block)', type: 'lab' },
-      p6: { subject: 'DBMS Lab (Batch 1) / OS Lab (Batch 2)', code: '24CT11LC08', faculty: 'Prof. R. Kiran / Dr. M. Lakshmi', room: 'Lab 4 (CS Block)', type: 'lab' },
-      p7: { subject: 'DBMS Lab (Batch 1) / OS Lab (Batch 2)', code: '24CT11LC08', faculty: 'Prof. R. Kiran / Dr. M. Lakshmi', room: 'Lab 4 (CS Block)', type: 'lab' }
-    },
-    Tuesday: {
-      p1: { subject: isSec3 ? 'Microprocessors & Micro controllers' : 'Design & Analysis of Algorithms', code: isSec3 ? '24EC11OE02' : '24CT11RC18', faculty: 'Dr. J. Naresh', room, type: 'theory' },
-      p2: { subject: 'Database Management Systems', code: '24CT11RC12', faculty: 'Prof. R. Kiran', room, type: 'theory' },
-      p3: { subject: isSec3 ? 'Information Retrieved System (IRS)' : 'Formal Languages & Automata', code: isSec3 ? '24CT11OE01' : '24CT11RC20', faculty: 'Dr. M. Lakshmi', room, type: 'theory' },
-      p4: { subject: 'Managerial Economics', code: '24HM11RC01', faculty: 'Dr. T. Ramesh', room, type: 'theory' },
-      lunch: { subject: 'LUNCH BREAK', code: '', faculty: '', room: 'Campus Cafeteria', type: 'break' },
-      p5: { subject: 'DAA Laboratory', code: '24CT11LC09', faculty: 'Dr. M. Lakshmi / Mrs. P. Vani', room: 'Lab 2 (CS Block)', type: 'lab' },
-      p6: { subject: 'DAA Laboratory', code: '24CT11LC09', faculty: 'Dr. M. Lakshmi / Mrs. P. Vani', room: 'Lab 2 (CS Block)', type: 'lab' },
-      p7: { subject: 'DAA Laboratory', code: '24CT11LC09', faculty: 'Dr. M. Lakshmi / Mrs. P. Vani', room: 'Lab 2 (CS Block)', type: 'lab' }
-    },
-    Wednesday: {
-      p1: { subject: 'Formal Languages & Automata', code: '24CT11RC20', faculty: 'Dr. A. Srinivas', room, type: 'theory' },
-      p2: { subject: 'Probability & Statistics', code: '24BM11RC06', faculty: 'Dr. V. Prasad', room, type: 'theory' },
-      p3: { subject: 'Design & Analysis of Algorithms', code: '24CT11RC18', faculty: 'Dr. M. Lakshmi', room, type: 'theory' },
-      p4: { subject: 'Database Management Systems', code: '24CT11RC12', faculty: 'Prof. R. Kiran', room, type: 'theory' },
-      lunch: { subject: 'LUNCH BREAK', code: '', faculty: '', room: 'Campus Cafeteria', type: 'break' },
-      p5: { subject: isSec3 ? 'IRS Open Elective Lab / Tutorial' : 'Data Visualization [Honors]', code: isSec3 ? '24CT11OE01-L' : '24CA11HN02', faculty: 'Dr. K. Sravani', room, type: 'elective' },
-      p6: { subject: 'Library / Student Mentoring Session', code: 'MENTOR-02', faculty: 'Dr. K. Sravani / Dr. V. Prasad', room: 'Library Hall', type: 'library' },
-      p7: { subject: 'Technical Skill Course (Python Advanced)', code: '24SC11SK04', faculty: 'Trainer Mr. G. Rajesh', room: 'Lab 1', type: 'tutorial' }
-    },
-    Thursday: {
-      p1: { subject: isSec3 ? 'Information Retrieved System (IRS)' : 'Database Management Systems', code: isSec3 ? '24CT11OE01' : '24CT11RC12', faculty: 'Dr. M. Lakshmi', room, type: 'theory' },
-      p2: { subject: 'Formal Languages & Automata', code: '24CT11RC20', faculty: 'Dr. A. Srinivas', room, type: 'theory' },
-      p3: { subject: 'Probability & Statistics', code: '24BM11RC06', faculty: 'Dr. V. Prasad', room, type: 'theory' },
-      p4: { subject: 'Prof. Ethics & Human Values', code: '24HM11MC01', faculty: 'Mrs. S. Bhavani', room, type: 'theory' },
-      lunch: { subject: 'LUNCH BREAK', code: '', faculty: '', room: 'Campus Cafeteria', type: 'break' },
-      p5: { subject: 'Web Technologies Lab', code: '24CT11LC10', faculty: 'Mrs. P. Vani', room: 'Lab 3', type: 'lab' },
-      p6: { subject: 'Web Technologies Lab', code: '24CT11LC10', faculty: 'Mrs. P. Vani', room: 'Lab 3', type: 'lab' },
-      p7: { subject: 'Web Technologies Lab', code: '24CT11LC10', faculty: 'Mrs. P. Vani', room: 'Lab 3', type: 'lab' }
-    },
-    Friday: {
-      p1: { subject: 'Design & Analysis of Algorithms', code: '24CT11RC18', faculty: 'Dr. M. Lakshmi', room, type: 'theory' },
-      p2: { subject: 'Database Management Systems', code: '24CT11RC12', faculty: 'Prof. R. Kiran', room, type: 'theory' },
-      p3: { subject: 'Formal Languages & Automata', code: '24CT11RC20', faculty: 'Dr. A. Srinivas', room, type: 'theory' },
-      p4: { subject: 'Probability & Statistics', code: '24BM11RC06', faculty: 'Dr. V. Prasad', room, type: 'theory' },
-      lunch: { subject: 'LUNCH BREAK', code: '', faculty: '', room: 'Campus Cafeteria', type: 'break' },
-      p5: { subject: 'Mini Project & Review Lab', code: '24CT11PR01', faculty: 'Dr. K. Sravani', room: 'Project Lab', type: 'lab' },
-      p6: { subject: 'Mini Project & Review Lab', code: '24CT11PR01', faculty: 'Dr. K. Sravani', room: 'Project Lab', type: 'lab' },
-      p7: { subject: 'Social Media Analytics [Honors]', code: '24CT11HN02', faculty: 'Dr. A. Srinivas', room, type: 'elective' }
-    },
-    Saturday: {
-      p1: { subject: 'Managerial Economics', code: '24HM11RC01', faculty: 'Dr. T. Ramesh', room, type: 'theory' },
-      p2: { subject: 'Prof. Ethics & Human Values', code: '24HM11MC01', faculty: 'Mrs. S. Bhavani', room, type: 'theory' },
-      p3: { subject: 'DAA Tutorial & Doubt Clearing', code: '24CT11RC18-T', faculty: 'Dr. M. Lakshmi', room, type: 'tutorial' },
-      p4: { subject: 'Sports & Student Club Activities', code: 'ECA-02', faculty: 'Physical Director', room: 'Sports Ground', type: 'library' },
-      lunch: { subject: 'LUNCH BREAK', code: '', faculty: '', room: 'Campus Cafeteria', type: 'break' },
-      p5: { subject: 'Technical Seminar & Presentation', code: '24CT11SM01', faculty: 'Dr. K. Sravani', room: 'Seminar Hall 1', type: 'tutorial' },
-      p6: { subject: 'Remedial / Placement Training', code: 'CRT-02', faculty: 'Training Officer', room, type: 'elective' },
-      p7: { subject: 'Weekly Faculty Review & Feedback', code: 'REV-02', faculty: inchargeName, room, type: 'library' }
-    }
-  }
-});
+// Empty schedules are shown until a real timetable is saved or published.
+export const INITIAL_TIMETABLES = Object.fromEntries(BRANCHES.map(branch => [branch.key, {
+  id: branch.key, title: '', academicYear: '', yearNumber: branch.yearNumber,
+  semesterNumber: null, classroom: 'Not assigned', incharge: 'Not assigned',
+  status: 'Draft', days: STANDARD_DAYS, periods: STANDARD_PERIODS, grid: {}
+}]));
 
-export const INITIAL_TIMETABLES = {
-  cse_sec1: createScheduleGrid('cse_sec1', 'Room 301', 'Dr. K. Sravani, Associate Professor'),
-  cse_sec2: createScheduleGrid('cse_sec2', 'Room 302', 'Dr. M. Lakshmi, Professor'),
-  cse_sec3: createScheduleGrid('cse_sec3', 'Room L19', 'Dr. K. Sravani / Dr. M. Lakshmi', true),
-  cse_sec4: createScheduleGrid('cse_sec4', 'Room 304', 'Dr. A. Srinivas, Associate Professor'),
-  csm_sec1: createScheduleGrid('csm_sec1', 'Room 201', 'Dr. S. K. Roy, Associate Professor'),
-  csm_sec2: createScheduleGrid('csm_sec2', 'Room 202', 'Dr. P. Madhavi, Associate Professor'),
-  csc_sec1: createScheduleGrid('csc_sec1', 'Room 205', 'Dr. R. V. Sharma, Associate Professor'),
-  ece_sec1: createScheduleGrid('ece_sec1', 'Room 101', 'Dr. J. Naresh, Associate Professor'),
-  ece_sec2: createScheduleGrid('ece_sec2', 'Room 102', 'Dr. V. Prasad, Professor'),
-  eee_sec1: createScheduleGrid('eee_sec1', 'Room 108', 'Dr. Y. V. Rao, Professor'),
-  it_sec1: createScheduleGrid('it_sec1', 'Room 305', 'Dr. P. Vani, Assistant Professor')
-};
-
-BRANCHES.forEach(branch => {
-  if (INITIAL_TIMETABLES[branch.key]) return;
-  INITIAL_TIMETABLES[branch.key] = {
-    id: branch.key, title: `${branch.year.replace(' Year', '')} B.Tech I Semester (2025–26) — ${branch.name}`,
-    academicYear: '2025–2026', yearNumber: branch.yearNumber, semesterNumber: branch.yearNumber * 2 - 1,
-    classroom: 'Not assigned', incharge: 'Not assigned', status: 'Draft',
-    days: STANDARD_DAYS, periods: STANDARD_PERIODS, grid: {}
-  };
-});
+// These were seeded demo schedules, not published institutional data.
+const isSeedDemoTimetable = record => record?.updatedAt === '2026-08-17'
+  && /^II B\.Tech II Semester \(2025/.test(record?.title || '');
 
 const TIMETABLE_DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const PERIOD_BY_START_TIME = {
@@ -332,9 +244,9 @@ export function sanitizeTimetableRecord(record, branchKey) {
     id: record.id || branchKey,
     title: cleanTitle,
     academicYear: cleanYear,
-    classroom: (record.classroom && !/Academic\s+Session/i.test(record.classroom)) ? record.classroom : (br?.room ? `${br.room} (Academic Block)` : 'Room 301'),
+    classroom: (record.classroom && !/Academic\s+Session/i.test(record.classroom)) ? record.classroom : 'Not assigned',
     incharge: (record.incharge && !/Academic\s+Session/i.test(record.incharge)) ? record.incharge : (INITIAL_TIMETABLES[branchKey]?.incharge || 'Faculty Incharge'),
-    status: record.status || 'Published',
+    status: record.status || 'Draft',
     days: (Array.isArray(record.days) && record.days.length > 0 && record.days.every(d => typeof d === 'string' && d.length < 20 && !/Academic\s+Session/i.test(d)))
       ? record.days
       : STANDARD_DAYS,
@@ -371,6 +283,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
         const serverDocs = {};
         const serverImgs = {};
         for (const doc of data.documents) {
+          if (isSeedDemoTimetable(doc.payload)) continue;
           if (doc.key && doc.payload) {
             serverDocs[doc.key] = sanitizeTimetableRecord(doc.payload, doc.key);
             if (doc.payload.image) {
@@ -393,7 +306,7 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
     try {
       const saved = localStorage.getItem(TIMETABLE_STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved);
+        const parsed = Object.fromEntries(Object.entries(JSON.parse(saved)).filter(([, record]) => !isSeedDemoTimetable(record)));
         const merged = { ...INITIAL_TIMETABLES, ...parsed };
         const cleaned = {};
         let hadCorruption = false;
@@ -1416,7 +1329,6 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
         )}
 
         <div className="timetable-view-tabs">
-          {role === 'academic_coordinator' && <button type="button" className={`view-tab-btn ${viewMode === 'automatic' ? 'active' : ''}`} onClick={() => setViewMode('automatic')}><Sparkles size={16}/><span>Automatic Generation</span></button>}
           <button
             type="button"
             className={`view-tab-btn ${viewMode === 'grid' ? 'active' : ''}`}
@@ -1455,7 +1367,6 @@ export function TimetableManagement({ role = 'academic_coordinator', rows = [], 
 
       {/* VIEW 1: WEEKLY SCHEDULE MATRIX */}
       {cacheError && <p className="timetable-alert" role="status">{cacheError}</p>}
-      {role === 'academic_coordinator' && viewMode === 'automatic' && <TimetableGenerator/>}
       {viewMode === 'grid' && (
         <div className="timetable-grid-view">
           {/* Sub-toolbar: Day Filters & Color Category Legend */}

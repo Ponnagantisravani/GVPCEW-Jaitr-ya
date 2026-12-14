@@ -34,13 +34,16 @@ docker run --rm -p 8000:8000 gvpcew-timetable-solver
 Or install `solver/requirements.txt` and run
 `python -m uvicorn solver.main:app --host 127.0.0.1 --port 8000`.
 
-Then set `TIMETABLE_SOLVER_URL=http://localhost:8000` in `backend/.env` and
-start the backend. Health is available at `http://localhost:8000/health`.
+Set `TIMETABLE_SOLVER_URL=http://localhost:8000` and
+`TIMETABLE_SOLVER_SECRET` in `backend/.env`, and set the same secret in the
+solver process environment before starting both services. Health is available
+at `http://localhost:8000/health`.
 
 ## Render
 
 The root `render.yaml` defines this as a separate Docker web service and wires
-its private host and port into the backend's `TIMETABLE_SOLVER_URL`. In the
+its private host and port into the backend's `TIMETABLE_SOLVER_URL`. Set the
+same `TIMETABLE_SOLVER_SECRET` in both Render services. In the
 Render dashboard, create a Blueprint from this repository, supply the existing
 database and app secrets requested by the API service, then deploy both
 services. The solver service needs no database credentials. Check the solver's

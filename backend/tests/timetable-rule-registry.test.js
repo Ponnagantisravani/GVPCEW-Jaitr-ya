@@ -1,6 +1,6 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRuleWithAudit,deleteRuleWithAudit,updateRuleWithAudit,validateRuleParams} from '../src/services/timetableRuleRegistry.js';
+import {copyRuleWithAudit,createRuleWithAudit,deleteRuleWithAudit,updateRuleWithAudit,validateRuleParams} from '../src/services/timetableRuleRegistry.js';
 
 test('a teacher finish-by rule persists and can be read back',async()=>{
  const saved=[];
@@ -43,4 +43,21 @@ test('rule updates and deletions keep before-and-after audit entries',async()=>{
  assert.equal(changes[0].oldValue.mode,'strict');assert.equal(changes[0].newValue.mode,'preferred');
  assert.equal(changes[1].oldValue.weight,8);assert.equal(changes[1].newValue,null);
  assert.equal(current,null);
+});
+
+test('copying a rule records its source and a copy audit entry',async()=>{
+ const audits=[];
+ const db={query:async(sql,args=[])=>{
+  if(sql.includes('insert into timetable_rules')){
+   const row={id:'copied-rule',department_id:args[0],program:args[1],academic_year:args[2],year_of_study:args[3],semester:args[4],scope_type:args[5],scope_ref:args[6],rule_code:args[7],params:JSON.parse(args[8]),mode:args[9],weight:args[10],source:args[11],requested_by:args[12],status:args[13],note:args[14],inherited_from_rule_id:args[15]};
+   return {rows:[row]};
+  }
+  if(sql.includes('insert into rule_change_log')){audits.push({action:args[2],newValue:JSON.parse(args[3])});return {rows:[]};}
+  throw new Error(`Unexpected query in test: ${sql}`);
+ }};
+ const copied=await copyRuleWithAudit(db,{id:'source-rule',department_id:'dept-1',program:'B.Tech',academic_year:'2025-2026',year_of_study:3,semester:6,scope_type:'semester',scope_ref:null,rule_code:'no_back_to_back',params:{days_allowed:1},mode:'preferred',weight:9,note:'',source:'coordinator',status:'active'},{department_id:'dept-1',program:'B.Tech',academic_year:'2026-2027',year_of_study:2,semester:4},'coordinator-1','copied from III CSE');
+ assert.equal(copied.inherited_from_rule_id,'source-rule');
+ assert.equal(copied.academic_year,'2026-2027');
+ assert.equal(audits[0].action,'copy');
+ assert.equal(audits[0].newValue.inherited_from_rule_id,'source-rule');
 });

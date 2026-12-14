@@ -45,6 +45,8 @@ services:
           type: web
           name: gvpcew-timetable-solver
           property: hostport
+      - key: TIMETABLE_SOLVER_SECRET
+        sync: false
   - type: web
     name: gvpcew-timetable-solver
     runtime: docker
@@ -52,3 +54,8 @@ services:
     plan: starter
     numInstances: 1
     healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TIMETABLE_SOLVER_SECRET
+        sync: false

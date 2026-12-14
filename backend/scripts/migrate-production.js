@@ -28,8 +28,11 @@ try{
    to_regclass('public.labs') is not null and
    to_regclass('public.faculty_directory_archive') is not null as complete`);
   if(completed.rows[0].complete){
-   const appliedAt=await client.query('select coalesce(max(updated_at),now()) as applied_at from users');
+   const appliedAt=await client.query('select coalesce(max(created_at),now()) as applied_at from users');
    for(const name of productionMigrations){
+    // This migration was added after the legacy schema was already deployed;
+    // do not mark it as part of the pre-ledger schema adoption.
+    if(name==='room-facilities.sql')continue;
     const sql=await readFile(new URL('../../database/'+name,import.meta.url),'utf8');
     const checksum=crypto.createHash('sha256').update(sql).digest('hex');
     await client.query('insert into schema_migrations(name,checksum,applied_at) values($1,$2,$3) on conflict(name) do nothing',[name,checksum,appliedAt.rows[0].applied_at]);
@@ -54,6 +57,12 @@ try{
    await client.query('commit');
   }catch(e){await client.query('rollback');e.message=`Production migration failed at ${currentMigration}: ${e.message}`;throw e;}
  }
+ const availabilityReport=await client.query(`select availability_id,source_value,explanation
+  from teacher_availability_migration_report where not understood order by availability_id`);
+ if(availabilityReport.rowCount){
+  console.log(`Teacher availability review needed for ${availabilityReport.rowCount} record(s):`);
+  for(const row of availabilityReport.rows)console.log(JSON.stringify(row));
+ }else console.log('Teacher availability migration report: all existing records were mapped to the 6 by 7 grid.');
  console.log('Production schema updated without deleting records or loading demo data.');
 }finally{
  if(connected){try{await client.query("select pg_advisory_unlock(hashtext('gvpcew-migrations'))");}finally{await client.end();}}

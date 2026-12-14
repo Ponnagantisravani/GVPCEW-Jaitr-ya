@@ -2,6 +2,7 @@ import {Router} from '../utils/router.js';
 import {pool} from '../config/db.js';
 import {requireAuth,allowRoles} from '../middleware/auth.js';
 import {allowedSections} from '../services/academicAccess.js';
+import {UNIFIED_PUBLISHED_SLOTS_CTE} from '../services/publishedTimetableReader.js';
 export const coordinatorRouter=Router();
 coordinatorRouter.use(requireAuth,allowRoles('student_coordinator'));
 coordinatorRouter.get('/workspace',async(req,res)=>{
@@ -11,7 +12,7 @@ coordinatorRouter.get('/workspace',async(req,res)=>{
  pool.query(`select s.id student_id,s.roll_number,coalesce(nullif(s.full_name,''),u.full_name) full_name,s.academic_section_id,su.code,su.name subject,count(*)::int classes,count(*) filter(where a.status='present')::int present,round(100.0*count(*) filter(where a.status='present')/nullif(count(*),0),1) percentage from students s left join users u on u.id=s.user_id join attendance a on a.student_id=s.id join subjects su on su.id=a.subject_id where s.academic_section_id=any($1::uuid[]) group by s.id,u.full_name,s.full_name,su.id order by s.roll_number,su.code`,[ids]),
  pool.query(`select s.id student_id,s.roll_number,coalesce(nullif(s.full_name,''),u.full_name) full_name,s.academic_section_id,su.code,su.name subject,m.examination_type,m.score,m.maximum_score from students s left join users u on u.id=s.user_id join marks m on m.student_id=s.id join subjects su on su.id=m.subject_id where s.academic_section_id=any($1::uuid[]) order by s.roll_number,su.code`,[ids]),
  pool.query(`select a.id,a.title,a.description,a.deadline,su.code,su.name subject,array_agg(distinct t.academic_section_id) academic_section_ids from assignments a join subjects su on su.id=a.subject_id join timetable t on t.subject_id=a.subject_id and t.faculty_id=a.faculty_id and t.status='published' where t.academic_section_id=any($1::uuid[]) group by a.id,su.id order by a.deadline desc`,[ids]),
- pool.query(`select t.id,t.academic_section_id,t.day_of_week,t.start_time,t.end_time,su.code,su.name subject,coalesce(f.full_name,u.full_name) faculty,c.room_code classroom from timetable t join subjects su on su.id=t.subject_id join faculty f on f.id=t.faculty_id left join users u on u.id=f.user_id join classrooms c on c.id=t.classroom_id where t.status='published' and t.academic_section_id=any($1::uuid[]) order by t.day_of_week,t.start_time`,[ids])]);
+ pool.query(`${UNIFIED_PUBLISHED_SLOTS_CTE} select u.id,u.section_id academic_section_id,u.day_of_week,u.start_time,u.end_time,u.subject_code code,u.subject_name subject,u.faculty_name faculty,u.room_code classroom,u.entry_type,u.source from unified_timetable_slots u where u.section_id=any($1::uuid[]) order by u.day_of_week,u.start_time`,[ids])]);
  res.json({sections,students:students.rows,attendance:attendance.rows,marks:marks.rows,assignments:assignments.rows,timetable:timetable.rows});
 });
 coordinatorRouter.get('/students/:id',async(req,res)=>{

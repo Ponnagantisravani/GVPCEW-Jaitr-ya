@@ -2,22 +2,24 @@ import {Router} from '../utils/router.js';
 import {pool} from '../config/db.js';
 import {requireAuth} from '../middleware/auth.js';
 import {z} from 'zod';
+import {UNIFIED_PUBLISHED_SLOTS_CTE} from '../services/publishedTimetableReader.js';
 export const notificationsRouter=Router();
 notificationsRouter.use(requireAuth);
 notificationsRouter.get('/',async(req,res)=>{const {rows}=await pool.query('select id,title,body,type,link,read_at,created_at,scheduled_for from notifications where user_id=$1 order by created_at desc limit 100',[req.user.sub]);res.json({notifications:rows});});
 notificationsRouter.get('/mobile-feed',async(req,res)=>{
  const [notices,classes,personal]=await Promise.all([
   pool.query('select id,title,body,read_at,created_at from notifications where user_id=$1 and (scheduled_for is null or scheduled_for<=now()) order by created_at desc limit 100',[req.user.sub]),
-  pool.query(`select t.id::text||':'||day::date::text source,su.name title,
-   concat(su.code,' · ',c.room_code,' · Class begins at ',to_char(t.start_time,'HH24:MI'),' IST') body,
-   ((day::date+t.start_time) at time zone 'Asia/Kolkata')-interval '5 minutes' scheduled_for
-   from timetable t join subjects su on su.id=t.subject_id join classrooms c on c.id=t.classroom_id
+  pool.query(`${UNIFIED_PUBLISHED_SLOTS_CTE}
+   select u.id::text||':'||day::date::text source,u.subject_name title,
+   concat(u.subject_code,' · ',coalesce(nullif(u.room_code,''),'Campus'),' · Class begins at ',to_char(u.start_time,'HH24:MI'),' IST') body,
+   ((day::date+u.start_time) at time zone 'Asia/Kolkata')-interval '5 minutes' scheduled_for
+   from unified_timetable_slots u
    cross join generate_series((now() at time zone 'Asia/Kolkata')::date,(now() at time zone 'Asia/Kolkata')::date+7,interval '1 day') day
-   where t.status='published' and t.day_of_week=extract(dow from day)
-   and (t.academic_section_id=(select academic_section_id from students where user_id=$1)
-     or t.faculty_id=(select id from faculty where user_id=$1)
-     or exists(select 1 from student_coordinator_sections r where r.user_id=$1 and r.academic_section_id=t.academic_section_id))
-   and ((day::date+t.start_time) at time zone 'Asia/Kolkata')-interval '5 minutes'>now()
+   where u.day_of_week=extract(dow from day)
+   and (u.section_id=(select academic_section_id from students where user_id=$1)
+     or (select id from faculty where user_id=$1)=any(u.staff_ids)
+     or exists(select 1 from student_coordinator_sections r where r.user_id=$1 and r.academic_section_id=u.section_id))
+   and ((day::date+u.start_time) at time zone 'Asia/Kolkata')-interval '5 minutes'>now()
    order by scheduled_for`,[req.user.sub]),
   pool.query('select id,title,body,scheduled_for from notifications where user_id=$1 and read_at is null and scheduled_for>now() order by scheduled_for limit 100',[req.user.sub])]);
  res.json({notifications:notices.rows,reminders:[...classes.rows.map(r=>({...r,source:'timetable:'+r.source})),...personal.rows.map(r=>({...r,source:'personal:'+r.id}))],serverTime:new Date().toISOString()});

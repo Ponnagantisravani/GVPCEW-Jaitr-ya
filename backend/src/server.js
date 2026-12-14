@@ -6,6 +6,7 @@ import { verifyDatabaseConnection } from "./config/db.js";
 import {startAttendanceLifecycleWorker} from './services/mobileAttendanceLifecycle.js';
 import {startPushWorker} from './services/mobilePushQueue.js';
 import {startHodPreferenceWorker} from './routes/hod.js';
+import {startTimetableRunWorker} from './services/timetableRunWorker.js';
 const app = createApp();
 const demoOnly=process.env.NODE_ENV==='development'&&process.env.LOCAL_ATTENDANCE_DEMO==='true'&&process.env.LOCAL_ATTENDANCE_DEMO_ONLY==='true';
 let databaseReady=false;
@@ -23,6 +24,7 @@ async function initializeDatabase() {
   startSubjectAttendanceWorker();
   if (!demoOnly) {startPushWorker();startAttendanceLifecycleWorker();}
   if (!demoOnly) void startHodPreferenceWorker();
+  if (!demoOnly) startTimetableRunWorker();
   console.log('Backend database connection ready.');
 }
 
