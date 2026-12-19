@@ -373,7 +373,7 @@ syllabusRouter.get('/', asyncHandler(async (req, res) => {
       ${selectQuery}
       where s.department_id = any($1::uuid[])
       order by s.created_at desc
-    `, [scope.sections.map(section => section.department_id), req.user.sub]);
+    `, [[...new Set(scope.sections.map(section => section.department_id))]]);
     return res.json({ syllabi: rows });
   }
 

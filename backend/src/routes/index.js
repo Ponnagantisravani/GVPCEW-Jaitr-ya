@@ -79,5 +79,6 @@ router.use('/attendance',subjectAttendanceRouter);
 import {testAttendanceSessionsRouter} from './testAttendanceSessions.js';
 router.use('/attendance/test-sessions',testAttendanceSessionsRouter);
 
-import {hodRouter} from './hod.js';
+import {hodRouter,syllabusStructuresRouter} from './hod.js';
 router.use('/hod',hodRouter);
+router.use('/syllabus-structures',syllabusStructuresRouter);

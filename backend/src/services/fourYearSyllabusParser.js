@@ -1,4 +1,5 @@
 import {PDFDocument} from 'pdf-lib';
+import {parseStructureLoad,parseCourseLoad} from './courseLoadParser.js';
 import {extractPdfPages} from './syllabusPdfParser.js';
 
 const clean=value=>String(value||'').replace(/[\u00a0\t]+/g,' ').replace(/\s+/g,' ').trim();
@@ -35,9 +36,14 @@ function codesIn(text,learned=[]){
 function isCourseStructurePage(page){return /course\s*structure|scheme\s*of\s*instruction|curriculum\s*structure|semester\s*scheme/i.test(page.text||'');}
 function categoryFromRow(text,code){const rest=clean(text.slice(text.toUpperCase().indexOf(code)+code.length));const token=/^([A-Z][A-Z0-9]{1,7})\b/.exec(rest);return token?.[1]||'';}
 function rowTitle(text,code){let rest=clean(text.slice(text.toUpperCase().indexOf(code)+code.length));rest=rest.replace(/^(?:[A-Z][A-Z0-9]{1,7})\s+/,'');const numericAt=rest.search(/\b\d+(?:\.\d+)?\b/);if(numericAt>=0)rest=rest.slice(0,numericAt);return clean(rest.replace(/[|•]+/g,' '));}
-function structureRowTitle(lines,index,code){const first=rowTitle(lines[index],code),parts=[first];for(const line of lines.slice(index+1,index+7)){if(codesIn(line).length||/^\d+(?:\.\d+)?(?:\s+\d+(?:\.\d+)?)*$/.test(line)||/^total\s+credits/i.test(line))break;if(line.length>2&&!/^(?:theory|lab|elective|professional elective|open elective|l\s*[-:]|t\s*[-:]|p\s*[-:]|d\s*[-:]|c\s*[-:])/i.test(line))parts.push(line);}return clean(parts.filter(Boolean).join(' '));}function parseStructureLtp(line,code){const rest=line.slice(line.toUpperCase().indexOf(code)+code.length).replace(/^\s*[A-Z][A-Z0-9]{1,7}\b/,'');const nums=rest.match(/\b\d+(?:\.\d+)?\b/g)||[];if(nums.length>=4){const values=nums.slice(-5),[l='0',t='0',p='0']=values,credits=values.at(-1);return {l,t,p,credits,ltpc:`${l}-${t}-${p}-${credits}`};}return {l:'',t:'',p:'',credits:'',ltpc:''};}
-function parseCreditLtp(lines){const joined=lines.join(' ');let m=/\bL\s*[-/]?\s*T\s*[-/]?\s*P(?:\s*[-/]?\s*D)?\s*[-/]?\s*C\s*[:=]?\s*(\d+(?:\.\d+)?)\s*[-–/]\s*(\d+(?:\.\d+)?)\s*[-–/]\s*(\d+(?:\.\d+)?)\s*(?:[-–/]\s*(\d+(?:\.\d+)?))?/i.exec(joined);if(m){const [l,t,p]=m.slice(1,4).map(x=>x||'0');return {l,t,p,credits:m[4]||String(Number(l)+Number(p)/2),ltpc:`${l}-${t}-${p}-${m[4]||String(Number(l)+Number(p)/2)}`};}
- const nums=(joined.match(/\b\d+(?:\.\d+)?\b/g)||[]);if(nums.length>=4){const values=nums.slice(-5);const credits=values.at(-1);return {l:values.at(-4)||'0',t:values.at(-3)||'0',p:values.at(-2)||'0',credits,ltpc:`${values.at(-4)||'0'}-${values.at(-3)||'0'}-${values.at(-2)||'0'}-${credits}`};}return {l:'',t:'',p:'',credits:'',ltpc:''};}
+function structureRowTitle(lines,index,code){const first=rowTitle(lines[index],code),parts=[first];for(const line of lines.slice(index+1,index+7)){if(codesIn(line).length||/^\d+(?:\.\d+)?(?:\s+\d+(?:\.\d+)?)*$/.test(line)||/^total\s+credits/i.test(line))break;if(line.length>2&&!/^(?:theory|lab|elective|professional elective|open elective|l\s*[-:]|t\s*[-:]|p\s*[-:]|d\s*[-:]|c\s*[-:])/i.test(line))parts.push(line);}return clean(parts.filter(Boolean).join(' '));}function parseStructureLtp(lines,index,code){
+ const row=[lines[index].slice(lines[index].toUpperCase().indexOf(code)+code.length)];
+ for(const line of lines.slice(index+1,index+13)){
+  if(codesIn(line).length||detectSemesterHeading(line)||/^total\s+credits/i.test(line))break;
+  row.push(line);
+ }
+ return parseStructureLoad(row.join(' '));
+}
 function titleFromPage(page,markerIndex,code){const lines=(page.text||'').split(/\r?\n/).map(clean).filter(Boolean);let markerLine=lines.findIndex(line=>/course\s*code/i.test(line));if(markerLine<0)markerLine=Math.max(0,lines.findIndex(line=>line.toUpperCase().includes(code)));
  const skip=/^(?:\[?(?:common\s+to|professional\s+elective|open\s+elective|elective|course\s*code|department\s+of|b\.?\s*tech|unit\s|course\s+outcomes|course\s+objectives|r\d+\s*[-–]|page\s+\d+|semester\b|[ivx]+\s+year\b)|\s*\[.*\]\s*)/i;
  const candidates=[];for(let i=markerLine-1;i>=Math.max(0,markerLine-8);i--){const line=lines[i];if(skip.test(line)||/^[-\d\s./:]+$/.test(line)||line.length<3)continue;if(/course\s*structure|hours per week|internal marks|external marks/i.test(line))continue;candidates.unshift(line);if(candidates.length>=3)break;}
@@ -68,7 +74,7 @@ export async function analyzeFourYearSyllabus(buffer,{onProgress}={}){
    else if(/\bhonou?rs?\s+(?:in\b|speciali[sz]ation|courses?|catalogue|catalog)/i.test(lines[i])||/^\s*honou?rs?(?:\s+(?:speciali[sz]ation|courses?|catalogue|catalog))?\s*$/i.test(lines[i])||/\bB\.?\s*Tech\.?\s+Honou?rs?\b/i.test(lines[i])){currentCatalog='honors';currentTerm=null;}
    const line=lines[i],lineCodes=codesIn(line,learned);if(lineCodes.length){
     if(!currentTerm&&pageTerms.length){const available=pageTerms.filter(term=>term.ordinal>=(currentTerm?.ordinal||1));if(available.length===1)currentTerm=available[0];else if(available.length>1){const nearby=lines.slice(Math.max(0,i-8),i+1).join(' '),hint=detectSemesterHeading(nearby);if(hint)currentTerm=hint;}}
-    for(const code of lineCodes){const rowLines=lines.slice(i,Math.min(lines.length,i+7));const title=structureRowTitle(lines,i,code)||rowLines.slice(1).find(value=>value&&!codesIn(value,learned).length&&!/^\d+(?:\.\d+)?(?:\s+\d+(?:\.\d+)?)*$/.test(value)&&!/^total\s+credits/i.test(value))||'';const category=categoryFromRow(line,code);const values=parseStructureLtp(line,code);
+    for(const code of lineCodes){const rowLines=lines.slice(i,Math.min(lines.length,i+7));const title=structureRowTitle(lines,i,code)||rowLines.slice(1).find(value=>value&&!codesIn(value,learned).length&&!/^\d+(?:\.\d+)?(?:\s+\d+(?:\.\d+)?)*$/.test(value)&&!/^total\s+credits/i.test(value))||'';const category=categoryFromRow(line,code);const values=parseStructureLtp(lines,i,code);
      let catalog=currentCatalog;if(!catalog&&/\bprofessional\s+elective\b/i.test(line+' '+category))catalog='professional';if(!catalog&&/\bopen\s+elective\b/i.test(line+' '+category))catalog='open';
      const elective=catalog||(/professional\s+elective|\bPE\b/i.test(line+' '+category)?'professional':/open\s+elective|\bOE\b/i.test(line+' '+category)?'open':'');
      if(elective){if(title)electiveCatalogue[elective].push({code,title,category,sourcePage:page.pageNum});continue;}
@@ -95,7 +101,7 @@ export async function analyzeFourYearSyllabus(buffer,{onProgress}={}){
   const category=entry?.category||'';const isProfessional=/professional\s+elective|\bPE\b/i.test(text+' '+category),isOpen=/open\s+elective|\bOE\b/i.test(text+' '+category);const electiveBucket=isProfessional?'professional':isOpen?'open':null;
   const confidence=entry&&header?(entry.ordinal===header.ordinal?'HIGH':'LOW'):entry||header?'MEDIUM':'UNASSIGNED';
   const assigned=entry?{year:entry.year,semester:entry.semester,ordinal:entry.ordinal}:header?{year:header.year,semester:header.semester,ordinal:header.ordinal}:null;
-  const details=parseCreditLtp(body.slice(0,3).map(x=>x.text));const existing=syllabusByCode.get(start.code);
+  const details=parseCourseLoad(body.slice(0,3).map(x=>x.text));const existing=syllabusByCode.get(start.code);
   const endPage=endPageIndex+1;const pagesToCopy=Array.from({length:endPageIndex-start.pageIndex+1},(_,j)=>start.pageIndex+j);const sub=await PDFDocument.create();const copied=await sub.copyPages(sourceDoc,pagesToCopy);copied.forEach(p=>sub.addPage(p));const pdf=Buffer.from(await sub.save());
   const cleanPageTitle=/\b(?:[A-Za-z]\s+){4,}[A-Za-z]\b/.test(pageTitle)?'':pageTitle;
   const item={code:start.code,title:cleanPageTitle||entry?.title||'',category,year:assigned?.year||null,semester:assigned?.semester||null,ordinal:assigned?.ordinal||null,headerYear:header?.year||null,headerSemester:header?.semester||null,confidence,electiveBucket,l:entry?.l||details.l,t:entry?.t||details.t,p:entry?.p||details.p,credits:entry?.credits||details.credits,ltpc:entry?.ltpc||details.ltpc,pageStart:start.pageNum,pageEnd:endPage,hasSyllabusPdf:true,pdfPath:'',pdf_base64:pdf.toString('base64'),pdf_size_bytes:pdf.length,structurePage:entry?.structurePage||null};

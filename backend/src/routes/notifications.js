@@ -3,9 +3,14 @@ import {pool} from '../config/db.js';
 import {requireAuth} from '../middleware/auth.js';
 import {z} from 'zod';
 import {UNIFIED_PUBLISHED_SLOTS_CTE} from '../services/publishedTimetableReader.js';
+import {pagination,pageResult} from '../utils/pagination.js';
 export const notificationsRouter=Router();
 notificationsRouter.use(requireAuth);
-notificationsRouter.get('/',async(req,res)=>{const {rows}=await pool.query('select id,title,body,type,link,read_at,created_at,scheduled_for from notifications where user_id=$1 order by created_at desc limit 100',[req.user.sub]);res.json({notifications:rows});});
+notificationsRouter.get('/',async(req,res)=>{
+ const page=pagination(req.query);
+ const {rows}=await pool.query('select id,title,body,type,link,read_at,created_at,scheduled_for from notifications where user_id=$1 order by created_at desc,id desc limit $2 offset $3',[req.user.sub,page.limit+1,page.offset]);
+ const result=pageResult(rows,page);res.json({notifications:result.rows,pagination:result.pagination});
+});
 notificationsRouter.get('/mobile-feed',async(req,res)=>{
  const [notices,classes,personal]=await Promise.all([
   pool.query('select id,title,body,read_at,created_at from notifications where user_id=$1 and (scheduled_for is null or scheduled_for<=now()) order by created_at desc limit 100',[req.user.sub]),

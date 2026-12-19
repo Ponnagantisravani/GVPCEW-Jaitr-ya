@@ -1,4 +1,5 @@
 export async function settlePortalRequests(requests) {
  const results=await Promise.allSettled(requests);
- return {failed:results.some(r=>r.status==='rejected'),responses:results.map(r=>r.status==='fulfilled'?r.value:{data:{}})};
+ const failures=results.flatMap((result,index)=>result.status==='rejected'?[{index,error:result.reason}]:[]);
+ return {failed:failures.length>0,failures,responses:results.map(r=>r.status==='fulfilled'?r.value:{data:{}})};
 }

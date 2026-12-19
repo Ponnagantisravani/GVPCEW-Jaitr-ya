@@ -153,3 +153,36 @@
 .faculty-pref-table{overflow:auto;max-width:100%}.faculty-pref-table table{width:100%;border-collapse:collapse;table-layout:auto}.faculty-pref-table th,.faculty-pref-table td{padding:14px 12px;border-bottom:1px solid #e7e2d4;text-align:left;vertical-align:middle}.faculty-pref-table th{color:#596861;font-size:13px;text-transform:uppercase;letter-spacing:.045em}.faculty-pref-table td{font-size:15px}.faculty-pref-table td small{display:block;color:#727e78;margin-top:3px}.faculty-pref-table a{color:#237057;text-decoration:underline;font-weight:650}
 .faculty-pref-help{margin:0 0 16px}.faculty-pref-ranks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.faculty-pref-extra{display:grid;grid-template-columns:minmax(250px,1fr) 2fr;gap:16px;margin-top:16px}.faculty-preferences label{display:grid;gap:8px;color:#596861;font-weight:650}.faculty-preferences input:not([type=checkbox]),.faculty-preferences select{width:100%;min-width:0;min-height:48px;padding:10px 13px;border:1px solid #d1cbb8;border-radius:10px;background:#fff;color:#1d302a;font:inherit;box-sizing:border-box}.faculty-pref-sheet-select{flex:1 1 100%;max-width:500px}.faculty-pref-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}.faculty-pref-actions button{min-height:48px;padding:10px 20px;border:1px solid #194d3b;border-radius:10px;background:#194d3b;color:#fff;font:inherit;font-weight:700;cursor:pointer}.faculty-pref-actions button.secondary{background:#fff;color:#194d3b}.faculty-pref-actions button:disabled{opacity:.5;cursor:not-allowed}.faculty-pref-footnote{margin:14px 0 0;font-size:14px}.faculty-pref-empty p{margin:0 0 14px}.faculty-pref-empty button{padding:10px 16px;border:1px solid #194d3b;border-radius:8px;background:#fff;color:#194d3b;font:inherit;font-weight:650;cursor:pointer}.faculty-pref-notice{margin:0;padding:12px 14px;border-radius:8px;background:#e7f5ed;color:#205c45}
 @media(max-width:760px){.faculty-pref-card{padding:16px}.faculty-pref-summary{align-items:flex-start}.faculty-pref-ranks,.faculty-pref-extra{grid-template-columns:1fr}.faculty-pref-badges{gap:7px}.faculty-pref-badges span{min-height:36px;padding:7px 12px}.faculty-pref-table table{min-width:620px}}
+.hod-split-spinner{display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:hod-split-spin .7s linear infinite}@keyframes hod-split-spin{to{transform:rotate(360deg)}}
+
+.hod-structure-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.hod-structure-actions .hod-structure-delete{color:#b42318!important}
+.hod-structure-actions .hod-structure-delete:hover{color:#8f1c13!important}
+.hod-syllabus .hod-structure-form{align-items:start;row-gap:32px}
+.hod-syllabus .hod-structure-form>label{position:relative;grid-template-rows:20px 44px;gap:6px}
+.hod-syllabus .hod-structure-form>label small{position:absolute;top:76px;line-height:16px;white-space:nowrap}
+.hod-syllabus .hod-structure-form select{box-sizing:border-box;height:44px}
+.hod-syllabus .hod-file-row{align-items:stretch}
+.hod-syllabus .hod-file-picker{box-sizing:border-box;min-height:76px;min-width:0;grid-template-rows:24px 20px;padding:15px}
+.hod-syllabus .hod-file-name{grid-column:1;min-width:0;line-height:24px}
+.hod-syllabus .hod-file-meta{white-space:nowrap;line-height:20px}
+.hod-syllabus .hod-file-row>.hod-primary-button{min-height:76px}
+.hod-syllabus .hod-primary-button:disabled{background:#c6cbc8;border-color:#c6cbc8;color:#52615a;cursor:not-allowed}
+.hod-syllabus .hod-existing-notice{grid-column:1/-1;margin:-16px 0 0;padding:12px 14px;border:1px solid #e3c574;border-radius:8px;background:#fff4d6;color:#785400}
+.hod-syllabus .hod-upload-progress{grid-column:1/-1;margin:-16px 0 0;color:#194d3b;font-weight:650}
+.hod-syllabus .hod-structures-table th:last-child{text-align:right}
+.hod-syllabus .hod-structure-actions{justify-content:flex-end;gap:16px;flex-wrap:nowrap}
+.hod-syllabus .hod-structure-actions button{padding:8px 16px;border:1px solid #194d3b;border-radius:7px;background:#fff;color:#194d3b;font:inherit;font-weight:650;cursor:pointer;text-decoration:none}
+.hod-syllabus .hod-structure-actions .hod-structure-delete{border-color:#b42318}
+.hod-syllabus .hod-structure-actions button:disabled{opacity:.5;cursor:not-allowed}
+.hod-delete-dialog{width:min(440px,calc(100vw - 48px));padding:24px;border:1px solid #d1cbb8;border-radius:13px;color:#21352e;background:#fff;box-sizing:border-box}
+.hod-delete-dialog::backdrop{background:#102b2366}
+.hod-delete-dialog h2{margin:0 0 12px;font-size:21px}.hod-delete-dialog p{line-height:1.6}
+.hod-delete-dialog>div{display:flex;justify-content:flex-end;gap:12px;margin-top:20px}
+.hod-delete-dialog button{padding:9px 18px;border:1px solid #9eaa9f;border-radius:7px;background:#fff;color:#21352e;font:inherit;font-weight:650;cursor:pointer}
+.hod-delete-dialog .hod-confirm-delete{background:#b42318;border-color:#b42318;color:#fff}
+.hod-syllabus .hod-server-waking{margin:0;padding:12px 14px;border:1px solid #e3c574;border-radius:8px;background:#fff4d6;color:#785400}
+.content:has(.hod-syllabus)>header .notification{align-self:flex-start;margin-top:24px}
+@media(max-width:900px){.hod-syllabus .hod-structure-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.hod-syllabus .hod-structure-form{grid-template-columns:1fr}.hod-syllabus .hod-file-row{grid-template-columns:1fr}.hod-syllabus .hod-file-picker{grid-template-columns:minmax(0,1fr);grid-template-rows:24px 20px auto}.hod-syllabus .hod-file-picker .hod-secondary-button{grid-column:1;grid-row:3;margin-top:8px;justify-self:start}.hod-syllabus .hod-file-meta{font-size:12px}}
+.hod-structure-department{display:block;margin-top:4px;color:#647275;font-size:12px;}

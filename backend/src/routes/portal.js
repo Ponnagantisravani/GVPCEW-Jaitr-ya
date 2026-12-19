@@ -6,6 +6,7 @@ import { requireAuth, allowRoles } from '../middleware/auth.js';
 import {managementScope,manageDepartmentScope,sectionScope,teachingScope,subjectScope,noticeScope} from '../services/portalScope.js';
 import {normalizeFacultyName,designationFromName} from '../services/facultyDirectory.js';
 import {UNIFIED_PUBLISHED_SLOTS_CTE} from '../services/publishedTimetableReader.js';
+import {pagination,pageResult} from '../utils/pagination.js';
 
 export const portalRouter = Router();
 const portalRoles = ['admin', 'faculty', 'academic_coordinator', 'hod', 'student', 'student_coordinator'];
@@ -32,14 +33,12 @@ portalRouter.get('/dashboard', requireAuth, async (req, res, next) => {
     const roles = req.user.roles || [req.user.role];
     if (!roles.includes(role)) return res.status(403).json({ message: 'This role is not assigned to your account.' });
     const args=[req.user.sub,role];
-    const [students, faculty, subjects, sessions, notices] = await Promise.all([
-      pool.query(`select count(*)::int total from students s where ${manageDepartmentScope('s.department_id')} or ($2='faculty' and ${teachingScope('s.academic_section_id')}) or ($2='student' and s.user_id=$1) or ($2='student_coordinator' and ${sectionScope('s.academic_section_id')})`,args),
-      pool.query(`select count(*)::int total from faculty f where f.active and (${manageDepartmentScope('f.department_id')} or ($2='faculty' and f.user_id=$1) or ($2 in ('student','student_coordinator') and (exists(select 1 from timetable t where t.faculty_id=f.id and t.status='published' and ${sectionScope('t.academic_section_id')}) or exists(select 1 from timetable_schedule_event_staff st join timetable_schedule_events e on e.id=st.event_id join timetable_schedule_versions v on v.id=e.version_id join timetable_schedule_event_sections es on es.event_id=e.id where st.faculty_id=f.id and v.status='published' and ${sectionScope('es.academic_section_id')}))))`,args),
-      pool.query(`select count(*)::int total from subjects s where ${subjectScope('s')}`,args),
-      pool.query(`select count(*)::int total from attendance_sessions a where stopped_at is null and expires_at>now() and (${manageDepartmentScope('(select department_id from academic_sections where id=a.academic_section_id)')} or ($2='faculty' and a.coordinator_user_id=$1) or ($2 in ('student','student_coordinator') and ${sectionScope('a.academic_section_id')}))`,args),
-      pool.query(`select count(*)::int total from notices n where (expires_at is null or expires_at>now()) and ${noticeScope('n')}`,args)
-    ]);
-    const values = { students: students.rows[0].total, faculty: faculty.rows[0].total, subjects: subjects.rows[0].total, sessions: sessions.rows[0].total, notices: notices.rows[0].total };
+    const {rows}=await pool.query(`select (select count(*)::int total from students s where ${manageDepartmentScope('s.department_id')} or ($2='faculty' and ${teachingScope('s.academic_section_id')}) or ($2='student' and s.user_id=$1) or ($2='student_coordinator' and ${sectionScope('s.academic_section_id')})) students,
+      (select count(*)::int total from faculty f where f.active and (${manageDepartmentScope('f.department_id')} or ($2='faculty' and f.user_id=$1) or ($2 in ('student','student_coordinator') and (exists(select 1 from timetable t where t.faculty_id=f.id and t.status='published' and ${sectionScope('t.academic_section_id')}) or exists(select 1 from timetable_schedule_event_staff st join timetable_schedule_events e on e.id=st.event_id join timetable_schedule_versions v on v.id=e.version_id join timetable_schedule_event_sections es on es.event_id=e.id where st.faculty_id=f.id and v.status='published' and ${sectionScope('es.academic_section_id')}))))) faculty,
+      (select count(*)::int total from subjects s where ${subjectScope('s')}) subjects,
+      (select count(*)::int total from attendance_sessions a where stopped_at is null and expires_at>now() and (${manageDepartmentScope('(select department_id from academic_sections where id=a.academic_section_id)')} or ($2='faculty' and a.coordinator_user_id=$1) or ($2 in ('student','student_coordinator') and ${sectionScope('a.academic_section_id')}))) sessions,
+      (select count(*)::int total from notices n where (expires_at is null or expires_at>now()) and ${noticeScope('n')}) notices`,args);
+    const values=rows[0];
     res.json({ values });
   } catch (error) {
     next(error);
@@ -62,9 +61,10 @@ portalRouter.get('/timetable', requireAuth, async (req, res) => {
     order by u.day_of_week,u.start_time`,[req.user.sub,req.user.activeRole]);
   res.json({ timetable: rows });
 });
-portalRouter.get('/users', requireAuth, allowRoles('admin'), async (_req, res) => {
-  const { rows } = await pool.query(`select u.id,u.full_name,u.email,u.role,u.created_at,coalesce(array_agg(ur.role) filter(where ur.role is not null),'{}'::text[]) roles from users u left join user_roles ur on ur.user_id=u.id group by u.id order by u.full_name`);
-  res.json({ users: rows });
+portalRouter.get('/users', requireAuth, allowRoles('admin'), async (req, res) => {
+  const page=pagination(req.query);
+  const { rows } = await pool.query(`select u.id,u.full_name,u.email,u.role,u.created_at,coalesce(array_agg(ur.role) filter(where ur.role is not null),'{}'::text[]) roles from users u left join user_roles ur on ur.user_id=u.id group by u.id order by u.full_name,u.id limit $1 offset $2`,[page.limit+1,page.offset]);
+  const result=pageResult(rows,page);res.json({users:result.rows,pagination:result.pagination});
 });
 portalRouter.patch('/users/:id/roles', requireAuth, allowRoles('admin'), async (req, res) => {
   const requestedRoles = Array.isArray(req.body?.roles)
@@ -264,14 +264,16 @@ portalRouter.delete('/admin/people/:id', requireAuth, allowRoles('admin'), async
   res.status(204).end();
 });
 portalRouter.get('/notices', requireAuth, async (req, res) => {
+  const page=pagination(req.query);
   const { rows } = await pool.query(`select id,title,description,category,published_at,expires_at,attachment_url from notices n
-    where (n.expires_at is null or n.expires_at > now()) and ${noticeScope('n')} order by n.published_at desc`,[req.user.sub,req.user.activeRole]);
-  res.json({ notices: rows });
+    where (n.expires_at is null or n.expires_at > now()) and ${noticeScope('n')} order by n.published_at desc,n.id desc limit $3 offset $4`,[req.user.sub,req.user.activeRole,page.limit+1,page.offset]);
+  const result=pageResult(rows,page);res.json({notices:result.rows,pagination:result.pagination});
 });
-portalRouter.get('/events', requireAuth, async (_req, res, next) => {
+portalRouter.get('/events', requireAuth, async (req, res, next) => {
   try {
-    const { rows } = await pool.query(`select id,title,description,category,starts_at,ends_at,location,capacity from events where starts_at > now() order by starts_at`);
-    res.json({ events: rows });
+    const page=pagination(req.query);
+    const { rows } = await pool.query(`select id,title,description,category,starts_at,ends_at,location,capacity from events where starts_at > now() order by starts_at,id limit $1 offset $2`,[page.limit+1,page.offset]);
+    const result=pageResult(rows,page);res.json({events:result.rows,pagination:result.pagination});
   } catch (error) {
     next(error);
   }

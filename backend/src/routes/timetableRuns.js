@@ -7,6 +7,7 @@ import {buildTimetableSolverInput} from '../services/timetableInput.js';
 import {activeSemesterFor,batchYearOfStudy,normalizeTerm,parseAcademicYearSpan,resolveBatchesForTerm} from '../services/timetableBatchTerm.js';
 import {syncTimetableAssignments} from '../services/timetablePublication.js';
 import {applySectionPeriodLedger} from '../services/sectionPeriodLedger.js';
+import {updateRuleWithAudit} from '../services/timetableRuleRegistry.js';
 import * as XLSX from 'xlsx';
 import {PDFDocument,StandardFonts,rgb} from 'pdf-lib';
 
@@ -17,11 +18,104 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 function coordinatorOnly(req){if(!['academic_coordinator','admin'].includes(req.user.activeRole||req.user.role))fail(403,'HOD access is read-only for timetable generation.');}
 async function runFor(req,id,db=pool,{write=false}={}){
  if(!UUID.test(String(id)))fail(400,'Choose a valid run ID.');
- const row=(await db.query('select * from timetable_runs where id=$1',[id])).rows[0];if(!row)fail(404,'Timetable run not found.');
- await requireDepartment(req,row.department_id,db);if(write)coordinatorOnly(req);return row;
+ const row=(await db.query(`select r.*,d.name as department_name,
+  (select count(*) from timetable_runs earlier where earlier.department_id=r.department_id and (earlier.created_at<r.created_at or (earlier.created_at=r.created_at and earlier.id<=r.id))) as run_number
+  from timetable_runs r join departments d on d.id=r.department_id where r.id=$1`,[id])).rows[0];if(!row)fail(404,'Timetable run not found.');
+ await requireDepartment(req,row.department_id,db);if(write)coordinatorOnly(req);
+ if(['failed','infeasible'].includes(row.status)&&!row.input_snapshot?.roomCountContext){
+  const semesters=row.scope?.term==='even'?[2,4,6,8]:[1,3,5,7];
+  const count=(await db.query(`select count(distinct (year_number,section_name))::int as count from academic_sections where department_id=$1 and year_number between 1 and 4 and semester_number=any($2::int[])`,[row.department_id,semesters])).rows[0]?.count;
+  row.input_snapshot={...(row.input_snapshot||{}),roomCountContext:{collegeSectionCount:Math.max((row.input_snapshot?.classes||[]).length,Number(count)||0),selectedSectionCount:(row.input_snapshot?.classes||[]).length}};
+ }
+ return row;
+}
+const ROMAN_YEAR=['','I','II','III','IV'];
+function sectionLabel(value,department=''){
+ const match=String(value||'').match(/^([1-4])\s+(.+)$/);
+ if(!match)return String(value||'');
+ const aliases={'Computer Science and Engineering':'CSE','Computer Science & Engineering':'CSE','Information Technology':'IT','Electronics and Communication Engineering':'ECE','Electrical and Electronics Engineering':'EEE','Mechanical Engineering':'ME','Civil Engineering':'CE'};
+ const dept=aliases[department]||department,section=String(match[2]).toLowerCase().startsWith(`${String(dept).toLowerCase()} `)?String(match[2]).slice(String(dept).length+1):match[2];
+ return `${ROMAN_YEAR[Number(match[1])]||match[1]} ${dept} ${section}`.trim();
+}
+export function failureDiagnosis(row){
+ const diagnosisStarted=Date.now();
+ if(!['failed','infeasible'].includes(row.status))return null;
+ const input=row.input_snapshot||{},issues=(row.violations||[]).filter(item=>item&&typeof item==='object'),tasks=input.tasks||[],classes=input.classes||[],rooms=input.rooms||[];
+ const sectionNameById=new Map(classes.map(cls=>[String(cls.id),sectionLabel(cls.name||cls.id,row.department_name||'')]));
+ const unplaced=issues.filter(item=>item.key||item.reasonCode||item.subjectName||(item.taskKeys||[]).length),bySubject=new Map();
+ for(const issue of unplaced){const task=(issue.taskKeys||[]).map(key=>tasks.find(item=>String(item.key)===String(key))).find(Boolean),subject=issue.subjectName||task?.subjectName||issue.subjectCode||'Unplaced class',code=issue.subjectCode||task?.subjectCode||'',key=String(code||subject||issue.key),current=bySubject.get(key)||{subject,code,taskKeys:new Set(),sections:new Set()};for(const taskKey of issue.key?[issue.key]:(issue.taskKeys||[]))current.taskKeys.add(String(taskKey));for(const id of issue.classIds||[])current.sections.add(sectionNameById.get(String(id))||sectionLabel(id,row.department_name||''));for(const name of issue.sectionNames||[])current.sections.add(sectionNameById.get(String(name))||sectionLabel(name,row.department_name||''));bySubject.set(key,current);}
+ const uniqueUnplaced=new Set();for(const issue of unplaced){if(issue.key)uniqueUnplaced.add(String(issue.key));else if((issue.taskKeys||[]).length)for(const key of issue.taskKeys)uniqueUnplaced.add(String(key));else uniqueUnplaced.add(String(`${issue.subjectCode}:${(issue.sectionNames||[]).join(',')}`));}
+ const scheduleIssues=unplaced.filter(issue=>['schedule_capacity','room_capacity'].includes(issue.reasonCode)),labIssues=unplaced.filter(issue=>['no_free_lab','no_common_slot'].includes(issue.reasonCode));
+ const ruleCauses=[],ruleCauseMap=new Map(),hardRuleIssues=[];
+ for(const issue of issues){
+  let ruleId=issue.ruleId||issue.rule?.id||null,matchedRule=ruleId?(input.ruleSnapshot||[]).find(rule=>String(rule.id||rule.rule_code)===String(ruleId)):null;
+  if(!matchedRule&&issue.reasonCode==='lab_start_rule'){
+   const text=String(issue.reason||'');matchedRule=(input.ruleSnapshot||[]).find(rule=>text.toLowerCase().includes(String(rule.title||rule.rule_code||'').toLowerCase()));ruleId=matchedRule?.id||null;
+  }
+  if(issue.reasonCode==='lab_start_rule'&&!matchedRule)continue;
+  if(matchedRule?.hard===true||matchedRule?.can_ignore===false){hardRuleIssues.push({issue,rule:matchedRule});continue;}
+  if(!(issue.causeType==='rule'||ruleId||issue.reasonCode==='lab_start_rule'))continue;
+  let ruleDetail=String(issue.reason||issue.message||'This rule excludes the remaining legal start slots.');
+  for(const name of issue.sectionNames||[])ruleDetail=ruleDetail.replaceAll(String(name),sectionLabel(name,row.department_name||''));
+  const key=String(ruleId||issue.ruleCode||issue.reasonCode),entry=ruleCauseMap.get(key)||{id:ruleId||undefined,ruleId:ruleId||undefined,title:matchedRule?.title||issue.label||issue.rule||issue.ruleCode||'Allowed lab starts',mode:matchedRule?.mode||issue.mode||'strict',can_ignore:matchedRule?.can_ignore!==false,departmentId:matchedRule?.department_id||null,academicYear:matchedRule?.academic_year||null,year:matchedRule?.year_of_study||null,semester:matchedRule?.semester||null,kind:'rule',affectedCount:0,reportedAffectedCount:0,issueCount:0,taskKeys:new Set(),sections:new Set(),detail:ruleDetail};
+  entry.issueCount+=1;entry.reportedAffectedCount=Math.max(entry.reportedAffectedCount,Number(issue.affectedCount)||0);entry.diagnosisMs=Math.max(Number(entry.diagnosisMs)||0,Number(issue.diagnosisMs)||0);for(const taskKey of issue.taskKeys||[])entry.taskKeys.add(String(taskKey));for(const name of issue.sectionNames||[])entry.sections.add(sectionLabel(name,row.department_name||''));ruleCauseMap.set(key,entry);
+ }
+ for(const entry of ruleCauseMap.values())ruleCauses.push({...entry,affectedCount:Math.max(entry.taskKeys.size,entry.reportedAffectedCount,entry.taskKeys.size?0:entry.issueCount),taskKeys:[...entry.taskKeys],sections:[...entry.sections]});
+ const selectedYears=new Set(classes.map(cls=>Number(cls.year)).filter(Number.isFinite));
+ const allowBorrow=input.roomPoolSettings?.allowBorrow!==false;
+ const activeClassrooms=rooms.filter(room=>{
+  if(room.active===false||!['classroom','class_room'].includes(String(room.type||'classroom').toLowerCase()))return false;
+  const years=(room.years||[room.year]).filter(year=>year!=null).map(Number);
+  return !years.length||years.some(year=>selectedYears.has(year))||(allowBorrow&&years.length>0);
+ });
+ const roomRule=String(row.scope?.roomCountRule||input.roomCountRule||'all_assigned_rooms'),minus={n_minus_1:1,n_minus_2:2,n_minus_3:3}[roomRule],collegeSectionCount=Math.max(classes.length,Number(input.roomCountContext?.collegeSectionCount)||classes.length),policyRooms=minus==null?activeClassrooms.length:Math.max(1,collegeSectionCount-minus),plannedRooms=minus==null?activeClassrooms.length:(activeClassrooms.length?Math.min(policyRooms,activeClassrooms.length):policyRooms);
+ const weekSlots=new Set();for(const cls of classes)for(const day of cls.days||[1,2,3,4,5,6])for(let period=1;period<=Number(cls.periodsPerDay||6);period++)weekSlots.add(`${day}:${period}`);
+ let classroomDemand=0;
+ for(const task of tasks){const type=String(task.type||'theory').toLowerCase();if(['lab','library','counselling','special'].includes(type))continue;if(task.outsideClassroom&&type!=='elective'&&!task.electiveBlockId)continue;const groups=type==='elective'||task.electiveBlockId?1:Math.max(1,(task.classIds||[]).length);classroomDemand+=Math.max(1,Number(task.periodCount)||1)*groups;}
+ const roomSupply=plannedRooms*weekSlots.size,roomShortfall=Math.max(0,classroomDemand-roomSupply),dataCauses=[];
+ const solverDiagnostic=issues.find(issue=>issue.causeType==='unresolved');
+ if(solverDiagnostic)dataCauses.push({id:'solver-diagnostic',kind:'data',title:solverDiagnostic.label||'Fixed timetable resources need review',detail:solverDiagnostic.reason||'The solver found a conflict among fixed availability, grid, or resource settings. Review the affected assignments and resource settings.',affectedCount:Number(solverDiagnostic.affectedCount)||unplaced.length,action:'hod_sheet'});
+ if(hardRuleIssues.length){const labels=[...new Set(hardRuleIssues.map(item=>item.rule.title||item.rule.rule_code))];dataCauses.push({id:'hard-rule-conflict',kind:'data',title:`Hard timetable rule${labels.length===1?'':'s'} block ${hardRuleIssues.length} class${hardRuleIssues.length===1?'':'es'}`,detail:`${labels.join(', ')} cannot be relaxed. Check whether the timetable grid, teacher assignment, or room data can satisfy these fixed constraints.`,affectedCount:hardRuleIssues.length,action:'hod_sheet'});}
+ const teacherOverloads=[];
+ for(const teacher of input.teachers||[]){
+  const teacherId=String(teacher.id),assignedTasks=tasks.filter(task=>(task.teacherIds||[]).concat(task.secondPersonIds||[]).some(id=>String(id)===teacherId));
+  const needed=assignedTasks.reduce((sum,task)=>sum+Math.max(1,Number(task.periodCount)||1),0);
+  const maxPeriod=Math.max(1,...classes.map(cls=>Number(cls.periodsPerDay)||6)),days=new Set(classes.flatMap(cls=>(cls.days||[1,2,3,4,5,6]).map(Number))),preset=String(teacher.preset||'any'),unavailable=new Set((teacher.unavailableSlots||[]).map(slot=>`${Number(slot[0])}:${Number(slot[1])}`));
+  let free=Array.isArray(teacher.availableSlots)?teacher.availableSlots.length:[...days].reduce((count,day)=>count+Array.from({length:maxPeriod},(_,index)=>index+1).filter(period=>(preset!=='mornings'||period<=3)&&(preset!=='afternoons'||period>3)&&!unavailable.has(`${day}:${period}`)).length,0);
+  free-=((input.blockedSlots||[]).filter(slot=>String(slot.teacherId||'')===teacherId).length);
+  const capacity=Math.max(0,Math.min(free,Number(teacher.maxPerWeek)||30));
+  const affected=unplaced.filter(issue=>assignedTasks.some(task=>String(task.key)===String(issue.key)));
+  if(needed>capacity&&affected.length)teacherOverloads.push({teacher,assignedTasks,needed,free:capacity,affectedCount:affected.length});
+ }
+ if(teacherOverloads.length){
+  for(const overload of teacherOverloads){const teacherName=overload.teacher.name||overload.teacher.fullName||'Assigned teacher';dataCauses.push({id:`teacher-overload:${overload.teacher.id}`,kind:'data',title:`${teacherName} is overloaded`,detail:`Needs ${overload.needed} periods, only ${overload.free} are free. Update this teacher's weekly load or availability in the HOD sheet.`,affectedCount:overload.affectedCount,action:'hod_sheet'});}
+ }
+ if(roomShortfall&&activeClassrooms.length>plannedRooms&&classroomDemand<=activeClassrooms.length*weekSlots.size){
+  const freed=Math.max(0,scheduleIssues.length);
+  ruleCauses.push({id:'room-plan',ruleId:'room-plan',title:`Room plan ${minus==null?'all assigned rooms':`n - ${minus}`}`,mode:input.roomPlanMode||'strict',can_ignore:true,kind:'rule',affectedCount:freed,sections:[...new Set(scheduleIssues.flatMap(issue=>(issue.sectionNames||[]).map(name=>sectionLabel(name,row.department_name||''))))],detail:`Needs ${classroomDemand} room periods; the strict plan allows ${plannedRooms} rooms (${roomSupply} room periods). ${activeClassrooms.length} assigned classrooms provide ${activeClassrooms.length*weekSlots.size}.`});
+ }else if(roomShortfall){dataCauses.push({id:'room-plan-capacity',kind:'data',title:'Assigned classrooms have too little weekly capacity',detail:`Needs ${classroomDemand} room periods, but ${activeClassrooms.length} assigned classrooms across ${weekSlots.size} periods provide ${activeClassrooms.length*weekSlots.size}; short by ${Math.max(0,classroomDemand-activeClassrooms.length*weekSlots.size)} even when all assigned classrooms are used.`,affectedCount:scheduleIssues.length,action:'room_plan',suggestedRoomPlan:'all_assigned_rooms'});}
+ const roomClashes=scheduleIssues.filter(issue=>issue.reasonCode==='room_capacity');
+ if(roomClashes.length&&!roomShortfall)dataCauses.push({id:'room-slot-conflict',kind:'data',title:`${roomClashes.length} class blocks have no free assigned classroom`,detail:'The solver placed these blocks before room assignment, but every assigned classroom was occupied for the selected periods. Review the room plan or classroom assignments.',affectedCount:roomClashes.length,action:'room_plan',suggestedRoomPlan:'all_assigned_rooms'});
+ const missingLabs=labIssues.filter(issue=>/no lab is assigned/i.test(String(issue.reason||'')));
+ if(missingLabs.length)dataCauses.push({id:'lab-room-assignment',kind:'data',title:`${missingLabs.length} lab block(s) have no assigned lab room`,detail:'These courses have no lab venue assigned in the run data. Assign a venue that serves the selected year.',affectedCount:missingLabs.length,action:'rooms_labs'});
+ const noCommon=labIssues.filter(issue=>!missingLabs.includes(issue)&&issue.reasonCode==='no_common_slot');
+ if(noCommon.length){const teacherNames=[...new Set(noCommon.flatMap(issue=>(issue.teachers||[]).map(teacher=>teacher.name)).filter(Boolean))];dataCauses.push({id:'lab-teacher-availability',kind:'data',title:`${noCommon.length} lab block(s) have no shared teacher start`,detail:`The assigned teachers have no common legal lab start for these blocks${teacherNames.length?`: ${teacherNames.join(', ')}`:''}. Review their availability and assigned lab periods.`,affectedCount:noCommon.length,action:'hod_sheet'});}
+ const unresolvedLabs=labIssues.filter(issue=>!missingLabs.includes(issue)&&!noCommon.includes(issue));
+ if(unresolvedLabs.length){
+  const groups=new Map();for(const issue of unresolvedLabs){const key=String(issue.reason||'No assigned lab room and teacher combination is available at any legal start.');const group=groups.get(key)||{issues:[],starts:0,teachers:new Set(),rooms:new Set(),startLabels:new Set()};group.issues.push(issue);group.starts=Math.max(group.starts,(issue.commonHalfDays||[]).length);for(const teacher of issue.teachers||[])if(teacher.name)group.teachers.add(teacher.name);for(const slot of issue.commonHalfDays||[])group.startLabels.add(`${['','Mon','Tue','Wed','Thu','Fri','Sat'][Number(slot.day)]||`Day ${slot.day}`} P${slot.startPeriod}`);const task=tasks.find(item=>String(item.key)===String(issue.key));for(const id of task?.roomIds||[])group.rooms.add(String(rooms.find(room=>String(room.id)===String(id))?.name||id));groups.set(key,group);}
+  for(const [reason,group] of groups){const sections=[...new Set(group.issues.flatMap(issue=>(issue.sectionNames||[]).map(name=>sectionLabel(name,row.department_name||''))))];dataCauses.push({id:`lab-placement-capacity:${dataCauses.length}`,kind:'data',title:`${group.issues.length} lab block(s) have no available assigned lab room`,detail:`${reason} ${group.starts} shared legal start(s) remain${group.startLabels.size?` (${[...group.startLabels].join(', ')})`:''}${group.teachers.size?`; assigned teachers: ${[...group.teachers].join(', ')}`:''}${group.rooms.size?`; assigned lab room(s): ${[...group.rooms].join(', ')}`:''}. Review the lab pool and teacher availability.`,affectedCount:group.issues.length,sections,action:'rooms_labs'});}
+ }
+ const remainingSchedule=scheduleIssues.filter(issue=>!(roomShortfall&&issue.reasonCode==='schedule_capacity')&&!(dataCauses.some(cause=>cause.id==='room-slot-conflict')&&issue.reasonCode==='room_capacity'));
+ if(remainingSchedule.length&&!solverDiagnostic){const sections=[...new Set(remainingSchedule.flatMap(issue=>(issue.sectionNames||[]).map(name=>sectionLabel(name,row.department_name||''))))],teachers=[...new Set(remainingSchedule.flatMap(issue=>(issue.teachers||[]).map(item=>item.name).filter(Boolean)))];dataCauses.push({id:'solver-search',kind:'data',title:`${remainingSchedule.length} class blocks need a scheduling-data review`,detail:`The solver could not place these blocks within the ${Number(row.budget_seconds)||20}-second run. Affected sections: ${sections.join(', ')||'section data unavailable'}${teachers.length?`; assigned teachers: ${teachers.join(', ')}`:''}. Review teacher availability, class grid slots, and room assignments.`,affectedCount:remainingSchedule.length,sections,action:remainingSchedule.some(issue=>issue.reasonCode==='room_capacity')?'room_plan':'hod_sheet'});}
+ const storedDiagnosisMs=Math.max(Number(solverDiagnostic?.diagnosisMs)||0,...ruleCauses.map(cause=>Number(cause.diagnosisMs)||0));
+ const legacy={unplacedCount:uniqueUnplaced.size,ruleCauses,dataCauses,unplacedBySubject:[...bySubject.values()].map(item=>({subject:item.subject,code:item.code,count:item.taskKeys.size||1,sections:[...item.sections]})),roomPlan:{rule:roomRule,plannedRooms,policyRooms,activeRooms:activeClassrooms.length,collegeSectionCount,selectedSectionCount:classes.length,weeklySlots:weekSlots.size,classroomDemand,roomSupply,shortfall:roomShortfall},diagnosisMs:storedDiagnosisMs||Date.now()-diagnosisStarted};
+ const saved=input.solverFailure;
+ if(!saved)return legacy;
+ return {...legacy,unplacedCount:Number(saved.unplacedCount)||legacy.unplacedCount,ruleCauses:(saved.conflictingRules||[]).map(rule=>({id:rule.id,ruleId:rule.id,title:rule.label,mode:rule.mode||'strict',can_ignore:true,kind:'rule',detail:rule.message,affectedCount:Number(rule.placesIfPreferred)||0,placesIfPreferred:Number(rule.placesIfPreferred)||0,placesIfIgnored:Number(rule.placesIfIgnored)||0,sections:rule.blocksClasses||[],suggested:Boolean(rule.suggested)})),dataCauses:(saved.dataProblems||[]).map(problem=>({id:problem.id,kind:'data',title:problem.label,detail:problem.message,affectedCount:problem.affectedCount||0,action:problem.fixAction||'hod_sheet'})),notPlacedGrouped:saved.notPlacedGrouped||[],diagnosisMs:Number(saved.diagnosis?.diagnosisTimeMs)||legacy.diagnosisMs};
 }
 const mapRun=row=>({
  id:row.id,
+ runNumber:Number(row.run_number)||null,
  phase:row.phase||row.status,
  status:row.status,
  scope:row.scope||{},
@@ -31,8 +125,16 @@ const mapRun=row=>({
  roomCountSummary:row.room_count_summary||null,
  strictMet:row.strict_met||[],
  preferredBroken:row.preferred_broken||[],
- conflictingRules:row.status==='infeasible'?(row.violations||[]):[],
+ conflictingRules:row.input_snapshot?.solverFailure?.conflictingRules|| (row.status==='infeasible'?(row.violations||[]):[]),
+ dataProblems:row.input_snapshot?.solverFailure?.dataProblems||[],
+ notPlacedGrouped:row.input_snapshot?.solverFailure?.notPlacedGrouped||[],
+ bestEffortAvailable:row.input_snapshot?.solverFailure?.bestEffortAvailable??Boolean(['failed','infeasible'].includes(row.status)),
+ diagnosis:row.input_snapshot?.solverFailure?.diagnosis||null,
+ solverFailure:row.input_snapshot?.solverFailure||null,
  suggestions:row.suggestions||[],
+ failureDiagnosis:failureDiagnosis(row),
+ ruleModes:(row.input_snapshot?.ruleSnapshot||[]).map(rule=>({id:String(rule.id||rule.rule_code),mode:rule.mode||'strict',title:rule.title||rule.rule_code,can_ignore:rule.can_ignore!==false})),
+ runOverrides:row.input_snapshot?.runOverrides||[],
  bestDraftId:row.id&&row.best_draft?row.id:null,
  createdAt:row.created_at,
  finishedAt:row.finished_at,
@@ -420,7 +522,13 @@ timetableRunsRouter.patch('/teacher-requests/:id',async(req,res)=>{
 
 timetableRunsRouter.get('/runs',async(req,res)=>{
  const departmentId=req.query.departmentId;if(!departmentId)fail(400,'Choose a department.');await requireDepartment(req,departmentId);
- const rows=(await pool.query(`select * from timetable_runs where department_id=$1 and ($2::text is null or scope->>'academic_year'=$2) order by created_at desc limit 50`,[departmentId,req.query.academicYear||null])).rows;
+ const rows=(await pool.query(`select r.*,d.name as department_name,
+  (select count(*) from timetable_runs earlier where earlier.department_id=r.department_id and (earlier.created_at<r.created_at or (earlier.created_at=r.created_at and earlier.id<=r.id))) as run_number
+  from timetable_runs r join departments d on d.id=r.department_id where r.department_id=$1 and ($2::text is null or r.scope->>'academic_year'=$2) order by r.created_at desc limit 50`,[departmentId,req.query.academicYear||null])).rows;
+ const needsRoomContext=rows.some(row=>['failed','infeasible'].includes(row.status)&&!row.input_snapshot?.roomCountContext);
+ if(needsRoomContext){const term=rows.find(row=>row.scope?.term)?.scope?.term,semesters=term==='even'?[2,4,6,8]:[1,3,5,7],count=(await pool.query(`select count(distinct (year_number,section_name))::int as count from academic_sections where department_id=$1 and year_number between 1 and 4 and semester_number=any($2::int[])`,[departmentId,semesters])).rows[0]?.count;
+  for(const row of rows)if(['failed','infeasible'].includes(row.status)&&!row.input_snapshot?.roomCountContext){const selected=(row.input_snapshot?.classes||[]).length;row.input_snapshot={...(row.input_snapshot||{}),roomCountContext:{collegeSectionCount:Math.max(selected,Number(count)||0),selectedSectionCount:selected}};}
+ }
  res.json({runs:rows.map(mapRun)});
 });
 
@@ -437,7 +545,7 @@ timetableRunsRouter.post('/runs',async(req,res)=>{
   const firstProblem=check.blockers?.[0]?.message||'Fix blocking pre-check problems before generating.';
   return res.status(422).json({message:firstProblem,precheck:check});
  }
- const scope={departmentId,program,academic_year:academicYear,years,semester,sectionIds,startFromPublished:Boolean(body.startFromPublished),roomCountRule:input.roomCountRule};
+ const scope={departmentId,program,academic_year:academicYear,years:input.years.map(row=>row.year),term:input.term,semester:input.classes[0].semester,sectionIds:input.classes.map(row=>row.id),startFromPublished:Boolean(body.startFromPublished),roomCountRule:input.roomCountRule};
  const db=await pool.connect();
  try{
   await db.query('begin');
@@ -492,11 +600,126 @@ async function suggestionDecision(req,res,accept){
 timetableRunsRouter.post('/suggestions/:id/accept',(req,res)=>suggestionDecision(req,res,true));
 timetableRunsRouter.post('/suggestions/:id/ignore',(req,res)=>suggestionDecision(req,res,false));
 
+function applyRuleModeToSnapshot(snapshot,ruleId,mode){
+ if(['room-plan','room_count_rule'].includes(String(ruleId))){
+  snapshot.roomPlanMode=mode;
+  let rule=(snapshot.ruleSnapshot||[]).find(item=>['room-plan','room_count_rule'].includes(String(item.id||item.rule_code||item.evaluator_key)));
+  if(rule)rule.mode=mode;
+  else {rule={id:'room_count_rule',rule_code:'room_count_rule',evaluator_key:'room_count_rule',title:`Room plan ${String(snapshot.roomCountRule||'n_minus_2').replace('n_minus_','n - ')}`,mode,can_ignore:true};snapshot.ruleSnapshot=[...(snapshot.ruleSnapshot||[]),rule];}
+  return rule;
+ }
+ if(String(ruleId).startsWith('pair:')){
+  const ids=String(ruleId).slice(5).split('|').filter(Boolean);
+  const rules=ids.map(id=>applyRuleModeToSnapshot(snapshot,id,mode));
+  return {id:String(ruleId),title:rules.map(item=>item.title||item.rule_code).join(' + '),mode,can_ignore:true};
+ }
+ const rule=(snapshot.ruleSnapshot||[]).find(item=>String(item.id||item.rule_code)===String(ruleId));
+ if(!rule&&String(ruleId).startsWith('teacher_first_hour:')){
+  const teacherId=String(ruleId).slice('teacher_first_hour:'.length),teacher=(snapshot.teachers||[]).find(item=>String(item.id)===teacherId);
+  if(teacher){teacher.firstHourRule={...(teacher.firstHourRule||{}),ruleId:String(ruleId),key:String(ruleId),label:teacher.firstHourRule?.label||`First-hour limit for ${teacher.name||'teacher'}`,mode};return {id:String(ruleId),title:teacher.firstHourRule.label,mode,can_ignore:true};}
+ }
+ if(!rule)fail(404,'That rule is not part of this run.');
+ rule.mode=mode;
+ for(const event of snapshot.fixedEvents||[])if(String(event.rule?.key)===String(ruleId))event.rule.mode=mode;
+ for(const teacher of snapshot.teachers||[])if(String(teacher.firstHourRule?.ruleId)===String(ruleId))teacher.firstHourRule.mode=mode;
+ return rule;
+}
+
+timetableRunsRouter.post('/runs/:id/rule-mode',async(req,res)=>{
+ coordinatorOnly(req);
+ const {mode,ruleId,saveAsDefault}=req.body||{};
+ if(!['strict','preferred','ignored'].includes(mode))fail(400,'Choose Strict, Preferred, or Ignored.');
+ const run=await runFor(req,req.params.id,pool,{write:true}),snapshot=structuredClone(run.input_snapshot||{});
+ const rule=applyRuleModeToSnapshot(snapshot,ruleId,mode);
+ snapshot.runOverrides=[...(snapshot.runOverrides||[]).filter(item=>String(item.ruleId)!==String(ruleId)),{ruleId:String(ruleId),mode,scope:'this_run'}];
+ const db=await pool.connect();
+ try{
+  await db.query('begin');
+  if(saveAsDefault&&['room-plan','room_count_rule'].includes(String(ruleId))&&UUID.test(String(rule?.id||''))){
+   const saved=await updateRuleWithAudit(db,rule.id,{mode,weight:mode==='preferred'?Math.max(5,Number(rule.weight)||5):rule.weight},req.user.sub,'Changed from failed timetable run.');
+   if(!saved)fail(404,'The saved room-count rule no longer exists.');
+   snapshot.runOverrides=snapshot.runOverrides.filter(item=>String(item.ruleId)!==String(ruleId));
+  }else if(saveAsDefault&&['room-plan','room_count_rule'].includes(String(ruleId))){
+   const savedRoomRule=mode==='strict'?String(snapshot.roomCountRule||'n_minus_2'):'all_assigned_rooms';
+   await db.query('update room_pool_settings set room_count_rule=$1,updated_at=now(),updated_by=$2 where id=true',[savedRoomRule,req.user.sub]);
+   snapshot.roomCountRule=savedRoomRule;snapshot.roomPoolSettings={...(snapshot.roomPoolSettings||{}),roomCountRule:savedRoomRule};snapshot.roomPlanMode=mode;
+   snapshot.runOverrides=snapshot.runOverrides.filter(item=>String(item.ruleId)!==String(ruleId));
+  }else if(saveAsDefault&&String(ruleId).startsWith('pair:')){
+   for(const id of String(ruleId).slice(5).split('|').filter(Boolean)){
+    if(!UUID.test(id))fail(409,'A paired cause has no saved rule record to update.');
+    const pairedRule=(snapshot.ruleSnapshot||[]).find(item=>String(item.id||item.rule_code)===id);
+    const saved=await updateRuleWithAudit(db,id,{mode,weight:mode==='preferred'?Math.max(5,Number(pairedRule?.weight)||5):pairedRule?.weight},req.user.sub,'Changed from failed timetable run.');
+    if(!saved)fail(404,'A saved timetable rule no longer exists.');
+   }
+   snapshot.runOverrides=snapshot.runOverrides.filter(item=>String(item.ruleId)!==String(ruleId));
+  }else if(saveAsDefault){
+   if(!UUID.test(String(ruleId)))fail(409,'This rule has no saved rule record to update.');
+   const saved=await updateRuleWithAudit(db,ruleId,{mode,weight:mode==='preferred'?Math.max(5,Number(rule.weight)||5):rule.weight},req.user.sub,'Changed from failed timetable run.');
+   if(!saved)fail(404,'The saved timetable rule no longer exists.');
+   snapshot.runOverrides=snapshot.runOverrides.filter(item=>String(item.ruleId)!==String(ruleId));
+  }
+  const savedScope={...(run.scope||{}),...(saveAsDefault&&['room-plan','room_count_rule'].includes(String(ruleId))?{roomCountRule:snapshot.roomCountRule}:{})};
+  await db.query('update timetable_runs set input_snapshot=$2::jsonb,rule_snapshot=$3::jsonb,scope=$4::jsonb,updated_at=now() where id=$1',[run.id,JSON.stringify(snapshot),JSON.stringify(snapshot.ruleSnapshot||[]),JSON.stringify(savedScope)]);
+  await db.query('commit');
+ }catch(error){await db.query('rollback');throw error;}finally{db.release();}
+ res.json({savedAsDefault:Boolean(saveAsDefault),mode,runOverrides:snapshot.runOverrides||[]});
+});
+
+timetableRunsRouter.post('/runs/:id/measure-rule-mode',async(req,res)=>{
+ coordinatorOnly(req);
+ const {mode,ruleId}=req.body||{};
+ if(!['preferred','ignored'].includes(mode))fail(400,'Choose Preferred or Ignored to measure its effect.');
+ const run=await runFor(req,req.params.id,pool,{write:true}),input=structuredClone(run.input_snapshot||{});
+ applyRuleModeToSnapshot(input,ruleId,mode);
+ input.timeLimitSeconds=Math.min(3,Number(run.budget_seconds)||20);input.diagnose=false;
+ const started=Date.now(),result=await solverFetch('/solve',input,12000),unplaced=(result.notPlaced||[]).length,baseline=Number(failureDiagnosis(run)?.unplacedCount)||0,verified=result.status==='feasible'&&unplaced===0;
+ res.json({mode,unplacedCount:unplaced,classesFreed:result.status==='feasible'?Math.max(0,baseline-unplaced):0,elapsedMs:Date.now()-started,verified,preferredBroken:result.preferredBroken||[]});
+});
+
+timetableRunsRouter.post('/runs/:id/diagnose-relaxations',async(req,res)=>{
+ coordinatorOnly(req);
+ const run=await runFor(req,req.params.id,pool),source=structuredClone(run.input_snapshot||{}),runDiagnosis=failureDiagnosis(run),baseline=Number(runDiagnosis?.unplacedCount)||0,prior=source.solverFailure?.diagnosis||{};
+ const baselineKeys=[...new Set((run.violations||[]).flatMap(item=>[item.key,item.taskKey,...(item.taskKeys||[])].filter(Boolean).map(String)))];
+ if((source.diagnosticWarmStart||[]).length&&baselineKeys.length){
+  const pending=new Set(baselineKeys),originalTasks=source.tasks||[],taskByKey=new Map(originalTasks.map(task=>[String(task.key),task])),warm=(source.diagnosticWarmStart||[]).filter(event=>!pending.has(String(event.taskKey))),blocked=[];
+  for(const event of warm){const task=taskByKey.get(String(event.taskKey));if(!task)continue;const length=Math.max(1,Number(event.periodCount||task.periodCount)||1),isLab=String(task.type||'').toLowerCase()==='lab',periods=Array.from({length},(_,index)=>Number(event.period)+index);
+   for(const period of periods){for(const sectionId of task.classIds||[])blocked.push({sectionId:String(sectionId),day:Number(event.day),period,classroomBlock:!isLab&&!task.outsideClassroom,labGroup:isLab});for(const teacherId of [...(task.teacherIds||[]),...(task.secondPersonIds||[])])blocked.push({teacherId:String(teacherId),day:Number(event.day),period,labGroup:isLab});for(const roomId of [...(event.labRoomIds||[]),...(event.roomId?[event.roomId]:[])])blocked.push({roomId:String(roomId),day:Number(event.day),period});}
+  }
+  source.blockedSlots=[...(source.blockedSlots||[]),...blocked];source.tasks=originalTasks.filter(task=>pending.has(String(task.key)));source.fixedEvents=(source.fixedEvents||[]).filter(event=>!taskByKey.has(String(event.key))||pending.has(String(event.key)));
+ }
+ if((source.diagnosticWarmStart||[]).length){const warm=new Map((source.previous||[]).map(item=>[String(item.taskKey),item]));for(const item of source.diagnosticWarmStart)warm.set(String(item.taskKey),item);source.previous=[...warm.values()];}
+ source.diagnosticBaselineKeys=baselineKeys;
+ const requestedRuleIds=Array.isArray(req.body?.ruleIds)?req.body.ruleIds.map(String):[];
+ if(requestedRuleIds.length)source.diagnosticRuleIds=requestedRuleIds;
+ source.diagnosticTimeLimitSeconds=20;source.timeLimitSeconds=2;source.diagnose=false;
+ const started=Date.now(),measured=await solverFetch('/trial-rules',source,25000),rulesById=new Map((source.ruleSnapshot||[]).map(rule=>[String(rule.id||rule.rule_code),rule]));
+ const ruleRecords=new Map();
+ for(const rule of source.ruleSnapshot||[])if((rule.mode||'strict')==='strict'&&rule.hard!==true&&rule.can_ignore!==false){const id=String(rule.id||rule.rule_code||'');if(id)ruleRecords.set(id,{id,title:rule.title||rule.rule_code,mode:'strict'});}
+ for(const teacher of source.teachers||[]){const rule=teacher.firstHourRule;if(rule&&(rule.mode||'strict')==='strict'){const id=String(rule.ruleId||rule.key||'');if(id)ruleRecords.set(id,{id,title:rule.label||`First-hour limit for ${teacher.name||'teacher'}`,mode:'strict'});}}
+ for(const event of source.fixedEvents||[]){const rule=event.rule;if(rule&&(rule.mode||'strict')==='strict'){const id=String(rule.key||`fixed:${event.key}`);ruleRecords.set(id,{id,title:rule.label||`Fixed placement ${event.label||event.key}`,mode:'strict'});}}
+ if(runDiagnosis?.ruleCauses?.some(rule=>rule.id==='room-plan'))ruleRecords.set('room-plan',{id:'room-plan',title:`Room plan ${String(source.roomCountRule||'n_minus_2').replace('n_minus_','n - ')}`,mode:'strict'});
+ const measuredById=new Map((measured.trials||[]).map(item=>[String(item.id),item]));
+ const allTrials=[...ruleRecords.values()].filter(record=>measuredById.has(record.id)).map(record=>{const item=measuredById.get(record.id);
+  const rule=rulesById.get(String(item.id)),title=item.title||(item.id==='room-plan'?`Room plan ${String(source.roomCountRule||'n_minus_2').replace('n_minus_','n - ')}`:rule?.title||item.id);
+  return {...item,title,mode:rule?.mode||'strict',can_ignore:true,sections:(item.sections||[]).map(name=>sectionLabel(name,run.department_name||''))};
+ });
+ const previousRows=(source.solverFailure?.conflictingRules||[]).map(rule=>({...rule,id:String(rule.id),title:rule.label||rule.title,classesFreed:Number(rule.placesIfPreferred)||0,ignoredFreed:Number(rule.placesIfIgnored)||0,kind:'rule'}));
+ const allById=new Map([...previousRows,...allTrials].map(item=>[String(item.id),item]));
+ const productive=[...allById.values()].filter(item=>Number(item.classesFreed)>0||Number(item.ignoredFreed)>0).sort((a,b)=>Math.max(Number(b.classesFreed)||0,Number(b.ignoredFreed)||0)-Math.max(Number(a.classesFreed)||0,Number(a.ignoredFreed)||0));
+ const uncheckedIds=(measured.uncheckedRuleIds||[]).map(String),uncheckedRules=uncheckedIds.map(id=>({id,label:ruleRecords.get(id)?.title||rulesById.get(id)?.title||id}));
+ const tested=Number(prior.testedStrictRules||0)+(requestedRuleIds.length?Number(measured.tested)||0:Number(measured.tested)||0);
+ res.json({tested,totalStrictRules:Number(measured.totalStrictRules)||Number(prior.totalStrictRules)||ruleRecords.size,productive:productive.length,timedOut:Number(prior.timedOut||0)+Number(measured.timedOut||0),analysisIncomplete:Boolean(measured.analysisIncomplete),uncheckedRuleIds:uncheckedIds,uncheckedRules,ruleCauses:productive.map((item,index)=>({...item,kind:'rule',suggested:index===0,detail:`Preferred places ${Number(item.classesFreed)||0} more${Number(item.ignoredFreed)!==Number(item.classesFreed)?`; Ignored places ${Number(item.ignoredFreed)||0} more`:''}.`})),trials:[...(source.solverFailure?.diagnosis?.trials||[]),...allTrials],diagnosisMs:Number(prior.diagnosisTimeMs||0)+Date.now()-started,baselineUnplaced:baseline});
+});
+
 timetableRunsRouter.post('/runs/:id/rerun',async(req,res)=>{
  coordinatorOnly(req);const source=await runFor(req,req.params.id,pool,{write:true});
+ const input=structuredClone(source.input_snapshot||{}),scope={...(source.scope||{})};
+ if(['all_assigned_rooms','n_minus_1','n_minus_2','n_minus_3'].includes(req.body?.roomCountRule)){
+  input.roomCountRule=req.body.roomCountRule;input.roomPoolSettings={...(input.roomPoolSettings||{}),roomCountRule:req.body.roomCountRule};scope.roomCountRule=req.body.roomCountRule;
+ }
  const inserted=(await pool.query(`insert into timetable_runs(department_id,scope,rule_snapshot,input_snapshot,status,phase,budget_seconds,created_by,room_count_summary)
   values($1,$2,$3,$4::jsonb,'queued','queued',$5,$6,$7::jsonb) returning *`,
-  [source.department_id,JSON.stringify(source.scope),JSON.stringify(source.rule_snapshot),JSON.stringify(source.input_snapshot),source.budget_seconds,req.user.sub,JSON.stringify(source.room_count_summary||null)])).rows[0];
+  [source.department_id,JSON.stringify(scope),JSON.stringify(input.ruleSnapshot||source.rule_snapshot),JSON.stringify(input),source.budget_seconds,req.user.sub,JSON.stringify(source.room_count_summary||null)])).rows[0];
  res.status(202).json({run:mapRun(inserted)});
 });
 

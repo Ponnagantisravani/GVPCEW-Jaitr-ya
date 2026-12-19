@@ -33,23 +33,51 @@ export async function runOneTimetableJob(db=pool){
   if(!response.ok)throw new Error(`Solver returned HTTP ${response.status}.`);
   const result=await response.json();
   const cancelled=(await db.query('select cancel_requested from timetable_runs where id=$1',[run.id])).rows[0]?.cancel_requested;
-  const complete=result.status==='feasible'&&!(result.notPlaced||[]).length;
+  const complete=result.status==='feasible'&&!(result.notPlaced||[]).length&&result.ruleReport?.ok!==false;
   const status=cancelled?(complete?'cancelled':'cancelled'):complete?'done':result.status==='infeasible'?'infeasible':'failed';
   const strictMet=result.strictMet||result.ruleReport?.strictMet||result.precheck?.checks||[];
   const preferredBroken=result.preferredBroken||result.ruleReport?.preferredBroken||[];
   const stages=result.solverStages||[];
   const roomCount=result.roomCount||result.precheck?.roomCount||null;
-  const violations=result.status==='infeasible'?(result.conflictingRules||[{message:result.explanation}]):((result.brokenRules&&result.brokenRules.length)?result.brokenRules:(result.notPlaced||[]));
+  // Keep incomplete assignments and proven strict-rule core members together
+  // for the failed-run card. Preferred-rule penalties are not blockers.
+  const notPlaced=result.notPlaced||[];
+  const diagnosedRules=(result.diagnosis?.conflictingRules||[]).map(rule=>{
+   const affected=notPlaced.filter(issue=>!rule.teacherId||(issue.teacherIds||[]).some(id=>String(id)===String(rule.teacherId)));
+   return {causeType:'rule',ruleId:rule.id,label:rule.label,mode:rule.mode,teacherId:rule.teacherId,reason:`${rule.label} is part of the strict-rule conflict found when requiring a complete timetable.`,affectedCount:affected.length,diagnosisMs:result.diagnosis?.diagnosisTimeMs,sectionNames:[...new Set(affected.flatMap(issue=>issue.sectionNames||[]))],taskKeys:affected.map(issue=>issue.key).filter(Boolean)};
+  });
+  const diagnosisStatus=result.diagnosis?.status;
+  const diagnosisData=['data_conflict','inconclusive','validator_mismatch','placement_found'].includes(diagnosisStatus)?[{causeType:'unresolved',label:diagnosisStatus==='data_conflict'?'Hard resource and availability constraints':diagnosisStatus==='validator_mismatch'?'Solver and validator disagree':diagnosisStatus==='placement_found'?'Complete placement found in diagnostic solve':'Exact conflict not isolated',reason:diagnosisStatus==='data_conflict'?'A complete-placement solve found no strict-rule core, so the remaining conflict is in fixed resource, timetable, or availability constraints.':diagnosisStatus==='validator_mismatch'?'The solver found a complete placement, but the independent validator rejected one or more placements. This is a solver/checker consistency bug; the exact validator messages are listed in Copy details.':diagnosisStatus==='placement_found'?'A short complete-placement diagnostic found a timetable under the same rules. The original run ended with unplaced classes, so this points to search time or solver order rather than a confirmed rule or data shortage.':'The complete-placement diagnostic reached its time limit before it could isolate a rule core.',affectedCount:notPlaced.length,diagnosisMs:result.diagnosis?.diagnosisTimeMs}]:[];
+  const violations=result.status==='infeasible'?(result.conflictingRules||[{message:result.explanation}]):[...notPlaced,...(result.ruleReport?.hardViolations||[]),...diagnosedRules,...diagnosisData];
+  const nextInputSnapshot={...(run.input_snapshot||{})};
+  if(!complete){
+   // Store the structured solver response with the run snapshot so GET /runs
+   // can pass rule rows and data rows through without flattening them.
+   nextInputSnapshot.solverFailure={
+    conflictingRules:result.conflictingRules||[],
+    dataProblems:result.dataProblems||[],
+    notPlacedGrouped:result.notPlacedGrouped||[],
+    bestEffortAvailable:result.bestEffortAvailable!==false,
+    unplacedCount:notPlaced.length,
+    diagnosis:result.diagnosis||null
+   };
+  }
+  if(!complete&&(result.events||[]).length){
+   nextInputSnapshot.diagnosticWarmStart=result.events.map(event=>({taskKey:event.key,day:event.day,period:event.period,roomId:event.roomId||null}));
+  }
+  if(result.diagnosis?.status==='placement_found'&&result.diagnosis.candidateEvents?.length){
+   nextInputSnapshot.previous=result.diagnosis.candidateEvents.map(event=>({taskKey:event.key,day:event.day,period:event.period,roomId:event.roomId||null}));
+  }
 
   await db.query(`update timetable_runs set status=$2,phase=$2,finished_at=now(),lease_owner=null,lease_until=null,best_score=$3,
    violations=$4::jsonb,suggestions=$5::jsonb,best_draft=$6::jsonb,strict_met=$7::jsonb,preferred_broken=$8::jsonb,
-   solver_stages=$9::jsonb,room_count_summary=$10::jsonb,
+   solver_stages=$9::jsonb,room_count_summary=$10::jsonb,input_snapshot=$11::jsonb,
    elapsed_ms=greatest(0,extract(epoch from (now()-started_at))*1000)::int,updated_at=now()
    where id=$1`,[
     run.id,status,Number.isFinite(result.objective)?result.objective:null,
     JSON.stringify(violations),JSON.stringify(result.suggestions||[]),
     JSON.stringify(complete?result:null),JSON.stringify(strictMet),
-    JSON.stringify(preferredBroken),JSON.stringify(stages),JSON.stringify(roomCount)
+    JSON.stringify(preferredBroken),JSON.stringify(stages),JSON.stringify(roomCount),JSON.stringify(nextInputSnapshot)
    ]);
   if(complete){
    await db.query(`insert into timetable_run_drafts(run_id,payload,checker_report,updated_by) values($1,$2::jsonb,$3::jsonb,$4)`,

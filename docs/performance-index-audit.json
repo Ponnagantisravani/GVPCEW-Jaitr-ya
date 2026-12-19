@@ -1,0 +1,872 @@
+{
+  "tables": [
+    {
+      "table_name": "syllabi",
+      "estimated_rows": "73",
+      "bytes": "13320192"
+    },
+    {
+      "table_name": "assignment_sheet_audit_log",
+      "estimated_rows": "392",
+      "bytes": "2138112"
+    },
+    {
+      "table_name": "coordinator_assignment_sheets",
+      "estimated_rows": "1",
+      "bytes": "344064"
+    },
+    {
+      "table_name": "students",
+      "estimated_rows": "277",
+      "bytes": "237568"
+    },
+    {
+      "table_name": "faculty",
+      "estimated_rows": "36",
+      "bytes": "196608"
+    },
+    {
+      "table_name": "semester_subjects",
+      "estimated_rows": "72",
+      "bytes": "122880"
+    },
+    {
+      "table_name": "room_pool_classes",
+      "estimated_rows": "6",
+      "bytes": "98304"
+    },
+    {
+      "table_name": "users",
+      "estimated_rows": "37",
+      "bytes": "98304"
+    },
+    {
+      "table_name": "timetable_rule_definitions",
+      "estimated_rows": "38",
+      "bytes": "90112"
+    },
+    {
+      "table_name": "subjects",
+      "estimated_rows": "8",
+      "bytes": "81920"
+    },
+    {
+      "table_name": "teacher_availability",
+      "estimated_rows": "6",
+      "bytes": "65536"
+    },
+    {
+      "table_name": "section_home_rooms",
+      "estimated_rows": "20",
+      "bytes": "65536"
+    },
+    {
+      "table_name": "lab_courses",
+      "estimated_rows": "3",
+      "bytes": "65536"
+    },
+    {
+      "table_name": "syllabus_structures",
+      "estimated_rows": "1",
+      "bytes": "65536"
+    },
+    {
+      "table_name": "generation_settings",
+      "estimated_rows": "1",
+      "bytes": "65536"
+    },
+    {
+      "table_name": "timetable_reservations",
+      "estimated_rows": "0",
+      "bytes": "65536"
+    },
+    {
+      "table_name": "subject_attendance_subjects",
+      "estimated_rows": "8",
+      "bytes": "65536"
+    },
+    {
+      "table_name": "section_subjects",
+      "estimated_rows": "32",
+      "bytes": "65536"
+    },
+    {
+      "table_name": "mobile_fcm_devices",
+      "estimated_rows": "3",
+      "bytes": "65536"
+    },
+    {
+      "table_name": "special_periods",
+      "estimated_rows": "1",
+      "bytes": "65536"
+    },
+    {
+      "table_name": "timetable_rules",
+      "estimated_rows": "7",
+      "bytes": "57344"
+    },
+    {
+      "table_name": "lab_venues",
+      "estimated_rows": "6",
+      "bytes": "49152"
+    },
+    {
+      "table_name": "classrooms",
+      "estimated_rows": "4",
+      "bytes": "49152"
+    },
+    {
+      "table_name": "audit_log",
+      "estimated_rows": "5",
+      "bytes": "49152"
+    },
+    {
+      "table_name": "academic_sections",
+      "estimated_rows": "36",
+      "bytes": "49152"
+    },
+    {
+      "table_name": "attendance",
+      "estimated_rows": "0",
+      "bytes": "49152"
+    },
+    {
+      "table_name": "lab_course_rooms",
+      "estimated_rows": "3",
+      "bytes": "49152"
+    },
+    {
+      "table_name": "attendance_sessions",
+      "estimated_rows": "0",
+      "bytes": "49152"
+    },
+    {
+      "table_name": "revoked_auth_tokens",
+      "estimated_rows": "8",
+      "bytes": "49152"
+    },
+    {
+      "table_name": "departments",
+      "estimated_rows": "2",
+      "bytes": "49152"
+    },
+    {
+      "table_name": "notifications",
+      "estimated_rows": "0",
+      "bytes": "40960"
+    },
+    {
+      "table_name": "assignments",
+      "estimated_rows": "0",
+      "bytes": "40960"
+    },
+    {
+      "table_name": "faculty_section_assignments",
+      "estimated_rows": "0",
+      "bytes": "40960"
+    },
+    {
+      "table_name": "subject_assignments",
+      "estimated_rows": "0",
+      "bytes": "40960"
+    },
+    {
+      "table_name": "timetable_schedule_versions",
+      "estimated_rows": "0",
+      "bytes": "40960"
+    },
+    {
+      "table_name": "faculty_preferences",
+      "estimated_rows": "0",
+      "bytes": "40960"
+    },
+    {
+      "table_name": "attendance_face_challenges",
+      "estimated_rows": "0",
+      "bytes": "40960"
+    },
+    {
+      "table_name": "hod_departments",
+      "estimated_rows": "2",
+      "bytes": "40960"
+    },
+    {
+      "table_name": "preference_sheets",
+      "estimated_rows": "0",
+      "bytes": "40960"
+    },
+    {
+      "table_name": "timetable",
+      "estimated_rows": "0",
+      "bytes": "40960"
+    },
+    {
+      "table_name": "dataset_images",
+      "estimated_rows": "0",
+      "bytes": "40960"
+    },
+    {
+      "table_name": "timetable_schedule_events",
+      "estimated_rows": "0",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "timetable_runs",
+      "estimated_rows": "0",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "audit_logs",
+      "estimated_rows": "1",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "room_assignments",
+      "estimated_rows": "0",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "user_roles",
+      "estimated_rows": "44",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "teacher_constraint_requests",
+      "estimated_rows": "0",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "generation_rules",
+      "estimated_rows": "0",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "timetable_active_semesters",
+      "estimated_rows": "1",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "marks",
+      "estimated_rows": "0",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "leave_requests",
+      "estimated_rows": "0",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "access_migrations",
+      "estimated_rows": "1",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "timetable_schedule_elective_groups",
+      "estimated_rows": "0",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "room_allotments",
+      "estimated_rows": "0",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "schema_migrations",
+      "estimated_rows": "40",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "timetable_schedule_event_staff",
+      "estimated_rows": "0",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "student_elective_choices",
+      "estimated_rows": "0",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "room_pool_settings",
+      "estimated_rows": "1",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "mobile_push_outbox",
+      "estimated_rows": "0",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "subject_attendance_sessions",
+      "estimated_rows": "0",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "hod_assignment_submissions",
+      "estimated_rows": "0",
+      "bytes": "32768"
+    },
+    {
+      "table_name": "subject_allowed_rooms",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "enrollment_audit_log",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "academic_coordinator_departments",
+      "estimated_rows": "3",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "timetable_generator_resources",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "generation_runs",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "timetable_manual_inputs",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "mobile_attendance_challenges",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "assignment_submissions",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "lab_closed_slots",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "timetable_run_drafts",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "timetable_rule_seed_issues",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "ble_tokens",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "assignment_sheet_permissions",
+      "estimated_rows": "2",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "assignment_history",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "attendance_records",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "academic_institution_access",
+      "estimated_rows": "2",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "timetable_versions",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "room_year_pools",
+      "estimated_rows": "4",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "subject_syllabi",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "test_attendance_session_details",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "room_closed_slots",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "hod_notification_events",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "courses",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "face_embeddings",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "timetable_schedule_event_rooms",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "rule_change_log",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "notices",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "subject_attendance_batches",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "teacher_availability_migration_report",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "student_coordinator_sections",
+      "estimated_rows": "7",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "labs",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "timetable_reservation_migration_state",
+      "estimated_rows": "1",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "subject_attendance_records",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "semesters",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "timetable_run_audit_log",
+      "estimated_rows": "0",
+      "bytes": "24576"
+    },
+    {
+      "table_name": "preference_sheet_recipients",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "attendance_logs",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "events",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "examinations",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "timetable_slots",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "login_logs",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "event_registrations",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "timetable_rule_v2_lab_course_rooms_backup",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "lab_venue_rooms",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "session_roster",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "lab_course_exclusions",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "timetable_schedule_event_sections",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "academic_documents",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "preference_submissions",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "subject_attendance_block_claims",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "faculty_requests",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "timetable_schedule_locked_cells",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "faculty_directory_archive",
+      "estimated_rows": "0",
+      "bytes": "16384"
+    },
+    {
+      "table_name": "timetable_schedule_elective_group_students",
+      "estimated_rows": "0",
+      "bytes": "8192"
+    },
+    {
+      "table_name": "subject_attendance_claims",
+      "estimated_rows": "0",
+      "bytes": "8192"
+    },
+    {
+      "table_name": "broadcasters",
+      "estimated_rows": "0",
+      "bytes": "8192"
+    },
+    {
+      "table_name": "preference_sheet_subjects",
+      "estimated_rows": "0",
+      "bytes": "8192"
+    },
+    {
+      "table_name": "subject_attendance_batch_members",
+      "estimated_rows": "0",
+      "bytes": "8192"
+    },
+    {
+      "table_name": "timetable_schedule_elective_group_rooms",
+      "estimated_rows": "0",
+      "bytes": "8192"
+    },
+    {
+      "table_name": "subject_attendance_periods",
+      "estimated_rows": "0",
+      "bytes": "8192"
+    },
+    {
+      "table_name": "exam_schedules",
+      "estimated_rows": "0",
+      "bytes": "8192"
+    },
+    {
+      "table_name": "timetable_schedule_elective_group_sections",
+      "estimated_rows": "0",
+      "bytes": "8192"
+    },
+    {
+      "table_name": "subject_attendance_marks",
+      "estimated_rows": "0",
+      "bytes": "8192"
+    },
+    {
+      "table_name": "attendance_session_entries",
+      "estimated_rows": "0",
+      "bytes": "8192"
+    },
+    {
+      "table_name": "subject_attendance_roster",
+      "estimated_rows": "0",
+      "bytes": "8192"
+    }
+  ],
+  "candidates": [
+    {
+      "name": "perf_notifications_user_created",
+      "table": "notifications",
+      "keys": [
+        "user_id",
+        "created_at",
+        "id"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_events_starts",
+      "table": "events",
+      "keys": [
+        "starts_at",
+        "id"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_notices_published",
+      "table": "notices",
+      "keys": [
+        "published_at",
+        "id"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_notices_target",
+      "table": "notices",
+      "keys": [
+        "target_department_id",
+        "target_academic_section_id",
+        "published_at"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_students_department_active_roll",
+      "table": "students",
+      "keys": [
+        "department_id",
+        "active",
+        "roll_number",
+        "id"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_students_section_active_roll",
+      "table": "students",
+      "keys": [
+        "academic_section_id",
+        "active",
+        "roll_number",
+        "id"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_attendance_subject_date",
+      "table": "attendance",
+      "keys": [
+        "subject_id",
+        "attendance_date",
+        "student_id"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_attendance_student_date",
+      "table": "attendance",
+      "keys": [
+        "student_id",
+        "attendance_date"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_marks_faculty_updated",
+      "table": "marks",
+      "keys": [
+        "created_by",
+        "updated_at",
+        "id"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_assignments_faculty_deadline",
+      "table": "assignments",
+      "keys": [
+        "faculty_id",
+        "deadline",
+        "id"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_assignments_section_deadline",
+      "table": "assignments",
+      "keys": [
+        "academic_section_id",
+        "deadline",
+        "id"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_submissions_student",
+      "table": "assignment_submissions",
+      "keys": [
+        "student_id",
+        "assignment_id"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_faculty_requests_created",
+      "table": "faculty_requests",
+      "keys": [
+        "faculty_id",
+        "created_at",
+        "id"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_hod_structures_created",
+      "table": "syllabus_structures",
+      "keys": [
+        "department_id",
+        "created_at",
+        "id"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_preference_recipients_faculty",
+      "table": "preference_sheet_recipients",
+      "keys": [
+        "faculty_id",
+        "sheet_id"
+      ],
+      "missing": [],
+      "coveredBy": "preference_sheet_recipients_faculty"
+    },
+    {
+      "name": "perf_preferences_sheet_subject",
+      "table": "faculty_preferences",
+      "keys": [
+        "sheet_id",
+        "semester_subject_id",
+        "faculty_id"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_academic_sections_department",
+      "table": "academic_sections",
+      "keys": [
+        "department_id",
+        "year_number",
+        "semester_number",
+        "section_name"
+      ],
+      "missing": [],
+      "coveredBy": "academic_sections_department_id_year_number_semester_number_key"
+    },
+    {
+      "name": "perf_faculty_department_active",
+      "table": "faculty",
+      "keys": [
+        "department_id",
+        "active",
+        "user_id"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_subjects_department_code",
+      "table": "subjects",
+      "keys": [
+        "department_id",
+        "code"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_sessions_section_expires",
+      "table": "attendance_sessions",
+      "keys": [
+        "academic_section_id",
+        "expires_at"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_sheet_audit_history",
+      "table": "assignment_sheet_audit_log",
+      "keys": [
+        "sheet_id",
+        "id"
+      ],
+      "missing": [],
+      "coveredBy": null
+    },
+    {
+      "name": "perf_users_name_id",
+      "table": "users",
+      "keys": [
+        "full_name",
+        "id"
+      ],
+      "missing": [],
+      "coveredBy": null
+    }
+  ]
+}

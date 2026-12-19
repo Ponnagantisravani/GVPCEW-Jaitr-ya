@@ -1,10 +1,11 @@
 import {StudentSubjectAttendance,FacultySubjectAttendance} from './SubjectAttendance.jsx';
+import {LoadingSkeleton} from './LoadingSkeleton.jsx';
 import {LocalAttendanceAlerts,MobileAttendanceHistory,MobileAttendanceReports} from './MobileAttendance.jsx';
 import {ManualCoordinatorAttendance,TestAttendanceFacultyDashboard} from './TestAttendanceDashboards.jsx';
 import { AcademicManagement as LiveAcademicManagement, AcademicReports as LiveAcademicReports, NotificationCenter, SectionAssignment, StudentAssignments, AttendanceSessionControl, StudentCheckIn } from './LiveWorkspaces.jsx';
 import {FacultyDirectory} from './FacultyDirectory.jsx';
-import {StudentManagement} from './StudentManagement.jsx';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+const StudentManagement=lazy(()=>import('./StudentManagement.jsx').then(module=>({default:module.StudentManagement})));
+import React, { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import axios from 'axios';
 import {
   Bell, BookOpen, Calendar, GraduationCap, Home, IdCard, LayoutDashboard,
@@ -13,10 +14,10 @@ import {
   TrendingUp, Users, Check, Printer, QrCode, ClipboardList, BookMarked, Search, ArrowRight, ChevronDown,
   Mail, ContactRound, LockKeyhole, Building2, LayoutGrid, EyeOff
 } from 'lucide-react';
-import { TimetableManagement } from './TimetableManagement.jsx';
-import {RoomsLabs} from './RoomsLabs.jsx';
+const TimetableManagement=lazy(()=>import('./TimetableManagement.jsx').then(module=>({default:module.TimetableManagement})));
+const RoomsLabs=lazy(()=>import('./RoomsLabs.jsx').then(module=>({default:module.RoomsLabs})));
 import { StudentElectiveChoices } from './StudentElectiveChoices.jsx';
-import { ConflictDetection } from './ConflictDetection.jsx';
+const ConflictDetection=lazy(()=>import('./ConflictDetection.jsx').then(module=>({default:module.ConflictDetection})));
 import { AcademicCalendarManagement } from './AcademicCalendarManagement.jsx';
 import { SyllabusManagement } from './SyllabusManagement.jsx';
 import { ExamScheduleManagement } from './ExamScheduleManagement.jsx';
@@ -26,12 +27,12 @@ import { FacultyDashboard } from './FacultyDashboard.jsx';
 import {HodWorkspace,FacultyPreferenceWorkspace,CoordinatorAssignmentSubmissions} from './HodWorkspace.jsx';
 import {CoordinatorAssignmentSheet} from './CoordinatorAssignmentSheet.jsx';
 import {TimetableRulesWorkspace} from './TimetableRulesWorkspace.jsx';
-import {TimetableGeneratorWorkspace} from './TimetableGeneratorWorkspace.jsx';
+const TimetableGeneratorWorkspace=lazy(()=>import('./TimetableGeneratorWorkspace.jsx').then(module=>({default:module.TimetableGeneratorWorkspace})));
 import {AccessResponsibilities,CoordinatorWorkspace,MyFaculty} from './AccessWorkspaces.jsx';
 import {sectionLabel} from './PublicationAudience.jsx';
 import logoUrl from '../assets/gvpcew-official-logo.png';
 
-import { api } from './api.js';
+import { api,clearApiCache } from './api.js';
 import {accountStorageKey, readSession} from './session.js';
 import {settlePortalRequests} from './portal-data.js';
 
@@ -864,10 +865,13 @@ function StudentCoordinatorHome({ items, data, onNavigate, faculty = false }) {
 
 // Main Exported RoleDashboard Component
 export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRoleChange, roles = [] }) {
+  const [pageLoading,setPageLoading]=useState(false);
   const [data, setData] = useState({ subjects: [], timetable: [], notices: [], events: [], values: {} });
   const [student, setStudent] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [failedPortalPaths, setFailedPortalPaths] = useState([]);
+  const portalDataCache = useRef({});
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigationRef = useRef(null);
   useEffect(() => {
@@ -907,7 +911,8 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
   const canPublish = ['admin', 'faculty', 'academic_coordinator', 'student_coordinator'].includes(role);
   const canSessions = ['faculty', 'student_coordinator'].includes(role);
 
-  const load = async () => {
+  const load = async ({retryFailed=false,force=false,nativeEvent}={}) => {
+    if(force||nativeEvent)clearApiCache();
     setLoading(true);
     setError('');
     let session; try { session = JSON.parse(localStorage.getItem('gvpcew_session') || '{}'); } catch { onLogout?.(); return; }
@@ -920,22 +925,21 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
 
     try {
       const timetableUrl = role==='student' ? '/timetables/student' : role==='student_coordinator'?'/timetable': role === 'faculty' ? '/timetables/faculty' : role === 'academic_coordinator' ? '/timetables/coordinator' : '/timetable';
-      const requests = [
-        api.get(`/dashboard?role=${role}`), api.get('/subjects'), api.get(timetableUrl),
-        api.get('/notices'), api.get('/events'),
-        role === 'admin' ? api.get('/users') : Promise.resolve({ data: { users: [] } }),
-        api.get('/notifications')
-      ];
+      const paths = [role==='hod'?'/hod/overview':`/dashboard?role=${role}`, '/subjects', timetableUrl, '/notices', '/events', '__users_placeholder__', '/notifications'];
       const studentPaths = ['dashboard', 'profile', 'attendance', 'assignments', 'marks'];
-      const {failed, responses} = await settlePortalRequests([
-        ...requests,
-        ...(['student','student_coordinator'].includes(role) ? studentPaths.map(path => api.get('/students/' + path)) : [])
-      ]);
-      if (failed) setError('Some portal information could not be loaded. Use Refresh to retry.');
-      const base = responses.slice(0, 7);
+      const allPaths=[...paths,...(['student','student_coordinator'].includes(role)?studentPaths.map(path=>'/students/'+path):[])];
+      const requestedPaths=retryFailed&&failedPortalPaths.length?allPaths.filter(path=>failedPortalPaths.includes(path)):allPaths;
+      const {failures,responses}=await settlePortalRequests(requestedPaths.map(path=>path==='__users_placeholder__'?(role==='admin'?api.get('/users'):Promise.resolve({data:{users:[]}})):api.get(path)));
+      failures.forEach(({index,error})=>console.error(`[portal-load] ${requestedPaths[index]} failed`,error?.response?.data||error));
+      responses.forEach((response,index)=>{if(!failures.some(failure=>failure.index===index))portalDataCache.current[requestedPaths[index]]=response;});
+      const failedPaths=failures.map(failure=>requestedPaths[failure.index]);
+      setFailedPortalPaths(failedPaths);
+      if(failedPaths.length){const reasons=failures.map(({index,error})=>`${requestedPaths[index]==='__users_placeholder__'?'/users':requestedPaths[index]}: ${error?.response?.data?.message||error?.message||'request failed'}`);setError(`Could not load ${reasons.join('; ')}`);}else setError('');
+      const responsesByPath=Object.fromEntries(allPaths.map(path=>[path,portalDataCache.current[path]||{data:{}}]));
+      const base=paths.map(path=>responsesByPath[path]||{data:{}});
       let studentData = {};
       if (['student','student_coordinator'].includes(role)) {
-        const s = responses.slice(7).map(result => result.data);
+        const s = studentPaths.map(path => (responsesByPath['/students/'+path]||{data:{}}).data);
         studentData = {
           dashboard: s[0], profile: s[1]?.profile, attendance: s[2],
           assignments: s[3]?.assignments, marks: s[4]?.marks
@@ -943,18 +947,15 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
       }
 
       setData({
-        values: base[0].data.values || {},
+        values: (role==='hod'?base[0].data.overview:base[0].data.values) || {},
         subjects: base[1].data.subjects || [],
         timetable: base[2].data.timetable || [],
         notices: base[3].data.notices || [],
         events: base[4].data.events || [],
         users: base[5].data.users || [],
-        notifications: base[6].data.notifications || []
+        notifications: base[6].data.notifications || [],
+        collectionPages:{users:base[5].data.pagination,notices:base[3].data.pagination,events:base[4].data.pagination}
       });
-      if(role==='hod'){
-        const h=await api.get('/hod/overview');
-        setData(current=>({...current,values:h.data.overview}));
-      }
       setStudent(studentData);
     } catch (e) {
       if ([401, 403].includes(e.response?.status) || e.response?.data?.message?.toLowerCase().includes('token')) {
@@ -970,6 +971,10 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
 
   useEffect(() => { load(); }, [role]);
 
+  async function loadMoreCollection(key){
+    const page=data.collectionPages?.[key];if(!page?.hasMore||pageLoading)return;setPageLoading(true);
+    try{const r=await api.get('/'+key,{params:{limit:page.limit,offset:page.nextOffset},cache:false});setData(current=>({...current,[key]:[...current[key],...r.data[key]],collectionPages:{...current.collectionPages,[key]:r.data.pagination}}));}catch(e){setError(e.response?.data?.message||e.message);}finally{setPageLoading(false);}
+  }
   const items = menus[role] || [];
   const mobileLinks = {
     student: [['Home','Dashboard',Home],['Schedule','My Timetable',Calendar],['ID Card','Digital ID',IdCard]],
@@ -1093,7 +1098,7 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
           </button>
         </header>
 
-        {error && <p className="error" style={{ marginBottom: '16px' }}>{error}</p>}
+        {error && <div className="error" style={{ marginBottom: '16px' }} role="alert"><span>{error}</span>{failedPortalPaths.length>0&&<button type="button" onClick={()=>load({retryFailed:true})} disabled={loading}>Retry failed request{failedPortalPaths.length===1?'':'s'}</button>}</div>}
         {['student','student_coordinator'].includes(role) && <LocalAttendanceAlerts onOpen={()=>onNavigate(role==='student'?'Attendance':'AttendanceSession')}/>}
         {timetableAlerts.reminder && <aside className="timetable-reminder-popup" role="alert"><Bell /><div><strong>{timetableAlerts.reminder.title}</strong><p>{timetableAlerts.reminder.message}</p></div><button onClick={()=>{const target=timetableAlerts.reminder.target;onNavigate(target);timetableAlerts.dismiss();}}>Open class details</button><button className="timetable-reminder-close" aria-label="Dismiss class reminder" onClick={timetableAlerts.dismiss}>×</button></aside>}
 
@@ -1107,8 +1112,8 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
           </div>
         )}
 
-        {loading ? (
-          <div className="loading">Loading your academic workspace…</div>
+        <Suspense fallback={<LoadingSkeleton/>}>{loading ? (
+          <LoadingSkeleton/>
         ) : role === 'faculty' && !isHome && !['Exam Schedule','Notifications','Syllabus','Academic Calendar','Subject Preferences','My Subjects'].includes(active) ? (
           <FacultyDashboard
             name={name}
@@ -1174,6 +1179,8 @@ export function RoleDashboard({ role, name, active, onNavigate, onLogout, onRole
             onNavigate={onNavigate}
           />
         )}
+        </Suspense>
+        {!loading&&Object.entries(data.collectionPages||{}).filter(([key,page])=>page?.hasMore&&(key==='users'?active==='User Management':key==='notices'?/Notice|Announcement/.test(active):/Calendar|Event/.test(active))).map(([key])=><button key={key} disabled={pageLoading} onClick={()=>loadMoreCollection(key)}>Load more {key}</button>)}
       </main>
       {/* Mobile Bottom Navigation */}
       <nav inert={mobileOpen} className="bottom-nav" aria-label="Mobile navigation">

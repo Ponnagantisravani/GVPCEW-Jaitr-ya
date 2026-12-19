@@ -200,7 +200,7 @@ FROM timetable_rule_definitions d
 WHERE d.code IN ('no_teacher_clash','no_room_clash','weekly_periods_match','lab_continuous','cross_year_busy')
  AND NOT EXISTS(SELECT 1 FROM timetable_rules r WHERE r.scope_type='always' AND r.rule_code=d.code AND r.source='system');
 INSERT INTO timetable_rules(scope_type,rule_code,params,mode,weight,source,status,note)
-SELECT 'college',d.code,CASE d.code WHEN 'lab_start_slots' THEN '{"starts":[1,5]}'::jsonb ELSE '{"max":1}'::jsonb END,
+SELECT 'college',d.code,CASE d.code WHEN 'lab_start_slots' THEN '{"starts":[1,4]}'::jsonb ELSE '{"max":1}'::jsonb END,
  'strict',0,'system','active','Step 2 default: shared college resource rule.'
 FROM timetable_rule_definitions d WHERE d.code IN ('lab_start_slots','max_sections_in_labs')
  AND NOT EXISTS(SELECT 1 FROM timetable_rules r WHERE r.scope_type='college' AND r.rule_code=d.code AND r.source='system');

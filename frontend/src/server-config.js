@@ -10,6 +10,12 @@ export function normalizeServerUrl(value) {
  return url.href.replace(/\/$/, '');
 }
 export function configuredApiUrl() {
- if (!isNativeApp()) return import.meta.env.VITE_API_URL || '/api';
+ if (!isNativeApp()) return resolveWebApiUrl(import.meta.env?.VITE_API_URL);
  return localStorage.getItem('gvpcew_api_url') || import.meta.env.VITE_NATIVE_API_URL || NATIVE_API_DEFAULT;
+}
+export function resolveWebApiUrl(value){
+ const setting=value?.trim();
+ if(!setting)return '/api';
+ if(setting.startsWith('/')&&!setting.startsWith('//'))return setting.replace(/\/+$/,'')||'/api';
+ return normalizeServerUrl(setting);
 }

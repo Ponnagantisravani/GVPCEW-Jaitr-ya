@@ -1,0 +1,736 @@
+{
+  "label": "after",
+  "database": "ep-twilight-bar-b4f6vv8f-pooler.c-6.us-east-2.aws.neon.tech",
+  "notes": "Read-only HTTP profile, one available account per role. Before excludes Labs GET because the original loader writes schema/data. After adds supplemental pages and corrects the directory probe path; these have no comparable before sample.",
+  "results": [
+    {
+      "role": "admin",
+      "page": "Dashboard",
+      "path": "/dashboard?role=admin",
+      "status": 200,
+      "queries": 2,
+      "ms": 719.9,
+      "bytes": 78
+    },
+    {
+      "role": "admin",
+      "page": "Subjects",
+      "path": "/subjects",
+      "status": 200,
+      "queries": 2,
+      "ms": 605.2,
+      "bytes": 1231
+    },
+    {
+      "role": "admin",
+      "page": "Notices",
+      "path": "/notices",
+      "status": 200,
+      "queries": 2,
+      "ms": 607.2,
+      "bytes": 85
+    },
+    {
+      "role": "admin",
+      "page": "Events",
+      "path": "/events",
+      "status": 200,
+      "queries": 2,
+      "ms": 618.2,
+      "bytes": 84
+    },
+    {
+      "role": "admin",
+      "page": "Notifications",
+      "path": "/notifications",
+      "status": 200,
+      "queries": 2,
+      "ms": 604.1,
+      "bytes": 91
+    },
+    {
+      "role": "admin",
+      "page": "Timetable",
+      "path": "/timetable",
+      "status": 200,
+      "queries": 2,
+      "ms": 618,
+      "bytes": 16
+    },
+    {
+      "role": "admin",
+      "page": "Users",
+      "path": "/users",
+      "status": 200,
+      "queries": 2,
+      "ms": 755,
+      "bytes": 7754
+    },
+    {
+      "role": "admin",
+      "page": "Reports",
+      "path": "/management/reports",
+      "status": 200,
+      "queries": 2,
+      "ms": 597.2,
+      "bytes": 225
+    },
+    {
+      "role": "admin",
+      "page": "Student directory",
+      "path": "/students",
+      "status": 200,
+      "queries": 3,
+      "ms": 1242.7,
+      "bytes": 40606
+    },
+    {
+      "role": "admin",
+      "page": "Faculty directory",
+      "path": "/faculty",
+      "status": 200,
+      "queries": 3,
+      "ms": 923.1,
+      "bytes": 15719
+    },
+    {
+      "role": "admin",
+      "page": "Syllabus publications",
+      "path": "/syllabi",
+      "status": 200,
+      "queries": 3,
+      "ms": 918.9,
+      "bytes": 14
+    },
+    {
+      "role": "admin",
+      "page": "Academic calendar",
+      "path": "/academic-documents/calendar",
+      "status": 200,
+      "queries": 3,
+      "ms": 921.4,
+      "bytes": 16
+    },
+    {
+      "role": "admin",
+      "page": "Exam schedule",
+      "path": "/academic-documents/exams",
+      "status": 200,
+      "queries": 3,
+      "ms": 1004.4,
+      "bytes": 16
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Dashboard",
+      "path": "/dashboard?role=academic_coordinator",
+      "status": 200,
+      "queries": 2,
+      "ms": 741.3,
+      "bytes": 78
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Subjects",
+      "path": "/subjects",
+      "status": 200,
+      "queries": 2,
+      "ms": 609.4,
+      "bytes": 1231
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Notices",
+      "path": "/notices",
+      "status": 200,
+      "queries": 2,
+      "ms": 612.9,
+      "bytes": 85
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Events",
+      "path": "/events",
+      "status": 200,
+      "queries": 2,
+      "ms": 716.6,
+      "bytes": 84
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Notifications",
+      "path": "/notifications",
+      "status": 200,
+      "queries": 2,
+      "ms": 716.7,
+      "bytes": 91
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Timetable",
+      "path": "/timetables/coordinator",
+      "status": 200,
+      "queries": 4,
+      "ms": 1225.9,
+      "bytes": 16
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Reports",
+      "path": "/management/reports",
+      "status": 200,
+      "queries": 3,
+      "ms": 958.8,
+      "bytes": 225
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Assignment sheets",
+      "path": "/assignment-sheets",
+      "status": 200,
+      "queries": 4,
+      "ms": 1194.1,
+      "bytes": 188
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Coordinator inbox",
+      "path": "/hod/coordinator-submissions",
+      "status": 200,
+      "queries": 3,
+      "ms": 860,
+      "bytes": 18
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Rooms and Labs",
+      "path": "/lab-setup?departmentId=8b4b4fb4-5f2e-4b64-94d9-a7cbaee37999",
+      "status": 200,
+      "queries": 13,
+      "ms": 2146.5,
+      "bytes": 18059
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Syllabus publications",
+      "path": "/syllabi",
+      "status": 200,
+      "queries": 4,
+      "ms": 1322.1,
+      "bytes": 14
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Academic calendar",
+      "path": "/academic-documents/calendar",
+      "status": 200,
+      "queries": 4,
+      "ms": 1228.5,
+      "bytes": 16
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Exam schedule",
+      "path": "/academic-documents/exams",
+      "status": 200,
+      "queries": 4,
+      "ms": 1228.4,
+      "bytes": 16
+    },
+    {
+      "role": "hod",
+      "page": "Dashboard",
+      "path": "/dashboard?role=hod",
+      "status": 200,
+      "queries": 2,
+      "ms": 613.6,
+      "bytes": 78
+    },
+    {
+      "role": "hod",
+      "page": "Subjects",
+      "path": "/subjects",
+      "status": 200,
+      "queries": 2,
+      "ms": 616.4,
+      "bytes": 1231
+    },
+    {
+      "role": "hod",
+      "page": "Notices",
+      "path": "/notices",
+      "status": 200,
+      "queries": 2,
+      "ms": 612.7,
+      "bytes": 85
+    },
+    {
+      "role": "hod",
+      "page": "Events",
+      "path": "/events",
+      "status": 200,
+      "queries": 2,
+      "ms": 615.9,
+      "bytes": 84
+    },
+    {
+      "role": "hod",
+      "page": "Notifications",
+      "path": "/notifications",
+      "status": 200,
+      "queries": 2,
+      "ms": 613,
+      "bytes": 91
+    },
+    {
+      "role": "hod",
+      "page": "Timetable",
+      "path": "/timetable",
+      "status": 200,
+      "queries": 2,
+      "ms": 598.9,
+      "bytes": 16
+    },
+    {
+      "role": "hod",
+      "page": "Syllabus list",
+      "path": "/hod/structures",
+      "status": 200,
+      "queries": 3,
+      "ms": 945,
+      "bytes": 518
+    },
+    {
+      "role": "hod",
+      "page": "HOD catalog",
+      "path": "/hod/catalog",
+      "status": 200,
+      "queries": 5,
+      "ms": 4067.1,
+      "bytes": 14459
+    },
+    {
+      "role": "hod",
+      "page": "Preference sheets",
+      "path": "/hod/sheets",
+      "status": 200,
+      "queries": 3,
+      "ms": 942.4,
+      "bytes": 13
+    },
+    {
+      "role": "hod",
+      "page": "HOD overview",
+      "path": "/hod/overview",
+      "status": 200,
+      "queries": 3,
+      "ms": 922.8,
+      "bytes": 90
+    },
+    {
+      "role": "hod",
+      "page": "Syllabus publications",
+      "path": "/syllabi",
+      "status": 200,
+      "queries": 3,
+      "ms": 1184.8,
+      "bytes": 44662
+    },
+    {
+      "role": "hod",
+      "page": "Academic calendar",
+      "path": "/academic-documents/calendar",
+      "status": 200,
+      "queries": 3,
+      "ms": 964.4,
+      "bytes": 16
+    },
+    {
+      "role": "hod",
+      "page": "Exam schedule",
+      "path": "/academic-documents/exams",
+      "status": 200,
+      "queries": 3,
+      "ms": 921.8,
+      "bytes": 16
+    },
+    {
+      "role": "faculty",
+      "page": "Dashboard",
+      "path": "/dashboard?role=faculty",
+      "status": 200,
+      "queries": 2,
+      "ms": 592,
+      "bytes": 75
+    },
+    {
+      "role": "faculty",
+      "page": "Subjects",
+      "path": "/subjects",
+      "status": 200,
+      "queries": 2,
+      "ms": 636.8,
+      "bytes": 15
+    },
+    {
+      "role": "faculty",
+      "page": "Notices",
+      "path": "/notices",
+      "status": 200,
+      "queries": 2,
+      "ms": 613.3,
+      "bytes": 85
+    },
+    {
+      "role": "faculty",
+      "page": "Events",
+      "path": "/events",
+      "status": 200,
+      "queries": 2,
+      "ms": 617.2,
+      "bytes": 84
+    },
+    {
+      "role": "faculty",
+      "page": "Notifications",
+      "path": "/notifications",
+      "status": 200,
+      "queries": 2,
+      "ms": 614.9,
+      "bytes": 91
+    },
+    {
+      "role": "faculty",
+      "page": "Timetable",
+      "path": "/timetables/faculty",
+      "status": 200,
+      "queries": 4,
+      "ms": 1226.7,
+      "bytes": 31
+    },
+    {
+      "role": "faculty",
+      "page": "Faculty workspace",
+      "path": "/faculty/workspace",
+      "status": 200,
+      "queries": 9,
+      "ms": 4200.6,
+      "bytes": 895
+    },
+    {
+      "role": "faculty",
+      "page": "Subject preferences",
+      "path": "/hod/faculty/preferences",
+      "status": 200,
+      "queries": 5,
+      "ms": 1643.2,
+      "bytes": 52
+    },
+    {
+      "role": "faculty",
+      "page": "Syllabus publications",
+      "path": "/syllabi",
+      "status": 200,
+      "queries": 2,
+      "ms": 653.8,
+      "bytes": 14
+    },
+    {
+      "role": "faculty",
+      "page": "Academic calendar",
+      "path": "/academic-documents/calendar",
+      "status": 200,
+      "queries": 3,
+      "ms": 981,
+      "bytes": 16
+    },
+    {
+      "role": "faculty",
+      "page": "Exam schedule",
+      "path": "/academic-documents/exams",
+      "status": 200,
+      "queries": 3,
+      "ms": 920.6,
+      "bytes": 16
+    },
+    {
+      "role": "student",
+      "page": "Dashboard",
+      "path": "/dashboard?role=student",
+      "status": 200,
+      "queries": 2,
+      "ms": 613.6,
+      "bytes": 75
+    },
+    {
+      "role": "student",
+      "page": "Subjects",
+      "path": "/subjects",
+      "status": 200,
+      "queries": 2,
+      "ms": 611.5,
+      "bytes": 15
+    },
+    {
+      "role": "student",
+      "page": "Notices",
+      "path": "/notices",
+      "status": 200,
+      "queries": 2,
+      "ms": 721.8,
+      "bytes": 85
+    },
+    {
+      "role": "student",
+      "page": "Events",
+      "path": "/events",
+      "status": 200,
+      "queries": 2,
+      "ms": 589.8,
+      "bytes": 84
+    },
+    {
+      "role": "student",
+      "page": "Notifications",
+      "path": "/notifications",
+      "status": 200,
+      "queries": 2,
+      "ms": 559.3,
+      "bytes": 91
+    },
+    {
+      "role": "student",
+      "page": "Timetable",
+      "path": "/timetables/student",
+      "status": 200,
+      "queries": 4,
+      "ms": 1202.6,
+      "bytes": 16
+    },
+    {
+      "role": "student",
+      "page": "Student dashboard",
+      "path": "/students/dashboard",
+      "status": 200,
+      "queries": 7,
+      "ms": 4300.5,
+      "bytes": 83
+    },
+    {
+      "role": "student",
+      "page": "Student profile",
+      "path": "/students/profile",
+      "status": 200,
+      "queries": 3,
+      "ms": 923.4,
+      "bytes": 464
+    },
+    {
+      "role": "student",
+      "page": "Student attendance",
+      "path": "/students/attendance",
+      "status": 200,
+      "queries": 3,
+      "ms": 1026.6,
+      "bytes": 27
+    },
+    {
+      "role": "student",
+      "page": "Student marks",
+      "path": "/students/marks",
+      "status": 200,
+      "queries": 3,
+      "ms": 920,
+      "bytes": 36
+    },
+    {
+      "role": "student",
+      "page": "Student assignments",
+      "path": "/students/assignments",
+      "status": 200,
+      "queries": 3,
+      "ms": 903.2,
+      "bytes": 18
+    },
+    {
+      "role": "student",
+      "page": "Student leave-requests",
+      "path": "/students/leave-requests",
+      "status": 200,
+      "queries": 3,
+      "ms": 1046.4,
+      "bytes": 15
+    },
+    {
+      "role": "student",
+      "page": "Student faculty",
+      "path": "/students/faculty",
+      "status": 200,
+      "queries": 3,
+      "ms": 822.8,
+      "bytes": 14
+    },
+    {
+      "role": "student",
+      "page": "Syllabus publications",
+      "path": "/syllabi",
+      "status": 200,
+      "queries": 3,
+      "ms": 855.8,
+      "bytes": 14
+    },
+    {
+      "role": "student",
+      "page": "Academic calendar",
+      "path": "/academic-documents/calendar",
+      "status": 200,
+      "queries": 3,
+      "ms": 954.7,
+      "bytes": 16
+    },
+    {
+      "role": "student",
+      "page": "Exam schedule",
+      "path": "/academic-documents/exams",
+      "status": 200,
+      "queries": 3,
+      "ms": 950.6,
+      "bytes": 16
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Dashboard",
+      "path": "/dashboard?role=student_coordinator",
+      "status": 200,
+      "queries": 2,
+      "ms": 611.1,
+      "bytes": 76
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Subjects",
+      "path": "/subjects",
+      "status": 200,
+      "queries": 2,
+      "ms": 574.7,
+      "bytes": 15
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Notices",
+      "path": "/notices",
+      "status": 200,
+      "queries": 2,
+      "ms": 649,
+      "bytes": 85
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Events",
+      "path": "/events",
+      "status": 200,
+      "queries": 2,
+      "ms": 603,
+      "bytes": 84
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Notifications",
+      "path": "/notifications",
+      "status": 200,
+      "queries": 2,
+      "ms": 610.6,
+      "bytes": 91
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Timetable",
+      "path": "/timetable",
+      "status": 200,
+      "queries": 2,
+      "ms": 734.9,
+      "bytes": 16
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Student dashboard",
+      "path": "/students/dashboard",
+      "status": 200,
+      "queries": 7,
+      "ms": 4182.7,
+      "bytes": 83
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Student profile",
+      "path": "/students/profile",
+      "status": 200,
+      "queries": 3,
+      "ms": 893.4,
+      "bytes": 464
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Syllabus publications",
+      "path": "/syllabi",
+      "status": 200,
+      "queries": 3,
+      "ms": 1105.7,
+      "bytes": 14
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Academic calendar",
+      "path": "/academic-documents/calendar",
+      "status": 200,
+      "queries": 3,
+      "ms": 1044.5,
+      "bytes": 16
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Exam schedule",
+      "path": "/academic-documents/exams",
+      "status": 200,
+      "queries": 3,
+      "ms": 1030.1,
+      "bytes": 16
+    },
+    {
+      "role": "admin",
+      "page": "Academic setup",
+      "path": "/management/catalog",
+      "status": 200,
+      "queries": 2,
+      "ms": 1322.5,
+      "bytes": 38698
+    },
+    {
+      "role": "admin",
+      "page": "Section assignment options",
+      "path": "/management/catalog?includeStudents=true&limit=100",
+      "status": 200,
+      "queries": 2,
+      "ms": 952.1,
+      "bytes": 59389
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Academic setup",
+      "path": "/management/catalog",
+      "status": 200,
+      "queries": 3,
+      "ms": 1047.1,
+      "bytes": 38698
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Section assignment options",
+      "path": "/management/catalog?includeStudents=true&limit=100",
+      "status": 200,
+      "queries": 3,
+      "ms": 1106.3,
+      "bytes": 59389
+    }
+  ]
+}

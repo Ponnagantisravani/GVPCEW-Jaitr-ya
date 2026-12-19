@@ -96,7 +96,7 @@ timetableRouter.get('/student', allowRoles('student','student_coordinator'), asy
    ) select * from items order by day_of_week,start_time`,[student.academic_section_id,student.id]);
    return res.json({timetable:rows});
   }
-  const { rows } = await pool.query(`${selectRows} where t.status='published' and t.academic_section_id=$2 order by t.day_of_week,t.start_time`, [req.user.sub,student?.academic_section_id]);
+  const { rows } = await pool.query(`${selectRows} where t.status='published' and t.academic_section_id=$1 order by t.day_of_week,t.start_time`, [student?.academic_section_id]);
   res.json({ timetable: rows });
 });
 timetableRouter.get('/faculty', allowRoles('faculty'), async (req, res) => {

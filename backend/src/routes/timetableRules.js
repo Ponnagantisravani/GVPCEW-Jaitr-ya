@@ -215,7 +215,7 @@ timetableRulesRouter.post('/rules/seed-defaults',async(req,res)=>{
    if(!exists)created.push(await createRuleWithAudit(db,{...rule,program:rule.program??program,requested_by:req.user.sub,status:'active'},req.user.sub,'Seeded baseline timetable rule.'));
   };
   if(access.institutionWide){
-   await ensure({department_id:null,program:null,academic_year:null,year_of_study:null,semester:null,scope_type:'college',rule_code:'lab_start_slots',params:{starts:['8:40','12:00']},mode:'strict',weight:0,source:'coordinator',note:'Keeps 3-hour labs inside a half-day.'});
+   await ensure({department_id:null,program:null,academic_year:null,year_of_study:null,semester:null,scope_type:'college',rule_code:'lab_start_slots',params:{starts:[1,4]},mode:'strict',weight:0,source:'coordinator',note:'Keeps 3-hour labs inside a half-day.'});
    await ensure({department_id:null,program:null,academic_year:null,year_of_study:null,semester:null,scope_type:'college',rule_code:'free_period_after_lab',params:{periods:1},mode:'preferred',weight:5,source:'coordinator',note:'A recovery period after lab teaching.'});
    await ensure({department_id:null,program:null,academic_year:null,year_of_study:null,semester:null,scope_type:'college',rule_code:'max_periods_per_day',params:{max:5},mode:'strict',weight:0,source:'coordinator',note:'Keeps one teacher from being overloaded.'});
    await ensure({department_id:null,program:null,academic_year:null,year_of_study:null,semester:null,scope_type:'college',rule_code:'max_sections_in_labs',params:{max:3},mode:'strict',weight:0,source:'coordinator',note:'Limits concurrent sections using lab venues.'});

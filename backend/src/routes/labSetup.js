@@ -3,31 +3,12 @@ import {pool} from '../config/db.js';
 import {requireAuth,allowRoles} from '../middleware/auth.js';
 import {academicAccess,requireDepartment} from '../services/academicAccess.js';
 import {isBatchAcademicYear,normalizeTerm,resolveBatchesForTerm} from '../services/timetableBatchTerm.js';
+import {readLinkedCoordinatorData} from '../services/timetableInput.js';
 
 export const labSetupRouter=Router();
 labSetupRouter.use(requireAuth,allowRoles('academic_coordinator','admin'));
-let customCourseColumnReady;
-async function ensureCustomCourseColumn(){
- if(!customCourseColumnReady)customCourseColumnReady=(async()=>{
-  await pool.query('ALTER TABLE lab_courses ADD COLUMN IF NOT EXISTS custom_course_name text');
-  await pool.query('ALTER TABLE lab_courses ADD COLUMN IF NOT EXISTS periods_per_week integer NOT NULL DEFAULT 1 CHECK(periods_per_week BETWEEN 1 AND 4)');
-  // A course is assigned to a venue pool, not to a fabricated physical lab
-  // row. Keep lab_id nullable for new pool-based assignments; legacy rows
-  // continue to reference their physical lab.
-  await pool.query('ALTER TABLE lab_courses ALTER COLUMN lab_id DROP NOT NULL');
-  await pool.query('ALTER TABLE labs ADD COLUMN IF NOT EXISTS rooms_count integer NOT NULL DEFAULT 1 CHECK(rooms_count BETWEEN 1 AND 100)');
-  await pool.query('ALTER TABLE labs ADD COLUMN IF NOT EXISTS year_numbers integer[] NOT NULL DEFAULT ARRAY[1,2,3,4]');
-  await pool.query(`CREATE TABLE IF NOT EXISTS lab_course_exclusions (department_id uuid NOT NULL REFERENCES departments(id) ON DELETE CASCADE,program text NOT NULL,academic_year text NOT NULL,lab_id uuid NOT NULL REFERENCES labs(id) ON DELETE CASCADE,course_code text NOT NULL,year_number integer NOT NULL,semester_number integer NOT NULL,sections text[] NOT NULL DEFAULT ARRAY[]::text[],periods_per_week integer NOT NULL DEFAULT 1 CHECK(periods_per_week BETWEEN 1 AND 4),PRIMARY KEY(department_id,program,academic_year,lab_id,course_code,year_number,semester_number))`);
-  await pool.query('ALTER TABLE lab_course_exclusions ADD COLUMN IF NOT EXISTS sections text[] NOT NULL DEFAULT ARRAY[]::text[]');
-  await pool.query('ALTER TABLE lab_course_exclusions ADD COLUMN IF NOT EXISTS periods_per_week integer NOT NULL DEFAULT 1 CHECK(periods_per_week BETWEEN 1 AND 4)');
-  // The Lab setup stepper now stores three-period blocks per section, rather
-  // than raw lab contact periods. Existing three-period values represented one
-  // lab block in the generator, so normalize them once to the new value of 1.
-  await pool.query('UPDATE lab_courses SET periods_per_week=1 WHERE periods_per_week=3');
-  await pool.query('UPDATE lab_course_exclusions SET periods_per_week=1 WHERE periods_per_week=3');
- })().catch(error=>{customCourseColumnReady=null;throw error;});
- await customCourseColumnReady;
-}
+// Schema setup belongs to performance-lab-schema.sql, never a page request.
+
 
 // Stable, generator-facing contract: course requirements and pool members are
 // returned as IDs plus display data; existing published schedules are only read.
@@ -91,7 +72,7 @@ labSetupRouter.get('/generator-inputs',async(req,res)=>{
 
 labSetupRouter.get('/',async(req,res)=>{
  const access=await academicAccess(req),departmentId=req.query.departmentId,program=req.query.program||'B.Tech',academicYear=req.query.academicYear||'',calendarYear=req.query.calendarYear||'2026-2027',termParam=req.query.term||'';
- if(!departmentId)return res.status(400).json({message:'Choose a department to open Lab setup.'});await requireDepartment(req,departmentId);await ensureCustomCourseColumn();
+ if(!departmentId)return res.status(400).json({message:'Choose a department to open Lab setup.'});await requireDepartment(req,departmentId);
  const [labs,closed,assignments,syllabus,allSheetsRes,active,allowed]=await Promise.all([
   pool.query(`select l.id,l.room_id,l.name,l.type,coalesce(l.seats,c.seats,c.capacity) seats,l.rooms_count,l.department_id,c.room_number,c.block,c.active from labs l join classrooms c on c.id=l.room_id where c.active and not c.is_test and (l.department_id is null or $1 or l.department_id=any($2::uuid[])) order by l.name`,[access.institutionWide,access.departmentIds]),
   pool.query(`select s.lab_id,s.day,s.half_day,s.note from lab_closed_slots s join labs l on l.id=s.lab_id where l.department_id is null or l.department_id=$1`,[departmentId]),
@@ -100,10 +81,11 @@ labSetupRouter.get('/',async(req,res)=>{
     from lab_courses lc left join lab_course_rooms lcr on lcr.course_id=lc.id
     where lc.department_id=$1 and (lc.program=$2 or lc.program like $2||'%' or $2 like lc.program||'%') order by lc.course_code,lc.academic_year,lc.year_number,lc.semester_number`,[departmentId,program]),
   pool.query(`select distinct on (ss.year,ss.semester,ss.subject_code) ss.year,ss.semester,ss.subject_code,ss.subject_name,ss.type,ss.periods_per_week from syllabus_structures s join semester_subjects ss on ss.structure_id=s.id where s.department_id=$1 and s.program=$2 and s.status='confirmed' order by ss.year,ss.semester,ss.subject_code,s.confirmed_at desc nulls last,s.created_at desc`,[departmentId,program]),
-  pool.query(`select * from coordinator_assignment_sheets where department_id=$1 and (program=$2 or program like $2||'%' or $2 like program||'%') order by (program=$2) desc,updated_at desc`,[departmentId,program]),
+  pool.query(`select s.*,c.mode assignment_mode,c.linked_structure_id from coordinator_assignment_sheets s left join coordinator_sheet_settings c on c.sheet_id=s.id where s.department_id=$1 and (s.program=$2 or s.program like $2||'%' or $2 like s.program||'%') order by (s.program=$2) desc,s.updated_at desc`,[departmentId,program]),
   pool.query('select year_number,semester_number from timetable_active_semesters where department_id=$1 and program=$2 and academic_year=$3',[departmentId,program,academicYear]),
   pool.query('select subject_code,array_agg(room_id order by room_id) room_ids from subject_allowed_rooms where department_id=$1 group by subject_code',[departmentId])
  ]);
+ for(let index=0;index<allSheetsRes.rows.length;index++)allSheetsRes.rows[index]={...allSheetsRes.rows[index],data:await readLinkedCoordinatorData(pool,allSheetsRes.rows[index])};
  const exactSheet=allSheetsRes.rows.find(r=>!academicYear||r.academic_year===academicYear)||allSheetsRes.rows[0]||null;
  const storedActiveMap=Object.fromEntries(active.rows.map(row=>[row.year_number,row.semester_number]));
  const effectiveCalendarYear=isBatchAcademicYear(academicYear)?calendarYear:(academicYear||calendarYear);
@@ -135,7 +117,7 @@ labSetupRouter.get('/',async(req,res)=>{
 });
 
 labSetupRouter.put('/courses',allowRoles('academic_coordinator'),async(req,res)=>{
- const {departmentId,program='B.Tech',academicYear,courses=[],exclusions=[],poolSettings=null}=req.body||{};if(!Array.isArray(courses)||courses.length>1000||!Array.isArray(exclusions)||exclusions.length>1000||!academicYear)return res.status(400).json({message:'Provide the academic year and a valid course list.'});await requireDepartment(req,departmentId);await ensureCustomCourseColumn();
+ const {departmentId,program='B.Tech',academicYear,courses=[],exclusions=[],poolSettings=null}=req.body||{};if(!Array.isArray(courses)||courses.length>1000||!Array.isArray(exclusions)||exclusions.length>1000||!academicYear)return res.status(400).json({message:'Provide the academic year and a valid course list.'});await requireDepartment(req,departmentId);
  const db=await pool.connect();try{await db.query('begin');
   const oldCodes=(await db.query('select distinct course_code from lab_courses where department_id=$1 and program=$2 and academic_year=$3',[departmentId,program,academicYear])).rows.map(row=>row.course_code);
   await db.query('delete from lab_course_exclusions where department_id=$1 and program=$2 and academic_year=$3',[departmentId,program,academicYear]);

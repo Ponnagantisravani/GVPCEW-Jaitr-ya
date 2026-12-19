@@ -1,3 +1,4 @@
+import {saveAttendanceRows,saveMarksRows} from '../services/facultyBulkSave.js';
 import {effectiveFacultyAssignments} from '../services/teachingAssignments.js';
 import { Router } from '../utils/router.js';
 import {pool} from '../config/db.js';
@@ -13,15 +14,16 @@ async function context(userId){const {rows}=await pool.query('select f.*,u.full_
 facultyRouter.get('/workspace',async(req,res)=>{
  const faculty=await context(req.user.sub);
  if(!faculty)return res.status(404).json({message:'Your faculty profile has not been assigned. Contact the administrator.'});
- const [subjects,students,rooms,assignments,marks,requests]=await Promise.all([
+ const [subjects,students,rooms,assignments,marks,requests,classAssignments]=await Promise.all([
  pool.query(`select distinct su.id,su.code,su.name from subjects su join faculty f on f.id=$1 where ${assignedSubject} order by su.code`,[faculty.id]),
  pool.query(`select s.id,s.roll_number,s.academic_section_id,concat('Year ',x.year_number,' / Sem ',x.semester_number,' / ',coalesce(s.section_label,s.section),' / ',x.academic_year) section,coalesce(nullif(s.full_name,''),u.full_name) full_name,d.name department,array(select distinct fa.subject_id from ${effectiveFacultyAssignments} fa where fa.faculty_id=f.id and fa.academic_section_id=s.academic_section_id and fa.status='active') subject_ids from students s left join users u on u.id=s.user_id left join departments d on d.id=s.department_id join academic_sections x on x.id=s.academic_section_id join faculty f on f.id=$1 where s.active and ${visibleStudent} order by s.roll_number`,[faculty.id]),
  pool.query('select id,room_code from classrooms where active order by room_code'),
  pool.query(`select a.*,su.name subject,x.section_name,x.year_number,x.semester_number from assignments a join subjects su on su.id=a.subject_id join academic_sections x on x.id=a.academic_section_id join ${effectiveFacultyAssignments} fa on fa.faculty_id=a.faculty_id and fa.subject_id=a.subject_id and fa.academic_section_id=a.academic_section_id and fa.status='active' where a.faculty_id=$1 order by a.deadline desc`,[faculty.id]),
  pool.query(`select m.* from marks m join students s on s.id=m.student_id join faculty f on f.id=$1 where m.created_by=f.id and ${studentInSubject('m.subject_id')} order by m.updated_at desc`,[faculty.id]),
- pool.query('select * from faculty_requests where faculty_id=$1 order by created_at desc',[faculty.id])]);
- const classAssignments=(await pool.query(`select fa.id,fa.subject_id,fa.academic_section_id section_id,su.code,su.name subject,d.name department,x.year_number,x.semester_number,x.section_name,x.academic_year,(select count(*)::int from students where academic_section_id=x.id) students from ${effectiveFacultyAssignments} fa join subjects su on su.id=fa.subject_id join academic_sections x on x.id=fa.academic_section_id join departments d on d.id=x.department_id where fa.faculty_id=$1 and fa.status='active' order by d.name,x.year_number,x.section_name,su.code`,[faculty.id])).rows;
- res.json({profile:faculty,subjects:subjects.rows,students:students.rows,classrooms:rooms.rows,assignments:assignments.rows,marks:marks.rows,requests:requests.rows,classAssignments});
+ pool.query('select * from faculty_requests where faculty_id=$1 order by created_at desc',[faculty.id]),
+ pool.query(`select fa.id,fa.subject_id,fa.academic_section_id section_id,su.code,su.name subject,d.name department,x.year_number,x.semester_number,x.section_name,x.academic_year,(select count(*)::int from students where academic_section_id=x.id) students from ${effectiveFacultyAssignments} fa join subjects su on su.id=fa.subject_id join academic_sections x on x.id=fa.academic_section_id join departments d on d.id=x.department_id where fa.faculty_id=$1 and fa.status='active' order by d.name,x.year_number,x.section_name,su.code`,[faculty.id])]);
+
+ res.json({profile:faculty,subjects:subjects.rows,students:students.rows,classrooms:rooms.rows,assignments:assignments.rows,marks:marks.rows,requests:requests.rows,classAssignments:classAssignments.rows});
 });
 facultyRouter.get('/announcement-targets',async(req,res)=>{
  const faculty=await context(req.user.sub);
@@ -63,23 +65,20 @@ facultyRouter.get('/attendance',async(req,res)=>{
 const attendanceSchema=z.object({subjectId:z.string().uuid(),sectionId:z.string().uuid().optional(),classroomId:z.string().uuid(),date:validDate,entries:z.array(z.object({studentId:z.string().uuid(),status:z.enum(['present','absent','late'])})).min(1).max(500)});
 facultyRouter.post('/attendance',async(req,res)=>{
  const parsed=attendanceSchema.safeParse(req.body);if(!parsed.success)return res.status(400).json({message:'Choose subject, classroom, date and student attendance.'});
- const d=parsed.data,client=await pool.connect();
+ const d=parsed.data;if(new Set(d.entries.map(x=>x.studentId)).size!==d.entries.length)return res.status(400).json({message:'Each student can appear only once.'});const client=await pool.connect();
  try{await client.query('begin');const fid=await authorize(client,req.user.sub,d.subjectId,d.sectionId,d.entries.map(x=>x.studentId));
  if(!fid){await client.query('rollback');return res.status(403).json({message:'You can mark only your assigned students and subjects.'});}
- for(const row of d.entries){const saved=await client.query(`insert into attendance(student_id,subject_id,faculty_id,classroom_id,attendance_date,status) values($1,$2,$3,$4,$5,$6)
- on conflict(student_id,subject_id,attendance_date) do update set status=excluded.status,faculty_id=excluded.faculty_id,classroom_id=excluded.classroom_id,marked_at=now() returning id`,[row.studentId,d.subjectId,fid,d.classroomId,d.date,row.status]);
- await client.query("insert into attendance_logs(attendance_id,event_type,payload) values($1,'faculty_update',$2)",[saved.rows[0].id,JSON.stringify({actor:req.user.sub,status:row.status})]);}
+ await saveAttendanceRows(client,d,fid,req.user.sub);
  await client.query('commit');res.json({message:'Attendance saved.',saved:d.entries.length});
  }catch(e){await client.query('rollback');throw e;}finally{client.release();}
 });
 const marksSchema=z.object({subjectId:z.string().uuid(),sectionId:z.string().uuid().optional(),type:z.enum(['assignment','internal','mid_1','mid_2','semester']),maximum:z.number().positive().max(1000),entries:z.array(z.object({studentId:z.string().uuid(),score:z.number().nonnegative()})).min(1).max(500)}).refine(d=>d.entries.every(x=>x.score<=d.maximum));
 facultyRouter.post('/marks',async(req,res)=>{
  const parsed=marksSchema.safeParse(req.body);if(!parsed.success)return res.status(400).json({message:'Scores must be between zero and the maximum mark.'});
- const d=parsed.data,client=await pool.connect();
+ const d=parsed.data;if(new Set(d.entries.map(x=>x.studentId)).size!==d.entries.length)return res.status(400).json({message:'Each student can appear only once.'});const client=await pool.connect();
  try{await client.query('begin');const fid=await authorize(client,req.user.sub,d.subjectId,d.sectionId,d.entries.map(x=>x.studentId));
  if(!fid){await client.query('rollback');return res.status(403).json({message:'These students or this subject are not assigned to you.'});}
- for(const row of d.entries)await client.query(`insert into marks(student_id,subject_id,examination_type,score,maximum_score,created_by) values($1,$2,$3,$4,$5,$6)
- on conflict(student_id,subject_id,examination_type) do update set score=excluded.score,maximum_score=excluded.maximum_score,created_by=excluded.created_by,assignment_scores=null,updated_at=now()`,[row.studentId,d.subjectId,d.type,row.score,d.maximum,fid]);
+ await saveMarksRows(client,d,fid);
  await client.query('commit');res.json({message:'Marks saved.'});
  }catch(e){await client.query('rollback');throw e;}finally{client.release();}
 });

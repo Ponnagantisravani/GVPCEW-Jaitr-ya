@@ -1,4 +1,5 @@
-import React,{useEffect,useMemo,useState} from 'react';
+import {LoadingSkeleton} from './LoadingSkeleton.jsx';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
 import * as XLSX from 'xlsx';
 import {api} from './api.js';
 import {errorMessage} from './LiveWorkspaces.jsx';
@@ -18,7 +19,18 @@ export function StudentManagement({onBack,onChanged,onSelectRole}){
  const uniqueSections=useMemo(()=>{const sorted=[...(catalog.sections||[])].sort((a,b)=>Number(b.students||0)-Number(a.students||0)||String(b.academic_year||'').localeCompare(String(a.academic_year||''))||Number(b.semester_number)-Number(a.semester_number));const map=new Map();for(const item of sorted){const key=`${item.department_id}:${item.year_number}:${item.section_name}`;if(!map.has(key))map.set(key,item);}return [...map.values()];},[catalog.sections]);
  const selectedDepartment=catalog.departments.find(item=>item.id===departmentId),yearSections=uniqueSections.filter(item=>item.department_id===departmentId&&Number(item.year_number)===Number(year)),selectedSection=yearSections.find(item=>item.id===selectedSectionId),sectionLabelFor=item=>`Section ${String(item?.section_name||'').replace(/^CSE[- ]?/i,'')}`;
  async function loadCatalog(){setCatalogLoading(true);try{const {data:next}=await api.get('/management/catalog');setCatalog(next);const department=next.departments?.find(item=>departmentCode(item.name)==='CSE')||next.departments?.[0];if(department){setDepartmentId(current=>current||department.id);const choices=(next.sections||[]).filter(item=>item.department_id===department.id);const preferred=choices.find(item=>Number(item.year_number)===3&&Number(item.section_name)===1&&Number(item.students)>0)||choices.find(item=>Number(item.students)>0)||choices[0];if(preferred){setYear(current=>current||String(preferred.year_number));setSelectedSectionId(current=>current||preferred.id);}}}catch(e){setError(errorMessage(e));}finally{setCatalogLoading(false);}}
- async function load(){if(adminMode&&(!viewingSection||!selectedSectionId)){setData(blank());return;}setLoading(true);try{const params={department:adminMode?(selectedDepartment?.name||'CSE'):'CSE',active:true,includeInactive:showInactive,search:query};if(adminMode&&selectedSectionId)params.academicSectionId=selectedSectionId;else{if(year)params.year=year;if(section)params.section=section;}const {data:next}=await api.get('/students',{params});setData(next);setError('');}catch(e){setError(errorMessage(e));}finally{setLoading(false);}}
+ const requestNumber=useRef(0);
+ async function load({append=false}={}){
+  if(adminMode&&(!viewingSection||!selectedSectionId)){setData(blank());return;}
+  const number=++requestNumber.current;setLoading(true);
+  try{
+   const params={department:adminMode?(selectedDepartment?.name||'CSE'):'CSE',active:true,includeInactive:showInactive,search:query,limit:100,offset:append?(data.pagination?.nextOffset||0):0};
+   if(adminMode&&selectedSectionId)params.academicSectionId=selectedSectionId;else{if(year)params.year=year;if(section)params.section=section;}
+   const {data:next}=await api.get('/students',{params,cache:false});
+   if(number!==requestNumber.current)return;
+   setData(current=>append?{...next,students:[...current.students,...next.students]}:next);setError('');
+  }catch(e){if(number===requestNumber.current)setError(errorMessage(e));}finally{if(number===requestNumber.current)setLoading(false);}
+ }
  useEffect(()=>{if(adminMode)loadCatalog();},[adminMode]);
  useEffect(()=>{const timer=setTimeout(load,180);return()=>clearTimeout(timer);},[query,year,section,showInactive,departmentId,selectedSectionId,viewingSection]);
  async function selectFile(next){setFile(next);setPreview(null);setResult(null);if(!next)return;setReading(true);setError('');try{const parsed=await mapWorkbook(next);if(!parsed.rows.length)throw new Error('No rows with roll_number, name, section, and year columns were found.');setRawRows(parsed.rows);const {data:report}=await api.post('/students/import/preview',{rows:parsed.rows});setPreview({...report,selectedSheets:parsed.selectedSheets});}catch(e){setError(errorMessage(e));setRawRows([]);}finally{setReading(false);}}
@@ -27,7 +39,7 @@ export function StudentManagement({onBack,onChanged,onSelectRole}){
  function template(){saveCsv('students_import_template.csv',[['roll_number','name','section','year']]);}
  const shownRows=useMemo(()=>{if(!preview)return[];const invalid=new Map(preview.invalidRows.map(row=>[String(row.row),row]));return rawRows.slice(0,20).map(row=>{const key=row.sourceSheet?`${row.sourceSheet}!${row.sourceRow}`:String(row.sourceRow),bad=invalid.get(key),good=preview.rows.find(item=>item.roll_number===row.roll_number&&item.sourceRow===key);return {...row,reason:bad?.reason,flags:good?.name_flags||[],existing:good?.existing};});},[preview,rawRows]);
  async function saveEdit(e){e.preventDefault();try{await api.patch(`/students/${editing.id}`,{name:editing.full_name,section:editing.section_label,year:Number(editing.year)});setEditing(null);setNotice('Student updated.');await load();await onChanged?.();}catch(err){setError(errorMessage(err));}}
- async function deactivate(student){if(!window.confirm(`Deactivate ${student.full_name} (${student.roll_number})?`))return;try{await api.delete(`/students/${student.id}`);setNotice('Student deactivated.');await load();await onChanged?.();}catch(e){setError(errorMessage(e));}}
+ async function deactivate(student){if(!window.confirm(`Deactivate ${student.full_name} (${student.roll_number})?`))return;try{await api.delete(`/students/${student.id}`);setNotice('Student deactivated.');setData(current=>({...current,students:showInactive?current.students.map(row=>row.id===student.id?{...row,active:false}:row):current.students.filter(row=>row.id!==student.id),sectionCounts:current.sectionCounts.map(row=>row.section_label===student.section_label?{...row,count:Math.max(0,row.count-1)}:row)}));}catch(e){setError(errorMessage(e));}}
  const sectionOptions=[...new Set(data.sectionCounts.map(x=>x.section_label).filter(Boolean))].sort();
  const roles=[{value:'hod',title:'Heads of Department'},{value:'academic_coordinator',title:'Academic Coordinators'},{value:'faculty',title:'Faculty'},{value:'student_coordinator',title:'Student Coordinators'},{value:'student',title:'Students'}];
  const roman={1:'I',2:'II',3:'III',4:'IV'},selectedDepartmentCode=departmentCode(selectedDepartment?.name)||'CSE';
@@ -62,6 +74,6 @@ export function StudentManagement({onBack,onChanged,onSelectRole}){
   <div className="student-management__section-counts">{data.sectionCounts.map(x=><span key={x.section_label}>{x.section_label}: <b>{x.count}</b></span>)}</div>
   <div className="student-management__table-wrap"><table><thead><tr><th>Roll number</th><th>Name</th><th>Year</th><th>Section</th><th>Account</th><th>Status</th><th>Actions</th></tr></thead><tbody>{data.students.map(s=><tr key={s.id}><td>{s.roll_number}</td><td>{s.full_name}</td><td>{s.year??'—'}</td><td>{s.section_label||'Unassigned'}</td><td>{s.user_id?'Linked':'Not linked'}</td><td>{s.active?'Active':'Inactive'}</td><td><button type="button" onClick={()=>setEditing(s)}>Edit</button>{s.active&&<button type="button" onClick={()=>deactivate(s)}>Deactivate</button>}</td></tr>)}{!data.students.length&&<tr><td colSpan="7">{loading?'Loading students…':'No students match the filters.'}</td></tr>}</tbody></table></div>
  </>}
- {editModal}{importModal}
+ {loading&&<LoadingSkeleton rows={3} label="Loading students"/>}{data.pagination?.hasMore&&<button type="button" disabled={loading} onClick={()=>load({append:true})}>Load more students</button>}{editModal}{importModal}
  </section>;
 }

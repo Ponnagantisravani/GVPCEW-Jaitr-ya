@@ -7,6 +7,17 @@ import {
 } from './timetableBatchTerm.js';
 
 const idsOf=value=>[...new Set((Array.isArray(value)?value:[value]).filter(Boolean).map(String))];
+export async function readLinkedCoordinatorData(db,sheet){
+ if(sheet.assignment_mode!=='linked'||!sheet.linked_structure_id)return sheet.data;
+ const [rowsResult,settingsResult,overridesResult]=await Promise.all([
+  db.query(`select ss.id,ss.year,ss.semester,ss.subject_code,ss.subject_name,ss.type,ss.periods_per_week,ss.elective_block_key,x.id section_id,x.section_name,x.academic_year,a.faculty_id,a.confirmed_at from semester_subjects ss left join academic_sections x on x.department_id=$2 and x.year_number=ss.year and x.semester_number=ss.semester left join lateral(select a.faculty_id,a.confirmed_at from subject_assignments a where a.semester_subject_id=ss.id and a.section=x.id order by a.confirmed_at desc nulls last limit 1) a on true where ss.structure_id=$1 order by ss.year,ss.semester,ss.subject_code,x.section_name`,[sheet.linked_structure_id,sheet.department_id]),
+  db.query(`select semester_subject_id,solver_type,block_length,confirmed,last_hod_snapshot from coordinator_subject_settings where sheet_id=$1 and row_state<>'removed_by_hod'`,[sheet.id]),
+  db.query(`select o.subject_setting_id,s.semester_subject_id,o.section_id,o.faculty_id from coordinator_section_teacher_overrides o join coordinator_subject_settings s on s.id=o.subject_setting_id where s.sheet_id=$1 and o.staff_role='main'`,[sheet.id])
+ ]);
+ const settingBySubject=new Map(settingsResult.rows.map(row=>[String(row.semester_subject_id),row])),overrideByCell=new Map(overridesResult.rows.map(row=>[`${row.semester_subject_id}:${row.section_id}`,String(row.faculty_id)])),rows=rowsResult.rows;
+ const years=Array.from({length:4},(_,index)=>{const year=index+1,yearRows=rows.filter(row=>Number(row.year)===year),sections=[...new Map(yearRows.filter(row=>row.section_id).map(row=>[String(row.section_id),{name:row.section_name,academicYear:row.academic_year}])).values()];return {year,sections,semesters:[1,2].map(offset=>{const semester=(year-1)*2+offset,items=yearRows.filter(row=>Number(row.semester)===semester),subjects=[...new Map(items.map(row=>[String(row.id),row])).values()].map(subject=>{const settings=settingBySubject.get(String(subject.id)),snapshot=settings?.last_hod_snapshot||{},changed=settings&&(snapshot.type!==subject.type||snapshot.code!==subject.subject_code||snapshot.name!==subject.subject_name||Number(snapshot.periodsPerWeek)!==Number(subject.periods_per_week)),assignments=Object.fromEntries(sections.map(section=>{const row=items.find(item=>item.id===subject.id&&item.section_name===section.name&&item.academic_year===section.academicYear),override=row?.section_id&&overrideByCell.get(`${subject.id}:${row.section_id}`);return [section.name,override?[override]:row?.faculty_id?[String(row.faculty_id)]:[]];}));return {id:String(subject.id),code:subject.subject_code,name:subject.subject_name,type:settings?.solver_type||subject.type,periodsPerWeek:Number(subject.periods_per_week)||0,blockLength:settings?.block_length||undefined,assignments,confirmed:Boolean(settings?.confirmed)&&!changed,source:'hod',electiveBlockKey:subject.elective_block_key||null};});return {semester,subjects};})};});
+ return {...(sheet.data||{}),years};
+}
 const dayPeriodSlots=(availability={},maxPeriod=6,lunchAfter=3)=>{
  const matrix=availability.day_period_matrix||availability.availability?.matrix||{};const slots=[],mode=availability.availability_mode||availability.availability?.mode||'anytime';
  for(const [day,cells] of Object.entries(matrix)){
@@ -30,23 +41,38 @@ export async function buildTimetableSolverInput({departmentId,program='B.Tech',a
   throw Object.assign(new Error('Enter the calendar academic year (for example, 2026-2027). Batch years are read from the HOD assignment sheet.'),{status:400});
  const resolvedTerm=normalizeTerm(term??semester);
  const termParity=resolvedTerm==='even'?0:1;
- const targetYears=[...new Set((years||[]).map(Number).filter(n=>n>=1&&n<=4))];
- const primarySemester=Number.isInteger(Number(semester))&&Number(semester)>=1&&Number(semester)<=8?Number(semester):(activeSemesterFor(targetYears[0]||1,resolvedTerm)||1);
+ const requestedYears=[...new Set((years||[]).map(Number))];
+ if(!requestedYears.length||requestedYears.some(year=>!Number.isInteger(year)||year<1||year>4)||!sectionIds?.length)
+  throw Object.assign(new Error('Select at least one year and section.'),{status:400});
  const sectionsResult=await db.query(`select id,department_id,year_number,semester_number,section_name,academic_year from academic_sections
   where id=any($1::uuid[]) and department_id=$2 and year_number=any($3::int[]) and semester_number % 2 = $4 order by year_number,section_name`,
-  [sectionIds,departmentId,targetYears,termParity]);
+  [sectionIds,departmentId,requestedYears,termParity]);
  const sections=sectionsResult.rows.filter(section=>
   Number(section.semester_number)===activeSemesterFor(Number(section.year_number),resolvedTerm)
  );
  if(!sections.length||sections.length!==new Set(sectionIds).size)
   throw Object.assign(new Error('Selected sections do not match the department, year, term/semester, and academic year.'),{status:400});
+ // The selected sections define the run. Extra years from an older client
+ // must not introduce missing-sheet blockers for classes outside that scope.
+ const targetYears=[...new Set(sections.map(section=>Number(section.year_number)))].sort((a,b)=>a-b);
+ const primarySemester=activeSemesterFor(targetYears[0],resolvedTerm);
+ const collegeActiveSemesters=[1,2,3,4].map(year=>activeSemesterFor(year,resolvedTerm));
+ const collegeSectionCountResult=await db.query(`select count(distinct (year_number,section_name))::int as count
+  from academic_sections where department_id=$1 and year_number between 1 and 4 and semester_number=any($2::int[])`,
+  [departmentId,collegeActiveSemesters]);
+ // n - k is a college room-pool policy. It must use all active sections in
+ // the department, not only the sections selected for this generation run.
+ const collegeSectionCount=Math.max(sections.length,Number(collegeSectionCountResult.rows[0]?.count)||0);
 
  // Read all batch coordinator assignment sheets for this department and programme, then map each batch
  // to its year_of_study = academicYearStart - batchStartYear + 1 and activeSemester = (y-1)*2 + (even?2:1).
- const allSheets=(await db.query(`select id,program,academic_year,data,updated_at from coordinator_assignment_sheets
-  where department_id=$1 and (program=$2 or program like $2||'%' or $2 like program||'%')
-  order by (program=$2) desc,updated_at desc`,[departmentId,program])).rows;
+ const allSheets=(await db.query(`select s.id,s.department_id,s.program,s.academic_year,s.data,s.updated_at,c.mode assignment_mode,c.linked_structure_id
+  from coordinator_assignment_sheets s left join coordinator_sheet_settings c on c.sheet_id=s.id
+  where s.department_id=$1 and (s.program=$2 or s.program like $2||'%' or $2 like s.program||'%')
+  order by (s.program=$2) desc,s.updated_at desc`,[departmentId,program])).rows;
  if(!allSheets.length)throw Object.assign(new Error('Import the HOD assignment sheet for this department first.'),{status:409});
+
+ for(let index=0;index<allSheets.length;index++)allSheets[index]={...allSheets[index],data:await readLinkedCoordinatorData(db,allSheets[index])};
 
  const batchInfo=resolveBatchesForTerm({sheets:allSheets,academicYear,term:resolvedTerm,sections});
  const batchByYear=new Map(batchInfo.batches.map(b=>[Number(b.yearOfStudy),b]));
@@ -193,7 +219,7 @@ export async function buildTimetableSolverInput({departmentId,program='B.Tech',a
  if(roomCountRuleOverride&&!allowedRoomCountRules.has(roomCountRuleOverride))
   throw Object.assign(new Error('Choose a supported room-count plan.'),{status:400});
  const savedRoomCountRule=roomCountRuleOverride||poolSettingRow.rows[0]?.room_count_rule||'all_assigned_rooms';
- const roomCountRule=savedRoomCountRule==='n_minus_1'?'all_assigned_rooms':savedRoomCountRule;
+ const roomCountRule=savedRoomCountRule;
 
  const rooms=roomRows.rows.map(row=>({
   id:String(row.id),
@@ -471,7 +497,8 @@ export async function buildTimetableSolverInput({departmentId,program='B.Tech',a
   if(['timetable_stability'].includes(rule.evaluator_key))weights.stability=Math.max(weights.stability||0,w);
  }
 
- const previous=startFromPublished?(await db.query(`select e.event_key "taskKey",e.day_of_week day,e.period_start period from timetable_schedule_events e join timetable_schedule_versions v on v.id=e.version_id where v.department_id=$1 and v.academic_year=$2 and v.semester_number=$3 and v.status='published'`,[departmentId,academicYear,semester])).rows:[];
+ const previous=startFromPublished?(await db.query(`select e.event_key as "taskKey",e.day_of_week as "day",e.period_start as "period" from timetable_schedule_events e join timetable_schedule_versions v on v.id=e.version_id where v.department_id=$1 and v.academic_year=$2 and v.status='published'
+  and exists(select 1 from timetable_schedule_event_sections es where es.event_id=e.id and es.academic_section_id=any($3::uuid[]))`,[departmentId,academicYear,sectionIds])).rows:[];
 
  return {
   years:targetYears.map(year=>({year,batchAcademicYear:batchByYear.get(year)?.batchAcademicYear||null,activeSemester:activeSemesterFor(year,resolvedTerm),...settingsForYear(year)})),
@@ -490,11 +517,12 @@ export async function buildTimetableSolverInput({departmentId,program='B.Tech',a
   labVenues:labVenuesRows.rows.filter(v=>(v.year_numbers||[]).some(year=>targetYears.includes(Number(year)))).map(v=>({id:String(v.id),name:v.name,yearNumbers:(v.year_numbers||[]).map(Number),roomIds:(v.room_ids||[]).length?(v.room_ids||[]).map(String):Array.from({length:Math.max(1,Number(v.sections_at_time)||1)},(_,i)=>(Number(v.sections_at_time)||1)===1?`pool:${v.id}`:`pool:${v.id}:${i+1}`),sectionsAtTime:Number(v.sections_at_time)||1,usedTogether:Boolean(v.used_together),active:Boolean(v.active)})),
   roomCountRule,
   roomPoolSettings:{allowBorrow,roomCountRule},
+  roomCountContext:{collegeSectionCount,selectedSectionCount:sections.length},
   labPrecheck,
   labTeamPrecheck:[],
   blockedSlots,fixedEvents,lockedCells:[],previous,weights,
   pendingHodEntries,electiveBlocks,legacyElectiveRows,
-  batches:batchInfo.batches.map(({subjects:_,...rest})=>rest),
+  batches:batchInfo.batches.filter(batch=>targetYears.includes(Number(batch.yearOfStudy))).map(({subjects:_,...rest})=>rest),
   term:resolvedTerm,
   timeLimitSeconds:20,
   ruleSnapshot:rulesRows.rows

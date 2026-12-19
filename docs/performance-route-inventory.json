@@ -1,0 +1,2417 @@
+{
+  "note": "Static inventory, not executed query counts. Includes direct query sites and loop candidates; SQL in helpers/auth and conditional paths is measured by request timing logs.",
+  "routes": [
+    {
+      "file": "academicDocuments.js",
+      "router": "academicDocumentsRouter",
+      "method": "GET",
+      "path": "/:kind",
+      "line": 10,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "academicDocuments.js",
+      "router": "academicDocumentsRouter",
+      "method": "PUT",
+      "path": "/:kind/:key",
+      "line": 21,
+      "directQuerySites": 5,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "academicDocuments.js",
+      "router": "academicDocumentsRouter",
+      "method": "POST",
+      "path": "/:kind/:key/publish",
+      "line": 34,
+      "directQuerySites": 5,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "accessResponsibilities.js",
+      "router": "accessResponsibilitiesRouter",
+      "method": "GET",
+      "path": "/",
+      "line": 7,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "accessResponsibilities.js",
+      "router": "accessResponsibilitiesRouter",
+      "method": "PUT",
+      "path": "/:id",
+      "line": 19,
+      "directQuerySites": 13,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "assignmentSheets.js",
+      "router": "assignmentSheetsRouter",
+      "method": "GET",
+      "path": "/",
+      "line": 16,
+      "directQuerySites": 10,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "assignmentSheets.js",
+      "router": "assignmentSheetsRouter",
+      "method": "POST",
+      "path": "/typed-teachers",
+      "line": 42,
+      "directQuerySites": 7,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "assignmentSheets.js",
+      "router": "assignmentSheetsRouter",
+      "method": "PATCH",
+      "path": "/typed-teachers/:id",
+      "line": 54,
+      "directQuerySites": 5,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "assignmentSheets.js",
+      "router": "assignmentSheetsRouter",
+      "method": "POST",
+      "path": "/typed-teachers/:id/merge",
+      "line": 55,
+      "directQuerySites": 9,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "assignmentSheets.js",
+      "router": "assignmentSheetsRouter",
+      "method": "DELETE",
+      "path": "/typed-teachers/:id",
+      "line": 56,
+      "directQuerySites": 7,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "assignmentSheets.js",
+      "router": "assignmentSheetsRouter",
+      "method": "POST",
+      "path": "/:id/import/:submissionId",
+      "line": 57,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "assignmentSheets.js",
+      "router": "assignmentSheetsRouter",
+      "method": "GET",
+      "path": "/:id/history",
+      "line": 58,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "assignmentSheets.js",
+      "router": "assignmentSheetsRouter",
+      "method": "POST",
+      "path": "/:id/undo",
+      "line": 59,
+      "directQuerySites": 7,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "assignmentSheets.js",
+      "router": "assignmentSheetsRouter",
+      "method": "PUT",
+      "path": "/",
+      "line": 60,
+      "directQuerySites": 11,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "assignmentSheets.js",
+      "router": "assignmentSheetsRouter",
+      "method": "POST",
+      "path": "/:id/confirm",
+      "line": 69,
+      "directQuerySites": 6,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "assignmentSheets.js",
+      "router": "assignmentSheetsRouter",
+      "method": "POST",
+      "path": "/permissions/:userId",
+      "line": 70,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "attendanceSessions.js",
+      "router": "attendanceSessionRouter",
+      "method": "GET",
+      "path": "/catalog",
+      "line": 12,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "attendanceSessions.js",
+      "router": "attendanceSessionRouter",
+      "method": "GET",
+      "path": "/active",
+      "line": 23,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "attendanceSessions.js",
+      "router": "attendanceSessionRouter",
+      "method": "GET",
+      "path": "/student-active",
+      "line": 28,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "attendanceSessions.js",
+      "router": "attendanceSessionRouter",
+      "method": "POST",
+      "path": "/start",
+      "line": 38,
+      "directQuerySites": 12,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "attendanceSessions.js",
+      "router": "attendanceSessionRouter",
+      "method": "POST",
+      "path": "/check-in",
+      "line": 59,
+      "directQuerySites": 8,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "attendanceSessions.js",
+      "router": "attendanceSessionRouter",
+      "method": "GET",
+      "path": "/:id/participants",
+      "line": 71,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "attendanceSessions.js",
+      "router": "attendanceSessionRouter",
+      "method": "POST",
+      "path": "/:id/stop",
+      "line": 76,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "attendanceUploads.js",
+      "router": "attendanceUploadsRouter",
+      "method": "GET",
+      "path": "/",
+      "line": 7,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "auth.js",
+      "router": "authRouter",
+      "method": "POST",
+      "path": "/login",
+      "line": 29,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "auth.js",
+      "router": "authRouter",
+      "method": "GET",
+      "path": "/me",
+      "line": 75,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "auth.js",
+      "router": "authRouter",
+      "method": "GET",
+      "path": "/context",
+      "line": 81,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "auth.js",
+      "router": "authRouter",
+      "method": "POST",
+      "path": "/logout",
+      "line": 82,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "auth.js",
+      "router": "authRouter",
+      "method": "POST",
+      "path": "/register",
+      "line": 87,
+      "directQuerySites": 7,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "auth.js",
+      "router": "authRouter",
+      "method": "POST",
+      "path": "/enroll-face",
+      "line": 111,
+      "directQuerySites": 8,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "bluetoothAttendance.js",
+      "router": "bluetoothAttendanceRouter",
+      "method": "GET",
+      "path": "/capabilities",
+      "line": 18,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "bluetoothAttendance.js",
+      "router": "bluetoothAttendanceRouter",
+      "method": "POST",
+      "path": "/challenge",
+      "line": 19,
+      "directQuerySites": 12,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "bluetoothAttendance.js",
+      "router": "bluetoothAttendanceRouter",
+      "method": "POST",
+      "path": "/submit",
+      "line": 41,
+      "directQuerySites": 23,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "coordinator.js",
+      "router": "coordinatorRouter",
+      "method": "GET",
+      "path": "/workspace",
+      "line": 8,
+      "directQuerySites": 5,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "coordinator.js",
+      "router": "coordinatorRouter",
+      "method": "GET",
+      "path": "/students/:id",
+      "line": 18,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "dataset.js",
+      "router": "datasetRouter",
+      "method": "GET",
+      "path": "/stats",
+      "line": 11,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "dataset.js",
+      "router": "datasetRouter",
+      "method": "GET",
+      "path": "/manifest",
+      "line": 16,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "dataset.js",
+      "router": "datasetRouter",
+      "method": "GET",
+      "path": "/images/:id",
+      "line": 27,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "enrollment.js",
+      "router": "enrollmentRouter",
+      "method": "POST",
+      "path": "/lookup",
+      "line": 88,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "enrollment.js",
+      "router": "enrollmentRouter",
+      "method": "POST",
+      "path": "/upload",
+      "line": 128,
+      "directQuerySites": 14,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "faceAnalysis.js",
+      "router": "faceAnalysisRouter",
+      "method": "POST",
+      "path": "/analyze-face",
+      "line": 9,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "faculty.js",
+      "router": "facultyRouter",
+      "method": "GET",
+      "path": "/workspace",
+      "line": 14,
+      "directQuerySites": 7,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "faculty.js",
+      "router": "facultyRouter",
+      "method": "GET",
+      "path": "/announcement-targets",
+      "line": 28,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "faculty.js",
+      "router": "facultyRouter",
+      "method": "GET",
+      "path": "/attendance-register",
+      "line": 47,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "faculty.js",
+      "router": "facultyRouter",
+      "method": "GET",
+      "path": "/attendance",
+      "line": 58,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "faculty.js",
+      "router": "facultyRouter",
+      "method": "POST",
+      "path": "/attendance",
+      "line": 66,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "faculty.js",
+      "router": "facultyRouter",
+      "method": "POST",
+      "path": "/marks",
+      "line": 76,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "faculty.js",
+      "router": "facultyRouter",
+      "method": "POST",
+      "path": "/assignments",
+      "line": 86,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "faculty.js",
+      "router": "facultyRouter",
+      "method": "GET",
+      "path": "/assignments/:id/submissions",
+      "line": 91,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "faculty.js",
+      "router": "facultyRouter",
+      "method": "DELETE",
+      "path": "/assignments/:id",
+      "line": 94,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "faculty.js",
+      "router": "facultyRouter",
+      "method": "POST",
+      "path": "/requests",
+      "line": 98,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "facultyAssignments.js",
+      "router": "facultyAssignmentsRouter",
+      "method": "GET",
+      "path": "/sections/:sectionId",
+      "line": 10,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "facultyAssignments.js",
+      "router": "facultyAssignmentsRouter",
+      "method": "GET",
+      "path": "/faculty/:facultyId",
+      "line": 11,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "facultyAssignments.js",
+      "router": "facultyAssignmentsRouter",
+      "method": "POST",
+      "path": "/",
+      "line": 12,
+      "directQuerySites": 6,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "facultyAssignments.js",
+      "router": "facultyAssignmentsRouter",
+      "method": "PATCH",
+      "path": "/:id",
+      "line": 13,
+      "directQuerySites": 5,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "facultyAssignments.js",
+      "router": "facultyAssignmentsRouter",
+      "method": "DELETE",
+      "path": "/:id",
+      "line": 14,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "facultyDirectory.js",
+      "router": "facultyDirectoryRouter",
+      "method": "GET",
+      "path": "/",
+      "line": 19,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "facultyDirectory.js",
+      "router": "facultyDirectoryRouter",
+      "method": "GET",
+      "path": "/:id",
+      "line": 20,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "facultyDirectory.js",
+      "router": "facultyDirectoryRouter",
+      "method": "POST",
+      "path": "/",
+      "line": 21,
+      "directQuerySites": 8,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "facultyDirectory.js",
+      "router": "facultyDirectoryRouter",
+      "method": "PUT",
+      "path": "/:id",
+      "line": 23,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "facultyDirectory.js",
+      "router": "facultyDirectoryRouter",
+      "method": "POST",
+      "path": "/:id/merge",
+      "line": 24,
+      "directQuerySites": 12,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "facultyDirectory.js",
+      "router": "facultyDirectoryRouter",
+      "method": "DELETE",
+      "path": "/:id",
+      "line": 25,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "facultyLeaveRequests.js",
+      "router": "facultyLeaveRequestsRouter",
+      "method": "GET",
+      "path": "/",
+      "line": 17,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "facultyLeaveRequests.js",
+      "router": "facultyLeaveRequestsRouter",
+      "method": "PATCH",
+      "path": "/:id",
+      "line": 33,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "health.js",
+      "router": "healthRouter",
+      "method": "GET",
+      "path": "/",
+      "line": 16,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "GET",
+      "path": "/catalog",
+      "line": 57,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "GET",
+      "path": "/overview",
+      "line": 59,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "GET",
+      "path": "/structures/upload-progress/:id",
+      "line": 62,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "POST",
+      "path": "/structures/upload",
+      "line": 66,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "GET",
+      "path": "/structures",
+      "line": 90,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "GET",
+      "path": "/structures/:id/assignments",
+      "line": 91,
+      "directQuerySites": 17,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "POST",
+      "path": "/structures/:id/assignments/save",
+      "line": 154,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "POST",
+      "path": "/structures/:id/assignments/confirm",
+      "line": 155,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "GET",
+      "path": "/coordinator-sheets/structures",
+      "line": 156,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "GET",
+      "path": "/coordinator-sheets/structures/:id",
+      "line": 157,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "POST",
+      "path": "/coordinator-sheets/structures/:id",
+      "line": 158,
+      "directQuerySites": 9,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "GET",
+      "path": "/coordinator-submissions",
+      "line": 160,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "GET",
+      "path": "/coordinator-submissions/:id",
+      "line": 161,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "DELETE",
+      "path": "/structures/:id",
+      "line": 182,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "syllabusStructuresRouter",
+      "method": "DELETE",
+      "path": "/:id",
+      "line": 184,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "GET",
+      "path": "/structures/:id/subjects",
+      "line": 185,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "PUT",
+      "path": "/structures/:id/subjects",
+      "line": 186,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "DELETE",
+      "path": "/structures/:id/subjects/:subjectId",
+      "line": 187,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "PUT",
+      "path": "/structures/:id/subjects/:subjectId/syllabus",
+      "line": 188,
+      "directQuerySites": 10,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "POST",
+      "path": "/structures/:id/confirm",
+      "line": 189,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "POST",
+      "path": "/sheets",
+      "line": 191,
+      "directQuerySites": 21,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "GET",
+      "path": "/sheets",
+      "line": 246,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "POST",
+      "path": "/sheets/:id/publish",
+      "line": 247,
+      "directQuerySites": 7,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "POST",
+      "path": "/sheets/:id/close",
+      "line": 248,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "POST",
+      "path": "/sheets/:id/reopen",
+      "line": 249,
+      "directQuerySites": 6,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "GET",
+      "path": "/sheets/:id/preferences",
+      "line": 250,
+      "directQuerySites": 5,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "POST",
+      "path": "/sheets/:id/assignments/save",
+      "line": 252,
+      "directQuerySites": 10,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "POST",
+      "path": "/sheets/:id/assignments/confirm",
+      "line": 281,
+      "directQuerySites": 14,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "GET",
+      "path": "/faculty/preferences",
+      "line": 317,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "PUT",
+      "path": "/faculty/preferences/:sheetId",
+      "line": 318,
+      "directQuerySites": 11,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "hod.js",
+      "router": "hodRouter",
+      "method": "GET",
+      "path": "/syllabus/:id/pdf",
+      "line": 319,
+      "directQuerySites": 6,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "labSetup.js",
+      "router": "labSetupRouter",
+      "method": "GET",
+      "path": "/generator-inputs",
+      "line": 14,
+      "directQuerySites": 8,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "labSetup.js",
+      "router": "labSetupRouter",
+      "method": "GET",
+      "path": "/",
+      "line": 72,
+      "directQuerySites": 12,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "labSetup.js",
+      "router": "labSetupRouter",
+      "method": "PUT",
+      "path": "/courses",
+      "line": 117,
+      "directQuerySites": 23,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "labSetup.js",
+      "router": "labSetupRouter",
+      "method": "POST",
+      "path": "/labs",
+      "line": 158,
+      "directQuerySites": 7,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "labSetup.js",
+      "router": "labSetupRouter",
+      "method": "PATCH",
+      "path": "/labs/:id",
+      "line": 163,
+      "directQuerySites": 5,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "labSetup.js",
+      "router": "labSetupRouter",
+      "method": "DELETE",
+      "path": "/labs/:id",
+      "line": 168,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "localAttendanceDemo.js",
+      "router": "localAttendanceDemoRouter",
+      "method": "GET",
+      "path": "/configuration",
+      "line": 23,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "localAttendanceDemo.js",
+      "router": "localAttendanceDemoRouter",
+      "method": "POST",
+      "path": "/face/enroll",
+      "line": 24,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "localAttendanceDemo.js",
+      "router": "localAttendanceDemoRouter",
+      "method": "POST",
+      "path": "/challenge",
+      "line": 30,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "localAttendanceDemo.js",
+      "router": "localAttendanceDemoRouter",
+      "method": "GET",
+      "path": "/sections",
+      "line": 35,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "localAttendanceDemo.js",
+      "router": "localAttendanceDemoRouter",
+      "method": "POST",
+      "path": "/start",
+      "line": 38,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "localAttendanceDemo.js",
+      "router": "localAttendanceDemoRouter",
+      "method": "GET",
+      "path": "/current",
+      "line": 49,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "localAttendanceDemo.js",
+      "router": "localAttendanceDemoRouter",
+      "method": "POST",
+      "path": "/check-in",
+      "line": 58,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "management.js",
+      "router": "managementRouter",
+      "method": "GET",
+      "path": "/catalog",
+      "line": 10,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "management.js",
+      "router": "managementRouter",
+      "method": "GET",
+      "path": "/sections/:id/subjects",
+      "line": 17,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "management.js",
+      "router": "managementRouter",
+      "method": "POST",
+      "path": "/sections/:id/subjects",
+      "line": 18,
+      "directQuerySites": 9,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "management.js",
+      "router": "managementRouter",
+      "method": "POST",
+      "path": "/catalog/:type",
+      "line": 25,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "management.js",
+      "router": "managementRouter",
+      "method": "PATCH",
+      "path": "/subjects/:id",
+      "line": 35,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "management.js",
+      "router": "managementRouter",
+      "method": "POST",
+      "path": "/sections/:id/students",
+      "line": 41,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "management.js",
+      "router": "managementRouter",
+      "method": "GET",
+      "path": "/reports",
+      "line": 47,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "management.js",
+      "router": "managementRouter",
+      "method": "PATCH",
+      "path": "/requests/:id",
+      "line": 61,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileAttendance.js",
+      "router": "mobileAttendanceRouter",
+      "method": "GET",
+      "path": "/configuration",
+      "line": 31,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileAttendance.js",
+      "router": "mobileAttendanceRouter",
+      "method": "GET",
+      "path": "/session/:id/my-attendance",
+      "line": 39,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileAttendance.js",
+      "router": "mobileAttendanceRouter",
+      "method": "GET",
+      "path": "/current",
+      "line": 45,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileAttendance.js",
+      "router": "mobileAttendanceRouter",
+      "method": "GET",
+      "path": "/sessions",
+      "line": 60,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileAttendance.js",
+      "router": "mobileAttendanceRouter",
+      "method": "GET",
+      "path": "/start-options",
+      "line": 64,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileAttendance.js",
+      "router": "mobileAttendanceRouter",
+      "method": "GET",
+      "path": "/active",
+      "line": 74,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileAttendance.js",
+      "router": "mobileAttendanceRouter",
+      "method": "POST",
+      "path": "/session/start",
+      "line": 79,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileAttendance.js",
+      "router": "mobileAttendanceRouter",
+      "method": "GET",
+      "path": "/session/:id/token",
+      "line": 84,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileAttendance.js",
+      "router": "mobileAttendanceRouter",
+      "method": "POST",
+      "path": "/session/:id/token/validate",
+      "line": 97,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileAttendance.js",
+      "router": "mobileAttendanceRouter",
+      "method": "POST",
+      "path": "/session/:id/challenge",
+      "line": 107,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileAttendance.js",
+      "router": "mobileAttendanceRouter",
+      "method": "POST",
+      "path": "/session/:id/submit",
+      "line": 151,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileAttendance.js",
+      "router": "mobileAttendanceRouter",
+      "method": "POST",
+      "path": "/session/:id/late-checkin",
+      "line": 152,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileAttendance.js",
+      "router": "mobileAttendanceRouter",
+      "method": "GET",
+      "path": "/session/:id/status",
+      "line": 153,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileAttendance.js",
+      "router": "mobileAttendanceRouter",
+      "method": "GET",
+      "path": "/session/:id/report",
+      "line": 165,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileAttendance.js",
+      "router": "mobileAttendanceRouter",
+      "method": "GET",
+      "path": "/history",
+      "line": 171,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileEnrollment.js",
+      "router": "mobileEnrollmentRouter",
+      "method": "GET",
+      "path": "/status",
+      "line": 13,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileEnrollment.js",
+      "router": "mobileEnrollmentRouter",
+      "method": "POST",
+      "path": "/setup",
+      "line": 17,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileEnrollment.js",
+      "router": "mobileEnrollmentRouter",
+      "method": "GET",
+      "path": "/pending",
+      "line": 29,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileEnrollment.js",
+      "router": "mobileEnrollmentRouter",
+      "method": "GET",
+      "path": "/:id/preview",
+      "line": 32,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileEnrollment.js",
+      "router": "mobileEnrollmentRouter",
+      "method": "POST",
+      "path": "/:id/review",
+      "line": 36,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileEnrollment.js",
+      "router": "mobileEnrollmentRouter",
+      "method": "POST",
+      "path": "/:id/reset",
+      "line": 40,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileEnrollment.js",
+      "router": "mobileDevicesRouter",
+      "method": "POST",
+      "path": "/register-fcm",
+      "line": 46,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "mobileEnrollment.js",
+      "router": "mobileDevicesRouter",
+      "method": "POST",
+      "path": "/unregister-fcm",
+      "line": 52,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "notifications.js",
+      "router": "notificationsRouter",
+      "method": "GET",
+      "path": "/",
+      "line": 9,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "notifications.js",
+      "router": "notificationsRouter",
+      "method": "GET",
+      "path": "/mobile-feed",
+      "line": 14,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "notifications.js",
+      "router": "notificationsRouter",
+      "method": "POST",
+      "path": "/",
+      "line": 32,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "notifications.js",
+      "router": "notificationsRouter",
+      "method": "PATCH",
+      "path": "/:id/read",
+      "line": 37,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "portal.js",
+      "router": "portalRouter",
+      "method": "GET",
+      "path": "/dashboard",
+      "line": 30,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "portal.js",
+      "router": "portalRouter",
+      "method": "GET",
+      "path": "/subjects",
+      "line": 47,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "portal.js",
+      "router": "portalRouter",
+      "method": "GET",
+      "path": "/timetable",
+      "line": 51,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "portal.js",
+      "router": "portalRouter",
+      "method": "GET",
+      "path": "/users",
+      "line": 64,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "portal.js",
+      "router": "portalRouter",
+      "method": "PATCH",
+      "path": "/users/:id/roles",
+      "line": 69,
+      "directQuerySites": 13,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "portal.js",
+      "router": "portalRouter",
+      "method": "POST",
+      "path": "/users/:id/roles",
+      "line": 133,
+      "directQuerySites": 11,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "portal.js",
+      "router": "portalRouter",
+      "method": "GET",
+      "path": "/admin/people",
+      "line": 159,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "portal.js",
+      "router": "portalRouter",
+      "method": "POST",
+      "path": "/admin/people",
+      "line": 177,
+      "directQuerySites": 9,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "portal.js",
+      "router": "portalRouter",
+      "method": "PATCH",
+      "path": "/admin/people/:id",
+      "line": 219,
+      "directQuerySites": 10,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "portal.js",
+      "router": "portalRouter",
+      "method": "DELETE",
+      "path": "/admin/people/:id",
+      "line": 260,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "portal.js",
+      "router": "portalRouter",
+      "method": "GET",
+      "path": "/notices",
+      "line": 266,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "portal.js",
+      "router": "portalRouter",
+      "method": "GET",
+      "path": "/events",
+      "line": 272,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "portal.js",
+      "router": "portalRouter",
+      "method": "POST",
+      "path": "/notices",
+      "line": 281,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "portal.js",
+      "router": "portalRouter",
+      "method": "POST",
+      "path": "/events/:id/register",
+      "line": 308,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "roomAllotment.js",
+      "router": "roomAllotmentRouter",
+      "method": "GET",
+      "path": "/setup",
+      "line": 80,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "roomAllotment.js",
+      "router": "roomAllotmentRouter",
+      "method": "POST",
+      "path": "/setup/classes/sync",
+      "line": 81,
+      "directQuerySites": 7,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "roomAllotment.js",
+      "router": "roomAllotmentRouter",
+      "method": "POST",
+      "path": "/rooms",
+      "line": 92,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "roomAllotment.js",
+      "router": "roomAllotmentRouter",
+      "method": "POST",
+      "path": "/rooms/import",
+      "line": 93,
+      "directQuerySites": 3,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "roomAllotment.js",
+      "router": "roomAllotmentRouter",
+      "method": "PATCH",
+      "path": "/rooms/:id",
+      "line": 107,
+      "directQuerySites": 5,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "roomAllotment.js",
+      "router": "roomAllotmentRouter",
+      "method": "DELETE",
+      "path": "/rooms/:id",
+      "line": 108,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "roomAllotment.js",
+      "router": "roomAllotmentRouter",
+      "method": "PUT",
+      "path": "/setup",
+      "line": 109,
+      "directQuerySites": 18,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "roomAllotment.js",
+      "router": "roomAllotmentRouter",
+      "method": "GET",
+      "path": "/",
+      "line": 133,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "roomAllotment.js",
+      "router": "roomAllotmentRouter",
+      "method": "POST",
+      "path": "/generate",
+      "line": 165,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "roomAllotment.js",
+      "router": "roomAllotmentRouter",
+      "method": "PATCH",
+      "path": "/:id/cell",
+      "line": 175,
+      "directQuerySites": 5,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "roomAllotment.js",
+      "router": "roomAllotmentRouter",
+      "method": "POST",
+      "path": "/publish",
+      "line": 185,
+      "directQuerySites": 9,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "roomAllotment.js",
+      "router": "roomAllotmentRouter",
+      "method": "GET",
+      "path": "/history",
+      "line": 195,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "student.js",
+      "router": "studentRouter",
+      "method": "GET",
+      "path": "/faculty",
+      "line": 14,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "student.js",
+      "router": "studentRouter",
+      "method": "GET",
+      "path": "/profile",
+      "line": 18,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "student.js",
+      "router": "studentRouter",
+      "method": "GET",
+      "path": "/attendance",
+      "line": 28,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "student.js",
+      "router": "studentRouter",
+      "method": "GET",
+      "path": "/marks",
+      "line": 37,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "student.js",
+      "router": "studentRouter",
+      "method": "GET",
+      "path": "/timetable",
+      "line": 42,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "student.js",
+      "router": "studentRouter",
+      "method": "GET",
+      "path": "/elective-choices",
+      "line": 57,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "student.js",
+      "router": "studentRouter",
+      "method": "PUT",
+      "path": "/elective-choices/:blockKey",
+      "line": 67,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "student.js",
+      "router": "studentRouter",
+      "method": "GET",
+      "path": "/assignments",
+      "line": 74,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "student.js",
+      "router": "studentRouter",
+      "method": "POST",
+      "path": "/assignments/:id/submit",
+      "line": 81,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "student.js",
+      "router": "studentRouter",
+      "method": "GET",
+      "path": "/leave-requests",
+      "line": 91,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "student.js",
+      "router": "studentRouter",
+      "method": "POST",
+      "path": "/leave-requests",
+      "line": 94,
+      "directQuerySites": 5,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "student.js",
+      "router": "studentRouter",
+      "method": "GET",
+      "path": "/dashboard",
+      "line": 102,
+      "directQuerySites": 5,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "studentDirectory.js",
+      "router": "studentDirectoryRouter",
+      "method": "GET",
+      "path": "/",
+      "line": 25,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "studentDirectory.js",
+      "router": "studentDirectoryRouter",
+      "method": "POST",
+      "path": "/import/preview",
+      "line": 46,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "studentDirectory.js",
+      "router": "studentDirectoryRouter",
+      "method": "POST",
+      "path": "/import",
+      "line": 47,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "studentDirectory.js",
+      "router": "studentDirectoryRouter",
+      "method": "PATCH",
+      "path": "/:id",
+      "line": 49,
+      "directQuerySites": 7,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "studentDirectory.js",
+      "router": "studentDirectoryRouter",
+      "method": "DELETE",
+      "path": "/:id",
+      "line": 50,
+      "directQuerySites": 5,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "subjectAttendance.js",
+      "router": "subjectAttendanceRouter",
+      "method": "GET",
+      "path": "/subjects",
+      "line": 12,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "subjectAttendance.js",
+      "router": "subjectAttendanceRouter",
+      "method": "POST",
+      "path": "/sessions",
+      "line": 13,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "subjectAttendance.js",
+      "router": "subjectAttendanceRouter",
+      "method": "GET",
+      "path": "/sessions/current",
+      "line": 33,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "subjectAttendance.js",
+      "router": "subjectAttendanceRouter",
+      "method": "POST",
+      "path": "/sessions/:id/end",
+      "line": 37,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "subjectAttendance.js",
+      "router": "subjectAttendanceRouter",
+      "method": "GET",
+      "path": "/faculty/subjects",
+      "line": 42,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "subjectAttendance.js",
+      "router": "subjectAttendanceRouter",
+      "method": "GET",
+      "path": "/faculty/subjects/:id/attendance",
+      "line": 44,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "subjectAttendance.js",
+      "router": "subjectAttendanceRouter",
+      "method": "GET",
+      "path": "/student/attendance",
+      "line": 53,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "syllabus.js",
+      "router": "syllabusRouter",
+      "method": "GET",
+      "path": "/metadata",
+      "line": 50,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "syllabus.js",
+      "router": "syllabusRouter",
+      "method": "POST",
+      "path": "/detect",
+      "line": 90,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "syllabus.js",
+      "router": "syllabusRouter",
+      "method": "POST",
+      "path": "/faculty-upload",
+      "line": 107,
+      "directQuerySites": 5,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "syllabus.js",
+      "router": "syllabusRouter",
+      "method": "POST",
+      "path": "/export-zip",
+      "line": 153,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "syllabus.js",
+      "router": "syllabusRouter",
+      "method": "POST",
+      "path": "/publish-detected",
+      "line": 217,
+      "directQuerySites": 8,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "syllabus.js",
+      "router": "syllabusRouter",
+      "method": "GET",
+      "path": "/",
+      "line": 367,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "syllabus.js",
+      "router": "syllabusRouter",
+      "method": "GET",
+      "path": "/:id/pdf",
+      "line": 445,
+      "directQuerySites": 11,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "syllabus.js",
+      "router": "syllabusRouter",
+      "method": "POST",
+      "path": "/",
+      "line": 573,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "syllabus.js",
+      "router": "syllabusRouter",
+      "method": "PUT",
+      "path": "/:id",
+      "line": 574,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "syllabus.js",
+      "router": "syllabusRouter",
+      "method": "PUT",
+      "path": "/:id/audience",
+      "line": 576,
+      "directQuerySites": 6,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "syllabus.js",
+      "router": "syllabusRouter",
+      "method": "POST",
+      "path": "/:id/publish",
+      "line": 604,
+      "directQuerySites": 6,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "testAttendanceSessions.js",
+      "router": "testAttendanceSessionsRouter",
+      "method": "GET",
+      "path": "/sections",
+      "line": 19,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "testAttendanceSessions.js",
+      "router": "testAttendanceSessionsRouter",
+      "method": "POST",
+      "path": "/start",
+      "line": 27,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "testAttendanceSessions.js",
+      "router": "testAttendanceSessionsRouter",
+      "method": "GET",
+      "path": "/coordinator/sessions",
+      "line": 42,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "testAttendanceSessions.js",
+      "router": "testAttendanceSessionsRouter",
+      "method": "POST",
+      "path": "/:id/end",
+      "line": 51,
+      "directQuerySites": 9,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "testAttendanceSessions.js",
+      "router": "testAttendanceSessionsRouter",
+      "method": "GET",
+      "path": "/faculty/sessions",
+      "line": 67,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "testAttendanceSessions.js",
+      "router": "testAttendanceSessionsRouter",
+      "method": "GET",
+      "path": "/faculty/sessions/:id",
+      "line": 79,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetable.js",
+      "router": "timetableRouter",
+      "method": "GET",
+      "path": "/student",
+      "line": 75,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetable.js",
+      "router": "timetableRouter",
+      "method": "GET",
+      "path": "/faculty",
+      "line": 102,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetable.js",
+      "router": "timetableRouter",
+      "method": "GET",
+      "path": "/faculty/student-view",
+      "line": 121,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetable.js",
+      "router": "timetableRouter",
+      "method": "GET",
+      "path": "/coordinator",
+      "line": 131,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetable.js",
+      "router": "timetableRouter",
+      "method": "GET",
+      "path": "/catalog",
+      "line": 135,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetable.js",
+      "router": "timetableRouter",
+      "method": "GET",
+      "path": "/conflicts",
+      "line": 145,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetable.js",
+      "router": "timetableRouter",
+      "method": "POST",
+      "path": "/sections",
+      "line": 157,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetable.js",
+      "router": "timetableRouter",
+      "method": "POST",
+      "path": "/",
+      "line": 168,
+      "directQuerySites": 5,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetable.js",
+      "router": "timetableRouter",
+      "method": "POST",
+      "path": "/publish",
+      "line": 177,
+      "directQuerySites": 6,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetable.js",
+      "router": "timetableRouter",
+      "method": "POST",
+      "path": "/publish-grid",
+      "line": 193,
+      "directQuerySites": 15,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "timetable.js",
+      "router": "timetableRouter",
+      "method": "POST",
+      "path": "/import",
+      "line": 422,
+      "directQuerySites": 8,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "timetableActiveSemesters.js",
+      "router": "timetableActiveSemestersRouter",
+      "method": "GET",
+      "path": "/active-semesters",
+      "line": 9,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableActiveSemesters.js",
+      "router": "timetableActiveSemestersRouter",
+      "method": "PUT",
+      "path": "/active-semesters",
+      "line": 34,
+      "directQuerySites": 2,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "timetableRules.js",
+      "router": "timetableRulesRouter",
+      "method": "GET",
+      "path": "/rules/definitions",
+      "line": 79,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRules.js",
+      "router": "timetableRulesRouter",
+      "method": "GET",
+      "path": "/rules/change-log",
+      "line": 84,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRules.js",
+      "router": "timetableRulesRouter",
+      "method": "GET",
+      "path": "/special-periods",
+      "line": 98,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRules.js",
+      "router": "timetableRulesRouter",
+      "method": "POST",
+      "path": "/special-periods",
+      "line": 133,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRules.js",
+      "router": "timetableRulesRouter",
+      "method": "PATCH",
+      "path": "/special-periods/:id",
+      "line": 142,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRules.js",
+      "router": "timetableRulesRouter",
+      "method": "DELETE",
+      "path": "/special-periods/:id",
+      "line": 151,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRules.js",
+      "router": "timetableRulesRouter",
+      "method": "GET",
+      "path": "/rules",
+      "line": 155,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRules.js",
+      "router": "timetableRulesRouter",
+      "method": "POST",
+      "path": "/rules/validate",
+      "line": 173,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRules.js",
+      "router": "timetableRulesRouter",
+      "method": "POST",
+      "path": "/rules",
+      "line": 179,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRules.js",
+      "router": "timetableRulesRouter",
+      "method": "PATCH",
+      "path": "/rules/:id",
+      "line": 189,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRules.js",
+      "router": "timetableRulesRouter",
+      "method": "POST",
+      "path": "/rules/seed-defaults",
+      "line": 207,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRules.js",
+      "router": "timetableRulesRouter",
+      "method": "DELETE",
+      "path": "/rules/:id",
+      "line": 232,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRules.js",
+      "router": "timetableRulesRouter",
+      "method": "POST",
+      "path": "/rules/copy",
+      "line": 244,
+      "directQuerySites": 1,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "GET",
+      "path": "/generation-settings",
+      "line": 218,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "PUT",
+      "path": "/generation-settings",
+      "line": 226,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "GET",
+      "path": "/generator-context",
+      "line": 250,
+      "directQuerySites": 6,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "POST",
+      "path": "/precheck",
+      "line": 315,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "GET",
+      "path": "/teacher-availability",
+      "line": 338,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "GET",
+      "path": "/teacher-workload",
+      "line": 347,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "PUT",
+      "path": "/teacher-availability",
+      "line": 365,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "DELETE",
+      "path": "/teacher-availability/:id",
+      "line": 387,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "GET",
+      "path": "/teacher-requests",
+      "line": 393,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "PATCH",
+      "path": "/teacher-requests/:id",
+      "line": 402,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "GET",
+      "path": "/runs",
+      "line": 421,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "POST",
+      "path": "/runs",
+      "line": 427,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "GET",
+      "path": "/runs/:id",
+      "line": 452,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "POST",
+      "path": "/runs/:id/cancel",
+      "line": 454,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "GET",
+      "path": "/runs/:id/suggestions",
+      "line": 462,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "POST",
+      "path": "/suggestions/:id/accept",
+      "line": 492,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "POST",
+      "path": "/suggestions/:id/ignore",
+      "line": 493,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "POST",
+      "path": "/runs/:id/rerun",
+      "line": 495,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "POST",
+      "path": "/runs/:id/best-effort",
+      "line": 503,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "GET",
+      "path": "/drafts/:id",
+      "line": 519,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "PUT",
+      "path": "/drafts/:id",
+      "line": 524,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "POST",
+      "path": "/drafts/:id/check",
+      "line": 535,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "POST",
+      "path": "/drafts/:id/check-move",
+      "line": 543,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "GET",
+      "path": "/drafts/:id/room-grid",
+      "line": 567,
+      "directQuerySites": 0,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "POST",
+      "path": "/drafts/:id/rooms/auto-assign",
+      "line": 573,
+      "directQuerySites": 3,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "PUT",
+      "path": "/drafts/:id/rooms",
+      "line": 657,
+      "directQuerySites": 1,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "POST",
+      "path": "/drafts/:id/publish",
+      "line": 700,
+      "directQuerySites": 24,
+      "loopReviewCandidate": true
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "GET",
+      "path": "/versions",
+      "line": 804,
+      "directQuerySites": 2,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "POST",
+      "path": "/versions/:id/signed-document",
+      "line": 832,
+      "directQuerySites": 3,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "GET",
+      "path": "/versions/:id/signed-document",
+      "line": 848,
+      "directQuerySites": 1,
+      "loopReviewCandidate": false
+    },
+    {
+      "file": "timetableRuns.js",
+      "router": "timetableRunsRouter",
+      "method": "GET",
+      "path": "/exports",
+      "line": 861,
+      "directQuerySites": 4,
+      "loopReviewCandidate": false
+    }
+  ]
+}

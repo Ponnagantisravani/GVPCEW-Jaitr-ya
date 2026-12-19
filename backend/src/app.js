@@ -1,23 +1,30 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { router } from './routes/index.js';
 import { env } from './config/env.js';
+import {requestTiming} from './services/performanceMetrics.js';
+import compression from 'compression';
+import {healthHandler} from './routes/health.js';
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', env.trustProxy);
+  app.use(requestTiming);
+  app.use(compression({level:4,threshold:1024,filter(req,res){
+    if(/^(application\/(pdf|zip)|text\/event-stream)/i.test(String(res.getHeader('Content-Type')||'')))return false;
+    return compression.filter(req,res);
+  }}));
   app.use(helmet({ contentSecurityPolicy: env.production ? { directives: {
     defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'], imgSrc: ["'self'", 'data:', 'blob:'],
     connectSrc: ["'self'", ...env.allowedOrigins], frameSrc: ["'self'", 'blob:'], objectSrc: ["'none'"],
     upgradeInsecureRequests: []
   }} : false }));
-  app.use(cors({ origin(origin, callback) {
+  app.use(cors({ exposedHeaders:['X-Request-Id','X-DB-Query-Count','Server-Timing'],origin(origin, callback) {
     const normalizedOrigin = typeof origin === 'string' ? origin.trim().replace(/\/+$/, '') : '';
     callback(null, Boolean(normalizedOrigin) && env.allowedOrigins.includes(normalizedOrigin));
   } }));
@@ -32,12 +39,14 @@ export function createApp() {
     message: {message:'Too many unsuccessful sign-in attempts for this account. Please try again in 15 minutes.'} }));
   app.use('/api/auth/register', rateLimit({ windowMs: 60*60*1000, limit: 10, standardHeaders: true, legacyHeaders: false }));
   app.use('/api/enrollment', rateLimit({ windowMs: 15*60*1000, limit: 40, standardHeaders: true, legacyHeaders: false }));
-  app.use(morgan(env.production ? 'combined' : 'dev'));
+  app.get('/health',healthHandler);
   app.use('/api', router);
   app.use('/api', (_req,res) => res.status(404).json({message:'API route not found.'}));
   const dist = fileURLToPath(new URL('../../frontend/dist/', import.meta.url));
   if (existsSync(dist)) {
-    app.use(express.static(dist, { index: false, maxAge: 0 }));
+    app.use(express.static(dist, { index: false, maxAge: 0,setHeaders(res,path){
+      if(/[\\/]assets[\\/]/.test(path))res.setHeader('Cache-Control','public, max-age=31536000, immutable');
+    } }));
     const pages = { '/':'index.html', '/login':'index.html', '/register':'index.html', '/enroll':'index.html',
       '/student':'student.html','/faculty':'faculty.html','/admin':'admin.html','/student-coordinator':'student-coordinator.html','/academic-coordinator':'academic-coordinator.html','/hod':'hod.html',
       '/student-dashboard':'student.html', '/faculty-dashboard':'faculty.html', '/admin-dashboard':'admin.html',

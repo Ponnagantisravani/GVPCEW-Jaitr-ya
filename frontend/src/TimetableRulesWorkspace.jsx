@@ -44,7 +44,7 @@ const availabilityModeOf=row=>{
  return hasMatrix?row.availability_mode||'custom':parsed.legacy?parsed.mode:row?.availability_mode||parsed.mode;
 };
 
-function RuleModeSeg({value,canIgnore=true,disabled=false,ariaLabel='Rule mode',onChange}){
+export function RuleModeSeg({value,canIgnore=true,disabled=false,ariaLabel='Rule mode',onChange}){
  return <div className="trw-seg" role="group" aria-label={ariaLabel}>
   {MODES.map(mode=>{
    const active=value===mode;
@@ -89,7 +89,7 @@ function weightLevelLabel(weight){
 
 export function TimetableRulesWorkspace({initialPage='teachers',onNavigate}){
  const [departments,setDepartments]=useState([]),[departmentId,setDepartmentId]=useState('');
- const [faculty,setFaculty]=useState([]),[workload,setWorkload]=useState([]),[availability,setAvailability]=useState([]);
+ const [faculty,setFaculty]=useState([]),[workload,setWorkload]=useState([]),[availability,setAvailability]=useState([]),[firstHourDrafts,setFirstHourDrafts]=useState({});
  const [rules,setRules]=useState([]),[priorRules,setPriorRules]=useState([]),[definitions,setDefinitions]=useState([]);
  const [log,setLog]=useState([]),[specials,setSpecials]=useState([]),[requests,setRequests]=useState([]);
  const [gridSetting,setGridSetting]=useState(null);
@@ -99,6 +99,7 @@ export function TimetableRulesWorkspace({initialPage='teachers',onNavigate}){
  const [showAdd,setShowAdd]=useState(false),[newRule,setNewRule]=useState({rule_code:'',scope_type:'department',mode:'strict',params:{}}),[selectedTeachers,setSelectedTeachers]=useState([]);
  const [specialDraft,setSpecialDraft]=useState(null),[copySource,setCopySource]=useState(null);
  const [paramEdits,setParamEdits]=useState({});
+ const [failedRunRuleNav,setFailedRunRuleNav]=useState(null);
  const seededContextsRef=useRef(new Set());
 
  const department=departments.find(item=>String(item.id)===departmentId);
@@ -144,10 +145,17 @@ export function TimetableRulesWorkspace({initialPage='teachers',onNavigate}){
      loadedRules=refetched.data.rules||[];
     }catch{/* ignore seed errors if readonly */}
    }
-   setFaculty(facultyResponse.data.faculty||[]);
+   const facultyRows=facultyResponse.data.faculty||[],availabilityRows=availabilityResponse.data.availability||[];
+   setFaculty(facultyRows);
    setWorkload(workloadResponse.data.workload||[]);
-   setAvailability(availabilityResponse.data.availability||[]);
+   setAvailability(availabilityRows);
    setRules(loadedRules);
+   const teacherLimits=new Map(loadedRules.filter(rule=>rule.rule_code==='first_hour_caps'&&rule.scope_type==='teacher').map(rule=>[String(rule.scope_ref),rule.params?.max_theory]));
+   const availabilityLimits=new Map(availabilityRows.map(row=>[String(row.faculty_id),row.first_period_limit]));
+   setFirstHourDrafts(Object.fromEntries(facultyRows.map(person=>{
+    const id=String(person.id),limit=teacherLimits.get(id)??availabilityLimits.get(id);
+    return [id,limit===null||limit===undefined?'':String(limit)];
+   })));
    setPriorRules(priorRuleResponse.data.rules||[]);
    setSpecials(specialResponse.data.specialPeriods||[]);
    setRequests(reqResponse.data.requests||[]);
@@ -159,6 +167,22 @@ export function TimetableRulesWorkspace({initialPage='teachers',onNavigate}){
 
  useEffect(()=>{loadBase();},[loadBase]);
  useEffect(()=>{loadContext();},[loadContext]);
+ useEffect(()=>{
+  try{
+   const saved=JSON.parse(sessionStorage.getItem('gvpcew_failed_run_rule_nav')||'null');
+   if(!saved?.ruleId)return;
+   setFailedRunRuleNav(saved);setPage('rules');
+   if(saved.departmentId)setDepartmentId(String(saved.departmentId));
+   if(saved.academicYear)setAcademicYear(String(saved.academicYear));
+   if(saved.year)setYear(Number(saved.year));
+   if(saved.semester)setSemester(Number(saved.semester));
+  }catch{}
+ },[]);
+ useEffect(()=>{
+  if(!failedRunRuleNav?.ruleId||!rules.length)return;
+  const node=document.querySelector(`[data-failed-rule-id="${CSS.escape(String(failedRunRuleNav.ruleId))}"]`);
+  if(node){node.scrollIntoView({behavior:'smooth',block:'center'});}
+ },[failedRunRuleNav,rules,page]);
 
  const teacherRules=rules.filter(rule=>rule.scope_type==='teacher');
  const visibleFaculty=useMemo(()=>faculty.filter(person=>String(person.full_name||person.name||'').toLowerCase().includes(query.toLowerCase())),[faculty,query]);
@@ -175,15 +199,36 @@ export function TimetableRulesWorkspace({initialPage='teachers',onNavigate}){
   const mode=availabilityModeOf(saved);
   const matrix=saved?.day_period_matrix||saved?.availability?.matrix||old.matrix;
   const personal=teacherRules.filter(rule=>String(rule.scope_ref)===String(teacher.id));
+  const firstHourRule=personal.find(rule=>rule.rule_code==='first_hour_caps');
   setExpanded(String(teacher.id));
-  setDraft({teacher,mode,matrix:firstGrid(matrix),legacy:saved&&!saved.day_period_matrix?old.legacy:'',availabilityRuleMode:saved?.availability_rule_mode||'strict',firstPeriodLimit:Number(saved?.first_period_limit)||0,maxPerWeek:Number(saved?.max_periods_per_week)||30,rules:personal});
+  setDraft({teacher,mode,matrix:firstGrid(matrix),legacy:saved&&!saved.day_period_matrix?old.legacy:'',availabilityRuleMode:saved?.availability_rule_mode||'strict',firstPeriodLimit:Number(firstHourRule?.params?.max_theory??saved?.first_period_limit??6),maxPerWeek:Number(saved?.max_periods_per_week)||30,rules:personal});
+ };
+
+ const saveFirstHourRule=async(teacherId,limit)=>{
+  const existing=teacherRules.find(rule=>rule.rule_code==='first_hour_caps'&&String(rule.scope_ref)===String(teacherId));
+  const params={max_lab:1,max_total:7,...(existing?.params||{}),max_theory:limit};
+  if(existing)await api.patch(`/timetable/rules/${existing.id}`,{params,reason:'Updated first-hour weekly limit.'});
+  else await api.post('/timetable/rules',{...context,scope_type:'teacher',scope_ref:String(teacherId),rule_code:'first_hour_caps',params,mode:'strict',weight:0,note:'Teacher first-hour weekly limit.'});
+ };
+
+ const saveFirstHourLimit=async(person,rawValue)=>{
+  if(rawValue===''||rawValue===null||rawValue===undefined)return;
+  const limit=Number(rawValue);
+  if(!Number.isInteger(limit)||limit<0||limit>7){setError('Enter a first-hour limit from 0 to 7.');return;}
+  setBusy(true);setError('');
+  try{
+   await saveFirstHourRule(person.id,limit);
+   await loadContext();
+   setNotice(`First-hour limit saved for ${person.full_name||person.name}.`);
+  }catch(e){setError(errText(e));}finally{setBusy(false);}
  };
 
  const saveTeacher=async()=>{
   if(!draft)return;
   setBusy(true);setError('');
   try{
-   await api.put('/timetable/teacher-availability',{departmentId,academicYear,semester:Number(semester),teacherId:draft.teacher.id,mode:draft.mode,constraintMode:draft.availabilityRuleMode,matrix:draft.matrix,firstPeriodLimit:draft.firstPeriodLimit,maxPerWeek:draft.maxPerWeek});
+   await api.put('/timetable/teacher-availability',{departmentId,academicYear,semester:Number(semester),teacherId:draft.teacher.id,mode:draft.mode,constraintMode:draft.availabilityRuleMode,matrix:draft.matrix,firstPeriodLimit:Math.min(6,draft.firstPeriodLimit),maxPerWeek:draft.maxPerWeek});
+   await saveFirstHourRule(draft.teacher.id,draft.firstPeriodLimit);
    await loadContext();
    setNotice('Teacher availability saved for this semester.');
   }catch(e){setError(errText(e));}finally{setBusy(false);}
@@ -362,7 +407,7 @@ export function TimetableRulesWorkspace({initialPage='teachers',onNavigate}){
   const diff=changedFromPrevious(rule);
   const code=rule.evaluator_key||rule.rule_code;
   const subTitle=rule.note||rule.description||'';
-  return <div className="trw-rule-row" key={rule.id}>
+  return <div className={`trw-rule-row ${failedRunRuleNav?.ruleId===String(rule.id)?'trw-failed-highlight':''}`} data-failed-rule-id={rule.id} key={rule.id}>
    <div className="trw-rule-copy">
     <b>{code==='lunch_shift'&&rule.params?.to_time?`Lunch may move to ${rule.params.to_time}`:(rule.title||rule.rule_code)}</b>
     {subTitle&&<small>{subTitle}</small>}
@@ -413,6 +458,7 @@ export function TimetableRulesWorkspace({initialPage='teachers',onNavigate}){
   {header}
   {error&&<div className="trw-alert error"><AlertCircle size={17}/>{error}</div>}
   {notice&&<div className="trw-alert success"><Check size={17}/>{notice}<button onClick={()=>setNotice('')}>Dismiss</button></div>}
+  {failedRunRuleNav&&<div className="trw-alert success"><span>Opened the rule connected to failed run {String(failedRunRuleNav.runId||'').slice(0,6)}.</span><button type="button" className="trw-button outline sm" onClick={()=>{sessionStorage.removeItem('gvpcew_failed_run_rule_nav');setFailedRunRuleNav(null);onNavigate?.('Generate Timetable');}}>Back to generation</button></div>}
 
   {page==='requests'?<section className="trw-panel">
    <div style={{padding:'16px 18px',borderBottom:'1px solid var(--trw-line)'}}><h2 style={{margin:0,fontSize:18}}>Faculty schedule & rule requests</h2></div>
@@ -442,7 +488,7 @@ export function TimetableRulesWorkspace({initialPage='teachers',onNavigate}){
       <div className={`trw-row ${isOpen?'selected':''}`}>
        <div><b>{person.full_name||person.name}</b><small>{person.short_form||person.department||'Faculty'}</small></div>
        <div><button className="trw-selectlike" onClick={()=>isOpen?setExpanded(''):openTeacher(person)}>{AVAILABILITY.find(item=>item[0]===mode)?.[1]||'Anytime'} <ChevronDown size={14}/></button>{row?.availability&&!row?.day_period_matrix&&<small className="trw-legacy">Migrated from: {typeof row.availability==='string'?row.availability:JSON.stringify(row.availability)}</small>}</div>
-       <div><span>{row?.first_period_limit?`First hour up to ${row.first_period_limit}`:'College default'}</span><small>{row?.max_periods_per_week?`${row.max_periods_per_week} periods / week`:''}</small></div>
+       <div className="trw-first-hour-control"><input type="number" min="0" max="7" step="1" placeholder="–" aria-label={`First-hour classes per week for ${person.full_name||person.name}`} value={firstHourDrafts[id]??''} disabled={busy} onChange={event=>setFirstHourDrafts(current=>({...current,[id]:event.target.value}))} onBlur={event=>saveFirstHourLimit(person,event.target.value)} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();}}/><span>of 7</span></div>
        <div className="trw-chips">{own.length?own.slice(0,3).map(rule=><span key={rule.id} className={`trw-chip ${rule.mode}`}>{rule.title||rule.rule_code}</span>):<span className="muted">No other rules</span>}</div>
        <div><b>{workload.find(item=>String(item.facultyId)===id)?.assigned||0} assigned</b><small>{workload.find(item=>String(item.facultyId)===id)?.free||0} slots free</small></div>
       </div>
@@ -451,7 +497,8 @@ export function TimetableRulesWorkspace({initialPage='teachers',onNavigate}){
         <h3>When can {draft.teacher.full_name||draft.teacher.name} teach?</h3>
         <select value={draft.mode} onChange={e=>setDraft({...draft,mode:e.target.value})}>{AVAILABILITY.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
         <label>Availability rule mode<select value={draft.availabilityRuleMode} onChange={e=>setDraft({...draft,availabilityRuleMode:e.target.value})}><option value="strict">Strict</option><option value="preferred">Preferred</option></select></label>
-        <label>First-hour classes allowed<input type="number" min="0" max="6" value={draft.firstPeriodLimit} onChange={e=>setDraft({...draft,firstPeriodLimit:Number(e.target.value)})}/></label>
+        <label>First-hour classes allowed per week<input type="number" min="0" max="7" value={draft.firstPeriodLimit} onChange={e=>setDraft({...draft,firstPeriodLimit:Number(e.target.value)})}/></label>
+        <p className="trw-note">This limits classes in Period 1 only. The teacher’s classes can use any other available period.</p>
         <label>Maximum periods per week<input type="number" min="1" max="42" value={draft.maxPerWeek} onChange={e=>setDraft({...draft,maxPerWeek:Number(e.target.value)})}/></label>
         <p className="trw-note">Availability is strict by default. Add a preferred or ignored mode on Rules and checks.</p>
         {draft.legacy&&<p className="trw-legacy">Understood from old note: {understood(draft.mode,draft.matrix,draft.legacy)}</p>}

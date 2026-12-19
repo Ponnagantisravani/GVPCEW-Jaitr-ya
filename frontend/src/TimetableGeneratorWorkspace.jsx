@@ -1,12 +1,48 @@
-import React,{useCallback,useEffect,useMemo,useState} from 'react';
-import {AlertCircle,ArrowRight,CheckCircle2,Download,FileUp,Layers,Play,Printer,RefreshCw,Settings,ShieldCheck,Square} from 'lucide-react';
+import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {AlertCircle,ArrowRight,CheckCircle2,ChevronDown,Copy,Download,ExternalLink,FileUp,Layers,Play,Printer,RefreshCw,Settings,ShieldCheck,Square} from 'lucide-react';
 import {api} from './api.js';
 import './timetable-generator.css';
+import {TimetableScopePicker} from './TimetableScopePicker.jsx';
+import {timetableScope} from './timetable-scope.js';
+import {RuleModeSeg} from './TimetableRulesWorkspace.jsx';
 
 const DAY_NAMES={1:'Mon',2:'Tue',3:'Wed',4:'Thu',5:'Fri',6:'Sat'};
 const ROMAN=['','I','II','III','IV'];
 const ACTIVE_RUN_KEY='gvpcew_active_timetable_run';
 const errMsg=e=>e?.response?.data?.message||e?.message||'Action failed. Please check inputs and retry.';
+
+export function FailedRunCard({run,onRuleMode=async()=>{},onRunAgain=()=>{},onBestEffort=()=>{},onNavigate=()=>{},onRoomPlan=()=>{}}){
+ const diagnosis=run.failureDiagnosis||{},[showUnplaced,setShowUnplaced]=useState(false),[saveDefault,setSaveDefault]=useState(false),[costs,setCosts]=useState({}),[selectedModes,setSelectedModes]=useState({}),[copyNotice,setCopyNotice]=useState(''),[relaxation,setRelaxation]=useState(diagnosis.relaxation||null),[diagnosisBusy,setDiagnosisBusy]=useState(false),[actionBusy,setActionBusy]=useState(false),[actionError,setActionError]=useState('');
+ useEffect(()=>{let alive=true;if(run.solverFailure){const rows=(run.conflictingRules||[]).map(rule=>({...rule,kind:'rule',title:rule.label,classesFreed:Number(rule.placesIfPreferred)||0,ignoredFreed:Number(rule.placesIfIgnored)||0,detail:rule.message,suggested:Boolean(rule.suggested)}));setRelaxation({tested:Number(run.diagnosis?.testedStrictRules)||0,productive:rows.length,timedOut:Number(run.diagnosis?.timedOut)||0,ruleCauses:rows,diagnosisMs:Number(run.diagnosis?.diagnosisTimeMs)||0});setDiagnosisBusy(false);return()=>{alive=false;};}setDiagnosisBusy(true);api.post(`/timetable/runs/${run.id}/diagnose-relaxations`).then(({data})=>{if(alive)setRelaxation(data);}).catch(()=>{}).finally(()=>{if(alive)setDiagnosisBusy(false);});return()=>{alive=false;};},[run.id,run.solverFailure]);
+ const rules=relaxation?.ruleCauses?.length?relaxation.ruleCauses:(diagnosis.ruleCauses||[]),data=diagnosis.dataCauses||[],n=Number(diagnosis.unplacedCount)||((run.violations||[]).length);
+ const ruleCount=rules.length,dataCount=data.length;
+ const subjects=diagnosis.unplacedBySubject?.length?diagnosis.unplacedBySubject:(run.notPlacedGrouped||diagnosis.notPlacedGrouped||[]).map(group=>({subject:group.label||group.causeId,code:'',count:Number(group.count)||group.classes?.length||0,sections:[...new Set((group.classes||[]).flatMap(item=>item.sections||[]))]}));
+ const technical=[`Run ${run.id}: ${run.status}`,`Unplaced classes: ${n}`,`Solver stages: ${(run.solverStages||[]).map(stage=>`${stage.stage} ${stage.elapsedMs}ms`).join(' -> ')}`,`Rule causes: ${rules.map(item=>item.title||item.label||item.rule_code).join('; ')||'None confirmed'}`,`Data / unresolved causes: ${data.map(item=>`${item.title}: ${item.detail}`).join('; ')||'None'}`,`Unplaced by subject: ${subjects.map(item=>`${item.subject}${item.code?` (${item.code})`:''}: ${item.count} in ${(item.sections||[]).join(', ')}`).join('; ')}`,`Technical solver responses: ${(run.violations||[]).map(item=>JSON.stringify(item)).join('\n')}`].join('\n');
+ const copy=async()=>{try{await navigator.clipboard.writeText(technical);setCopyNotice('Copied');setTimeout(()=>setCopyNotice(''),1800);}catch{setCopyNotice('Clipboard unavailable');}};
+ const modeChanged=async(rule,mode)=>{
+  const id=String(rule.id||rule.ruleId||'');if(!id)return;
+  setActionBusy(true);setActionError('');try{await onRuleMode(id,mode,saveDefault);setSelectedModes(current=>({...current,[id]:mode}));}catch(error){setActionError(errMsg(error));}finally{setActionBusy(false);}
+ };
+ const runAgain=async()=>{setActionBusy(true);setActionError('');try{await onRunAgain();}catch(error){setActionError(errMsg(error));}finally{setActionBusy(false);}};
+ const bestEffort=async()=>{setActionBusy(true);setActionError('');try{await onBestEffort();}catch(error){setActionError(errMsg(error));}finally{setActionBusy(false);}};
+ return <section className="tgen-failed-card" aria-label="Failed timetable run">
+  <header className="tgen-failed-head"><div><h2>Could not finish: {n} {n===1?'class has':'classes have'} no place</h2><p>{ruleCount} {ruleCount===1?'rule':'rules'} and {dataCount} {dataCount===1?'data problem':'data problems'} are the cause. Pick what may give way, then run again.</p></div><span className="tgen-failed-chip">Run {run.runNumber||String(run.id).slice(0,6)} · stopped</span></header>
+  <div className="tgen-failed-causes">
+   {rules.map((rule,index)=>{const id=String(rule.id||rule.ruleId||index),mode=selectedModes[id]||run.ruleModes?.find(item=>item.id===id)?.mode||rule.mode||'strict',trial=relaxation?.trials?.find(item=>item.id===id),cost=costs[id],costLabel=run.runOverrides?.some(item=>item.ruleId===id)?'Relaxed for this run':trial?`Preferred: places ${trial.classesFreed||0} more${trial.ignoredFreed&&trial.ignoredFreed!==trial.classesFreed?` · Ignored: places ${trial.ignoredFreed} more`:''}`:cost?.loading?'Measuring preferred mode…':'Suggested relaxation';return <article className="tgen-failed-row" key={id}>
+    <div className="tgen-failed-copy"><button type="button" className="tgen-failed-rule-link" onClick={()=>{sessionStorage.setItem('gvpcew_failed_run_rule_nav',JSON.stringify({ruleId:id,runId:run.id,departmentId:rule.departmentId||run.scope?.departmentId,academicYear:rule.academicYear||run.scope?.academic_year,year:rule.year||run.scope?.years?.[0],semester:rule.semester||run.scope?.semester}));onNavigate?.('Rules and checks');}}>{rule.title||rule.label||rule.rule_code||'Timetable rule'} <ExternalLink size={13}/></button>{rule.suggested&&<span className="tgen-failed-suggested">Suggested</span>}<small>{rule.detail||`Preferred frees ${Number(trial?.classesFreed)||0} classes`}{rule.sections?.length?` Affected sections: ${rule.sections.join(', ')}.`:''}</small></div>
+    <div className="tgen-failed-rule-control"><small className="tgen-failed-cost">{costLabel}</small><RuleModeSeg value={mode} canIgnore={rule.can_ignore!==false} disabled={actionBusy} ariaLabel={`Mode for ${rule.title||rule.rule_code}`} onChange={value=>modeChanged(rule,value).catch(()=>{})}/></div>
+   </article>;})}
+   {diagnosisBusy&&<p className="tgen-failed-diagnosis-time">Testing Strict rules one at a time…</p>}
+   {!diagnosisBusy&&relaxation?.tested>0&&<p className="tgen-failed-diagnosis-time">The solver tested {relaxation.tested} Strict rules one at a time. Only these {relaxation.productive||0} free any classes{relaxation.timedOut?`; ${relaxation.timedOut} short solves timed out, so their effect is unknown`:''}. Hard rules are never offered.</p>}
+   {!diagnosisBusy&&!rules.length&&<p className="tgen-failed-diagnosis-time">{relaxation?.timedOut?'Some Strict rules could not be measured before the short-solve limit; the solver cannot conclude that no rule change helps. Review the data problems and try diagnosis again.':relaxation?.tested?'No rule change fixes this; it is a data or room problem.':'No relaxable rule was identified. Review the data problems below.'}</p>}
+   {data.map(item=><article className="tgen-failed-row" key={item.id}><div className="tgen-failed-copy"><strong>{item.title}</strong><small>{item.detail}{item.affectedCount?` Blocks ${item.affectedCount} classes.`:''}</small></div><div className="tgen-failed-action">{item.action==='room_plan'?<button type="button" className="tgen-btn" onClick={()=>onRoomPlan(item.suggestedRoomPlan||'all_assigned_rooms')}>Open room plan</button>:item.action==='rooms_labs'?<button type="button" className="tgen-btn" onClick={()=>onNavigate?.('Rooms and Labs')}>Open Rooms and Labs</button>:item.action==='rules_checks'?<button type="button" className="tgen-btn" onClick={()=>onNavigate?.('Rules and checks')}>Open Rules and checks</button>:<button type="button" className="tgen-btn" onClick={()=>onNavigate?.('HOD Assignment Sheets')}>Open HOD sheet</button>}</div></article>)}
+  </div>
+  <footer className="tgen-failed-footer"><div className="tgen-failed-options"><span className="tgen-failed-run-only">Changes apply to this run only</span><label><input type="checkbox" checked={saveDefault} onChange={event=>setSaveDefault(event.target.checked)}/> Save as default</label><button type="button" className="tgen-failed-link" onClick={()=>setShowUnplaced(open=>!open)}>Show {n} unplaced classes <ChevronDown size={14} className={showUnplaced?'open':''}/></button><button type="button" className="tgen-failed-link" onClick={copy}><Copy size={14}/>{copyNotice||'Copy details'}</button></div><div className="tgen-failed-buttons"><button type="button" className="tgen-btn" disabled={actionBusy||!(run.bestDraftId||run.id)} onClick={bestEffort}>Best effort instead</button><button type="button" className="tgen-btn primary" disabled={actionBusy} onClick={runAgain}>Run again</button></div></footer>
+  {actionError&&<p role="alert" className="tgen-failed-diagnosis-time">{actionError}</p>}
+  {showUnplaced&&<div className="tgen-failed-unplaced">{subjects.map(item=><div key={`${item.code}:${item.subject}`}><strong>{item.subject}{item.code?` (${item.code})`:''}</strong><span>{item.count} class{item.count===1?'':'es'} · {(item.sections||[]).join(', ')||'Section unavailable'}</span></div>)}</div>}
+  <small className="tgen-failed-diagnosis-time">Cause diagnosis took {Number(diagnosis.diagnosisMs)||0} ms. Solver stages took {(Number(run.elapsedMs)||0)/1000}s.</small>
+ </section>;
+}
 
 function formatPeriodTimes(yearSetting={}){
  const first=String(yearSetting.firstPeriodStart||'08:40'),len=Number(yearSetting.periodLength)||50,count=Number(yearSetting.periodsPerDay)||6,lunchAfter=Number(yearSetting.lunchAfter)||3,lunchDur=Number(yearSetting.lunchDuration)||50;
@@ -27,7 +63,10 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
  const [departments,setDepartments]=useState([]),[departmentId,setDepartmentId]=useState('');
  const [academicYear,setAcademicYear]=useState('2026-2027'),[term,setTerm]=useState('');
  const [contextData,setContextData]=useState({sections:[],batches:[],activeSemesters:{},availableAcademicYears:[],settings:[],roomPoolSettings:{room_count_rule:'all_assigned_rooms'},rooms:[]});
- const [selectedYears,setSelectedYears]=useState([]),[selectedSectionIds,setSelectedSectionIds]=useState([]);
+ const [selectedSectionIds,setSelectedSectionIds]=useState([]);
+ const {years:selectedYears,sectionIds:scopeSectionIds}=useMemo(()=>timetableScope(contextData.sections||[],selectedSectionIds),[contextData.sections,selectedSectionIds]);
+ const precheckRequest=useRef(null);
+ const contextRequest=useRef(0),previousContext=useRef(null);
  const effectiveTerm=term||contextData.term||'odd';
  const effectiveSemester=useMemo(()=>{
   const y0=selectedYears[0]||contextData.batches?.[0]?.yearOfStudy||1;
@@ -71,12 +110,14 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
 
  const loadContext=useCallback(async()=>{
   if(!departmentId)return;
+  const request=++contextRequest.current;
   try{
    const [ctxSettled,runsSettled,verSettled]=await Promise.allSettled([
     api.get('/timetable/generator-context',{params:{departmentId,academicYear,...(term?{term}:{})}}),
     api.get('/timetable/runs',{params:{departmentId,academicYear}}),
     api.get('/timetable/versions',{params:{departmentId,academicYear}})
    ]);
+   if(request!==contextRequest.current)return;
    if(ctxSettled.status!=='fulfilled'){
     setError(errMsg(ctxSettled.reason));
     return;
@@ -84,10 +125,17 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
    const ctx=ctxSettled.value.data;
    setRoomCountOverride('');
    if(!term&&ctx.term)setTerm(ctx.term);
+   const previous=previousContext.current;
    setContextData(ctx);
    const availYears=[...new Set((ctx.sections||[]).map(s=>Number(s.year_number)))].sort((a,b)=>a-b);
-   setSelectedYears(availYears);
-   setSelectedSectionIds((ctx.sections||[]).map(s=>String(s.id)));
+   setSelectedSectionIds(current=>{
+    if(previous?.departmentId===departmentId&&previous.academicYear===academicYear){
+     const keys=new Set(previous.sections.filter(section=>current.includes(String(section.id))).map(section=>`${section.year_number}:${section.section_name}`));
+     return (ctx.sections||[]).filter(section=>keys.has(`${section.year_number}:${section.section_name}`)).map(section=>String(section.id));
+    }
+    return (ctx.sections||[]).map(section=>String(section.id));
+   });
+   previousContext.current={departmentId,academicYear,sections:ctx.sections||[]};
    setPrecheck(null);
    if(ctx.settings?.[0]?.settings){
     const s0=ctx.settings[0].settings;
@@ -111,17 +159,23 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
  },[departmentId,academicYear,term]);
  useEffect(()=>{loadContext();},[loadContext]);
 
+ function changeScope(ids){
+  precheckRequest.current?.abort();setPrecheckBusy(false);setPrecheck(null);setError('');setSelectedSectionIds(ids);
+ }
  const runPrecheck=useCallback(async(roomCountRule=roomCountOverride)=>{
-  if(!departmentId||!selectedYears.length||!selectedSectionIds.length)return;
+  precheckRequest.current?.abort();
+  if(!departmentId||!selectedYears.length||!scopeSectionIds.length){setPrecheck(null);setPrecheckBusy(false);return;}
+  const controller=new AbortController();precheckRequest.current=controller;
   setPrecheckBusy(true);setError('');setPrecheck(null);
   try{
-   const {data}=await api.post('/timetable/precheck',{departmentId,academicYear,program:'B.Tech',term:effectiveTerm,semester:effectiveSemester,years:selectedYears,sectionIds:selectedSectionIds,...(roomCountRule?{roomCountRule}:{})});
-   setPrecheck(data.precheck);
-  }catch(e){setError(errMsg(e));}finally{setPrecheckBusy(false);}
- },[departmentId,academicYear,effectiveTerm,effectiveSemester,selectedYears,selectedSectionIds,roomCountOverride]);
+   const {data}=await api.post('/timetable/precheck',{departmentId,academicYear,program:'B.Tech',term:effectiveTerm,semester:effectiveSemester,years:selectedYears,sectionIds:scopeSectionIds,...(roomCountRule?{roomCountRule}:{})},{signal:controller.signal});
+   if(!controller.signal.aborted)setPrecheck(data.precheck);
+  }catch(e){if(!controller.signal.aborted)setError(errMsg(e));}finally{if(!controller.signal.aborted)setPrecheckBusy(false);}
+ },[departmentId,academicYear,effectiveTerm,effectiveSemester,selectedYears,scopeSectionIds,roomCountOverride]);
 
  useEffect(()=>{
-  if(view==='generate'&&selectedSectionIds.length)runPrecheck();
+  if(view==='generate')runPrecheck();
+  return()=>precheckRequest.current?.abort();
  },[view,runPrecheck]);
 
  const loadRunAndDraft=useCallback(async runId=>{
@@ -186,9 +240,10 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
  };
 
  const startGeneration=async()=>{
+  if(!scopeSectionIds.length||precheckBusy||!precheck?.ok)return;
   setBusy(true);setError('');setNotice('');
   try{
-   const {data}=await api.post('/timetable/runs',{departmentId,academicYear,program:'B.Tech',term:effectiveTerm,semester:effectiveSemester,years:selectedYears,sectionIds:selectedSectionIds,timeBudgetSeconds:timeBudget,startFromPublished,...(roomCountOverride?{roomCountRule:roomCountOverride}:{})});
+   const {data}=await api.post('/timetable/runs',{departmentId,academicYear,program:'B.Tech',term:effectiveTerm,semester:effectiveSemester,years:selectedYears,sectionIds:scopeSectionIds,timeBudgetSeconds:timeBudget,startFromPublished,...(roomCountOverride?{roomCountRule:roomCountOverride}:{})});
    setPrecheck(data.precheck);
    setActiveRunId(data.run.id);
    setActiveRun(data.run);
@@ -228,6 +283,39 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
    const {data}=await api.post(`/timetable/runs/${activeRunId}/best-effort`);
    setActiveRunId(data.run.id);setActiveRun(data.run);sessionStorage.setItem(ACTIVE_RUN_KEY,data.run.id);
   }catch(e){setError(errMsg(e));}finally{setBusy(false);}
+ };
+
+ const runAgain=async()=>{
+  if(!activeRunId)return;
+  setBusy(true);setError('');
+  try{
+   const {data}=await api.post(`/timetable/runs/${activeRunId}/rerun`,roomCountOverride?{roomCountRule:roomCountOverride}:{});
+   setActiveRunId(data.run.id);setActiveRun(data.run);setDraftState(null);sessionStorage.setItem(ACTIVE_RUN_KEY,data.run.id);
+  }catch(e){setError(errMsg(e));}finally{setBusy(false);}
+ };
+
+ const changeFailedRunRuleMode=async(ruleId,mode,saveAsDefault)=>{
+  if(!activeRunId)return;
+  setBusy(true);setError('');
+  try{
+   await api.post(`/timetable/runs/${activeRunId}/rule-mode`,{ruleId,mode,saveAsDefault});
+   const {data}=await api.get(`/timetable/runs/${activeRunId}`);
+   setActiveRun(data.run);
+  }catch(e){setError(errMsg(e));throw e;}finally{setBusy(false);}
+ };
+
+ const runFailedBestEffort=async()=>{
+  if(!activeRunId)return;
+  setBusy(true);setError('');
+  try{
+   const {data}=await api.post(`/timetable/runs/${activeRunId}/best-effort`);
+   setActiveRunId(data.run.id);setActiveRun(data.run);setDraftState(null);sessionStorage.setItem(ACTIVE_RUN_KEY,data.run.id);
+  }catch(e){setError(errMsg(e));}finally{setBusy(false);}
+ };
+
+ const runWithRoomPlan=rule=>{
+  setRoomCountOverride(rule);
+  document.getElementById('tgen-room-count-check')?.scrollIntoView({behavior:'smooth',block:'center'});
  };
 
  const switchRoomRuleAndRecheck=async rule=>{
@@ -378,28 +466,14 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
    </div>
 
    {(contextData.batches||[]).length>0&&<div className="tgen-batch-strip">
-    {(contextData.batches||[]).map(b=><div key={b.yearOfStudy} className={`tgen-batch-chip ${b.hasCourses?'ok':'warn'}`}>
+    {(contextData.batches||[]).map(b=><div key={b.yearOfStudy} className={`tgen-batch-chip ${selectedYears.includes(Number(b.yearOfStudy))?(b.hasCourses?'ok':'warn'):'unselected'}`}>
      <strong>{b.batchAcademicYear?`Batch ${b.batchAcademicYear}`:`Year ${ROMAN[b.yearOfStudy]||b.yearOfStudy}`}</strong>
      <span>→ Year {ROMAN[b.yearOfStudy]||b.yearOfStudy} · Sem {b.activeSemester}</span>
-     <small>{b.courseCount} courses · {b.sectionCount} sections</small>
+     {!selectedYears.includes(Number(b.yearOfStudy))&&<small>Not selected · </small>}<small>{b.courseCount} courses · {b.sectionCount} sections</small>
     </div>)}
    </div>}
 
-   <div style={{marginTop:12}}>
-    <strong style={{fontSize:13}}>Sections in scope ({selectedSectionIds.length} selected)</strong>
-    <div className="tgen-pills">
-     {(contextData.sections||[]).map(sec=>{
-      const id=String(sec.id),checked=selectedSectionIds.includes(id);
-      return <button type="button" key={id} className={`tgen-pill ${checked?'selected':''}`} onClick={()=>{
-       const next=checked?selectedSectionIds.filter(x=>x!==id):[...selectedSectionIds,id];
-       setSelectedSectionIds(next);
-       const nextYears=[...new Set((contextData.sections||[]).filter(s=>next.includes(String(s.id))).map(s=>Number(s.year_number)))];
-       setSelectedYears(nextYears);
-      }}>Year {ROMAN[sec.year_number]||sec.year_number} · {sec.section_name} (Sem {sec.activeSemester||sec.semester_number}{sec.batchAcademicYear?` · ${sec.batchAcademicYear}`:''})</button>;
-     })}
-     {!(contextData.sections||[]).length&&<span style={{fontSize:13,color:'#64748b'}}>No class sections match {academicYear} ({effectiveTerm} term).</span>}
-    </div>
-   </div>
+   <TimetableScopePicker sections={contextData.sections||[]} selectedIds={scopeSectionIds} onChange={changeScope} disabled={busy}/>
 
    {showGridSettings&&<div className="tgen-card" style={{marginTop:12,background:'#f8fafc'}}>
     <h3 style={{margin:'0 0 10px',fontSize:15}}>Time Grid Settings (applies to selected years)</h3>
@@ -422,8 +496,17 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
   {notice&&<div className="tgen-alert success tgen-no-print"><span>{notice}</span><button className="tgen-btn" onClick={()=>setNotice('')}>Dismiss</button></div>}
 
   {view==='generate'&&<>
-   {roomCount&&<section className="tgen-card">
+   {roomCount&&<section className="tgen-card" id="tgen-room-count-check">
     <h2 style={{margin:'0 0 8px',fontSize:16}}>Room Count Check ({roomCount.planLabel})</h2>
+    <label className="tgen-field" style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',margin:'8px 0'}}>
+     Room plan for this run
+     <select value={roomCountOverride||contextData.roomPoolSettings?.room_count_rule||'all_assigned_rooms'} onChange={event=>useRoomRuleForThisRun(event.target.value)} disabled={busy||precheckBusy}>
+      <option value="all_assigned_rooms">Use all assigned rooms</option>
+      <option value="n_minus_2">Enforce n - 2 rooms</option>
+      <option value="n_minus_3">Enforce n - 3 rooms</option>
+     </select>
+    </label>
+    {(roomCountOverride||contextData.roomPoolSettings?.room_count_rule)==='n_minus_2'&&Number(roomCount.classesCount)>2&&<p style={{margin:'4px 0 8px',fontSize:13,color:'#92400e'}}>This plan limits ordinary classes to {Number(roomCount.classesCount)-2} rooms at a time. Select "Use all assigned rooms" if those rooms are available for this timetable.</p>}
     <div className="tgen-room-stats">
      <div className="tgen-stat-box"><span>Classes (n)</span><strong>{roomCount.classesCount}</strong></div>
      <div className="tgen-stat-box"><span>Planned Rooms</span><strong>{roomCount.plannedRooms??roomCount.targetRooms}</strong></div>
@@ -442,7 +525,7 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
       <h2 style={{margin:0,fontSize:16}}>Pre-check Verification</h2>
       <p style={{margin:'2px 0 0',fontSize:13,color:'#64748b'}}>{precheck?`${precheck.blockingCount||0} blocking problem(s), ${precheck.warningCount||0} warning(s).`:selectedSectionIds.length?'Checking HOD sheet, rooms & labs, and rules...':'Select at least one active section above to run the pre-check.'}</p>
      </div>
-     <button type="button" className="tgen-btn" disabled={precheckBusy} onClick={()=>runPrecheck()}><RefreshCw size={15}/>Re-run Pre-check</button>
+     <button type="button" className="tgen-btn" disabled={precheckBusy||!scopeSectionIds.length} onClick={()=>runPrecheck()}><RefreshCw size={15}/>Re-run Pre-check</button>
     </div>
 
     {precheck&&<div className="tgen-precheck-grid">
@@ -477,11 +560,11 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
       </label>
       <label style={{display:'flex',alignItems:'center',gap:6,fontSize:13}}><input type="checkbox" checked={startFromPublished} onChange={e=>setStartFromPublished(e.target.checked)}/>Stay close to published timetable</label>
      </div>
-     <button type="button" className="tgen-btn primary" disabled={busy||precheckBusy||!precheck?.ok} onClick={startGeneration}><Play size={16}/>Generate Timetable</button>
+     <button type="button" className="tgen-btn primary" disabled={busy||precheckBusy||!scopeSectionIds.length||!precheck?.ok} onClick={startGeneration}><Play size={16}/>Generate Timetable</button>
     </div>
    </section>
 
-   {activeRun&&<section className="tgen-card">
+   {activeRun&&activeRun.status!=='failed'&&<section className="tgen-card">
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:10}}>
      <div>
       <h2 style={{margin:0,fontSize:16}}>Generation Run Status: {activeRun.status.toUpperCase()}</h2>
@@ -491,7 +574,7 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
      {(activeRun.status==='done'||(activeRun.status==='cancelled'&&activeRun.bestDraftId))&&<button type="button" className="tgen-btn primary" onClick={()=>setView('review')}><ShieldCheck size={15}/>Open Review & Assign Rooms</button>}
     </div>
 
-    {activeRun.status==='infeasible'&&<div style={{marginTop:14}}>
+    {false&&activeRun.status==='infeasible'&&<div style={{marginTop:14}}>
      <div className="tgen-alert error" style={{marginBottom:10}}>
       <div><strong>Strict rules clash together:</strong>{(activeRun.conflictingRules||activeRun.violations||[]).map((r,i)=><div key={i}>• {r.label||r.message}</div>)}</div>
      </div>
@@ -506,6 +589,7 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
      <button type="button" className="tgen-btn" style={{marginTop:8}} disabled={busy} onClick={runBestEffort}>Produce Best-Effort Timetable (keep rules report)</button>
     </div>}
    </section>}
+   {['failed','infeasible'].includes(activeRun?.status)&&<FailedRunCard run={activeRun} onRuleMode={changeFailedRunRuleMode} onRunAgain={runAgain} onBestEffort={runFailedBestEffort} onNavigate={onNavigate} onRoomPlan={runWithRoomPlan}/>}
   </>}
 
   {view==='review'&&draftState&&<>

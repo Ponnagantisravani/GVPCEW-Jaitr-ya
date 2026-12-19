@@ -33,3 +33,21 @@ output/*.apk
 
 output/
 
+
+# Environment files with credentials (examples stay tracked)
+backend/.env.branch
+.env.*
+!.env.example
+!.env.sample
+
+# Local scratch from solver patching and profiling
+solver/_backup_before_patch/
+solver/_merge/
+solver/_patch/
+solver/_zip_extract/
+solver/r[0-9]*.json
+solver/results.json
+/matches.txt
+/solver_files.txt
+/tree_filtered.txt
+/tree_git.txt

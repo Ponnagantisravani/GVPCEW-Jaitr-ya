@@ -1,7 +1,12 @@
 import {pool} from '../config/db.js';
 import {manageDepartmentScope,managementScope,sectionScope,teachingScope} from './portalScope.js';
 export function forbidden(message='This academic scope is not assigned to your account.') { return Object.assign(new Error(message),{status:403}); }
-export async function academicAccess(req,db=pool){
+export function academicAccess(req,db=pool){
+ req.academicAccessCache??=new Map();
+ if(!req.academicAccessCache.has(db))req.academicAccessCache.set(db,loadAcademicAccess(req,db));
+ return req.academicAccessCache.get(db);
+}
+async function loadAcademicAccess(req,db){
  const role=req.user.activeRole||req.user.role||(req.user.roles||[])[0];
  if(role==='admin')return {institutionWide:true,departmentIds:[]};
  if(role==='hod'){

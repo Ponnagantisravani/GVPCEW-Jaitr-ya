@@ -1,0 +1,538 @@
+{
+  "label": "before",
+  "database": "ep-twilight-bar-b4f6vv8f-pooler.c-6.us-east-2.aws.neon.tech",
+  "notes": "Read-only HTTP profile, one available account per role; no Labs GET because the original loader writes schema/data.",
+  "results": [
+    {
+      "role": "admin",
+      "page": "Dashboard",
+      "path": "/dashboard?role=admin",
+      "status": 200,
+      "queries": 6,
+      "ms": 4061.8,
+      "bytes": 78
+    },
+    {
+      "role": "admin",
+      "page": "Subjects",
+      "path": "/subjects",
+      "status": 200,
+      "queries": 2,
+      "ms": 582,
+      "bytes": 1231
+    },
+    {
+      "role": "admin",
+      "page": "Notices",
+      "path": "/notices",
+      "status": 200,
+      "queries": 2,
+      "ms": 586.1,
+      "bytes": 14
+    },
+    {
+      "role": "admin",
+      "page": "Events",
+      "path": "/events",
+      "status": 200,
+      "queries": 2,
+      "ms": 594.1,
+      "bytes": 13
+    },
+    {
+      "role": "admin",
+      "page": "Notifications",
+      "path": "/notifications",
+      "status": 200,
+      "queries": 2,
+      "ms": 597,
+      "bytes": 20
+    },
+    {
+      "role": "admin",
+      "page": "Timetable",
+      "path": "/timetable",
+      "status": 200,
+      "queries": 2,
+      "ms": 609.4,
+      "bytes": 16
+    },
+    {
+      "role": "admin",
+      "page": "Users",
+      "path": "/users",
+      "status": 200,
+      "queries": 2,
+      "ms": 612.2,
+      "bytes": 7683
+    },
+    {
+      "role": "admin",
+      "page": "Academic setup",
+      "path": "/management/catalog",
+      "status": 200,
+      "queries": 9,
+      "ms": 3970.8,
+      "bytes": 95406
+    },
+    {
+      "role": "admin",
+      "page": "Reports",
+      "path": "/management/reports",
+      "status": 200,
+      "queries": 2,
+      "ms": 575.3,
+      "bytes": 225
+    },
+    {
+      "role": "admin",
+      "page": "Student directory",
+      "path": "/students/directory",
+      "status": 403,
+      "queries": 1,
+      "ms": 300.6,
+      "bytes": 53
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Dashboard",
+      "path": "/dashboard?role=academic_coordinator",
+      "status": 200,
+      "queries": 6,
+      "ms": 1597.4,
+      "bytes": 78
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Subjects",
+      "path": "/subjects",
+      "status": 200,
+      "queries": 2,
+      "ms": 581.9,
+      "bytes": 1231
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Notices",
+      "path": "/notices",
+      "status": 200,
+      "queries": 2,
+      "ms": 587.9,
+      "bytes": 14
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Events",
+      "path": "/events",
+      "status": 200,
+      "queries": 2,
+      "ms": 592.1,
+      "bytes": 13
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Notifications",
+      "path": "/notifications",
+      "status": 200,
+      "queries": 2,
+      "ms": 575.9,
+      "bytes": 20
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Timetable",
+      "path": "/timetables/coordinator",
+      "status": 200,
+      "queries": 4,
+      "ms": 1168.4,
+      "bytes": 16
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Academic setup",
+      "path": "/management/catalog",
+      "status": 200,
+      "queries": 10,
+      "ms": 1423.5,
+      "bytes": 95406
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Reports",
+      "path": "/management/reports",
+      "status": 200,
+      "queries": 3,
+      "ms": 861.3,
+      "bytes": 225
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Assignment sheets",
+      "path": "/assignment-sheets",
+      "status": 200,
+      "queries": 4,
+      "ms": 1201.9,
+      "bytes": 188
+    },
+    {
+      "role": "academic_coordinator",
+      "page": "Coordinator inbox",
+      "path": "/hod/coordinator-submissions",
+      "status": 200,
+      "queries": 3,
+      "ms": 867.8,
+      "bytes": 18
+    },
+    {
+      "role": "hod",
+      "page": "Dashboard",
+      "path": "/dashboard?role=hod",
+      "status": 200,
+      "queries": 6,
+      "ms": 641.4,
+      "bytes": 78
+    },
+    {
+      "role": "hod",
+      "page": "Subjects",
+      "path": "/subjects",
+      "status": 200,
+      "queries": 2,
+      "ms": 598.3,
+      "bytes": 1231
+    },
+    {
+      "role": "hod",
+      "page": "Notices",
+      "path": "/notices",
+      "status": 200,
+      "queries": 2,
+      "ms": 606.6,
+      "bytes": 14
+    },
+    {
+      "role": "hod",
+      "page": "Events",
+      "path": "/events",
+      "status": 200,
+      "queries": 2,
+      "ms": 598.4,
+      "bytes": 13
+    },
+    {
+      "role": "hod",
+      "page": "Notifications",
+      "path": "/notifications",
+      "status": 200,
+      "queries": 2,
+      "ms": 578.8,
+      "bytes": 20
+    },
+    {
+      "role": "hod",
+      "page": "Timetable",
+      "path": "/timetable",
+      "status": 200,
+      "queries": 2,
+      "ms": 606.2,
+      "bytes": 16
+    },
+    {
+      "role": "hod",
+      "page": "Syllabus list",
+      "path": "/hod/structures",
+      "status": 200,
+      "queries": 3,
+      "ms": 980.8,
+      "bytes": 518
+    },
+    {
+      "role": "hod",
+      "page": "HOD catalog",
+      "path": "/hod/catalog",
+      "status": 200,
+      "queries": 5,
+      "ms": 919.9,
+      "bytes": 14459
+    },
+    {
+      "role": "hod",
+      "page": "Preference sheets",
+      "path": "/hod/sheets",
+      "status": 200,
+      "queries": 3,
+      "ms": 893.1,
+      "bytes": 13
+    },
+    {
+      "role": "hod",
+      "page": "HOD overview",
+      "path": "/hod/overview",
+      "status": 200,
+      "queries": 3,
+      "ms": 888.1,
+      "bytes": 90
+    },
+    {
+      "role": "faculty",
+      "page": "Dashboard",
+      "path": "/dashboard?role=faculty",
+      "status": 200,
+      "queries": 6,
+      "ms": 622.7,
+      "bytes": 75
+    },
+    {
+      "role": "faculty",
+      "page": "Subjects",
+      "path": "/subjects",
+      "status": 200,
+      "queries": 2,
+      "ms": 577.1,
+      "bytes": 15
+    },
+    {
+      "role": "faculty",
+      "page": "Notices",
+      "path": "/notices",
+      "status": 200,
+      "queries": 2,
+      "ms": 579,
+      "bytes": 14
+    },
+    {
+      "role": "faculty",
+      "page": "Events",
+      "path": "/events",
+      "status": 200,
+      "queries": 2,
+      "ms": 585.4,
+      "bytes": 13
+    },
+    {
+      "role": "faculty",
+      "page": "Notifications",
+      "path": "/notifications",
+      "status": 200,
+      "queries": 2,
+      "ms": 589.6,
+      "bytes": 20
+    },
+    {
+      "role": "faculty",
+      "page": "Timetable",
+      "path": "/timetables/faculty",
+      "status": 200,
+      "queries": 4,
+      "ms": 1147.3,
+      "bytes": 31
+    },
+    {
+      "role": "faculty",
+      "page": "Faculty workspace",
+      "path": "/faculty/workspace",
+      "status": 200,
+      "queries": 9,
+      "ms": 3625.1,
+      "bytes": 895
+    },
+    {
+      "role": "faculty",
+      "page": "Subject preferences",
+      "path": "/hod/faculty/preferences",
+      "status": 200,
+      "queries": 5,
+      "ms": 1395.5,
+      "bytes": 52
+    },
+    {
+      "role": "student",
+      "page": "Dashboard",
+      "path": "/dashboard?role=student",
+      "status": 200,
+      "queries": 6,
+      "ms": 631.5,
+      "bytes": 75
+    },
+    {
+      "role": "student",
+      "page": "Subjects",
+      "path": "/subjects",
+      "status": 200,
+      "queries": 2,
+      "ms": 589.8,
+      "bytes": 15
+    },
+    {
+      "role": "student",
+      "page": "Notices",
+      "path": "/notices",
+      "status": 200,
+      "queries": 2,
+      "ms": 585.5,
+      "bytes": 14
+    },
+    {
+      "role": "student",
+      "page": "Events",
+      "path": "/events",
+      "status": 200,
+      "queries": 2,
+      "ms": 584.3,
+      "bytes": 13
+    },
+    {
+      "role": "student",
+      "page": "Notifications",
+      "path": "/notifications",
+      "status": 200,
+      "queries": 2,
+      "ms": 586.3,
+      "bytes": 20
+    },
+    {
+      "role": "student",
+      "page": "Timetable",
+      "path": "/timetables/student",
+      "status": 500,
+      "queries": 4,
+      "ms": 1200.5,
+      "bytes": 419
+    },
+    {
+      "role": "student",
+      "page": "Student dashboard",
+      "path": "/students/dashboard",
+      "status": 403,
+      "queries": 1,
+      "ms": 282,
+      "bytes": 53
+    },
+    {
+      "role": "student",
+      "page": "Student profile",
+      "path": "/students/profile",
+      "status": 403,
+      "queries": 1,
+      "ms": 292,
+      "bytes": 53
+    },
+    {
+      "role": "student",
+      "page": "Student attendance",
+      "path": "/students/attendance",
+      "status": 403,
+      "queries": 1,
+      "ms": 294,
+      "bytes": 53
+    },
+    {
+      "role": "student",
+      "page": "Student marks",
+      "path": "/students/marks",
+      "status": 403,
+      "queries": 1,
+      "ms": 292.8,
+      "bytes": 53
+    },
+    {
+      "role": "student",
+      "page": "Student assignments",
+      "path": "/students/assignments",
+      "status": 403,
+      "queries": 1,
+      "ms": 280.1,
+      "bytes": 53
+    },
+    {
+      "role": "student",
+      "page": "Student leave-requests",
+      "path": "/students/leave-requests",
+      "status": 403,
+      "queries": 1,
+      "ms": 289.2,
+      "bytes": 53
+    },
+    {
+      "role": "student",
+      "page": "Student faculty",
+      "path": "/students/faculty",
+      "status": 403,
+      "queries": 1,
+      "ms": 299.7,
+      "bytes": 53
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Dashboard",
+      "path": "/dashboard?role=student_coordinator",
+      "status": 200,
+      "queries": 6,
+      "ms": 3239.9,
+      "bytes": 76
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Subjects",
+      "path": "/subjects",
+      "status": 200,
+      "queries": 2,
+      "ms": 544.5,
+      "bytes": 15
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Notices",
+      "path": "/notices",
+      "status": 200,
+      "queries": 2,
+      "ms": 551,
+      "bytes": 14
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Events",
+      "path": "/events",
+      "status": 200,
+      "queries": 2,
+      "ms": 534.3,
+      "bytes": 13
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Notifications",
+      "path": "/notifications",
+      "status": 200,
+      "queries": 2,
+      "ms": 551.6,
+      "bytes": 20
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Timetable",
+      "path": "/timetable",
+      "status": 200,
+      "queries": 2,
+      "ms": 565.8,
+      "bytes": 16
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Student dashboard",
+      "path": "/students/dashboard",
+      "status": 200,
+      "queries": 7,
+      "ms": 842.2,
+      "bytes": 83
+    },
+    {
+      "role": "student_coordinator",
+      "page": "Student profile",
+      "path": "/students/profile",
+      "status": 200,
+      "queries": 3,
+      "ms": 855.2,
+      "bytes": 464
+    }
+  ]
+}

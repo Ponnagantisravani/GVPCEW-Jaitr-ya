@@ -1,7 +1,7 @@
 -- Seed baseline college-wide timetable rules idempotently if absent.
 -- Coordinators can switch each rule between Strict, Preferred, and Ignored or adjust parameters.
 INSERT INTO timetable_rules (department_id, program, academic_year, year_of_study, semester, scope_type, scope_ref, rule_code, params, mode, weight, source, status, note)
-SELECT NULL, NULL, NULL, NULL, NULL, 'college', NULL, 'lab_start_slots', '{"starts":["8:40","12:00"]}'::jsonb, 'strict', 0, 'coordinator', 'active', 'Keeps 3-hour labs inside a half-day.'
+SELECT NULL, NULL, NULL, NULL, NULL, 'college', NULL, 'lab_start_slots', '{"starts":[1,4]}'::jsonb, 'strict', 0, 'coordinator', 'active', 'Keeps 3-hour labs inside a half-day.'
 WHERE NOT EXISTS (SELECT 1 FROM timetable_rules WHERE scope_type='college' AND department_id IS NULL AND rule_code='lab_start_slots');
 
 INSERT INTO timetable_rules (department_id, program, academic_year, year_of_study, semester, scope_type, scope_ref, rule_code, params, mode, weight, source, status, note)

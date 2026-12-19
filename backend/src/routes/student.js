@@ -7,12 +7,12 @@ import { validDate } from './faculty.js';
 export const studentRouter = Router();
 studentRouter.use(requireAuth, allowRoles('student','student_coordinator'));
 studentRouter.use(async (req,res,next)=>{
- try{const {rows}=await pool.query('select * from students where user_id=$1',[req.user.sub]);if(!rows[0])return res.status(404).json({message:'Student profile not found. Contact the administrator.'});req.student=rows[0];next();}catch(e){next(e);}
+ try{const {rows}=await pool.query('select id,user_id,roll_number,department_id,academic_section_id,section,section_label,full_name,active from students where user_id=$1',[req.user.sub]);if(!rows[0])return res.status(404).json({message:'Student profile not found. Contact the administrator.'});req.student=rows[0];next();}catch(e){next(e);}
 });
 const subjectScope=`exists(select 1 from ${effectiveFacultyAssignments} fa where fa.subject_id=su.id and fa.academic_section_id=$2 and fa.status='active')`;
 const assignmentScope=`a.academic_section_id=$2 and exists(select 1 from ${effectiveFacultyAssignments} fa where fa.subject_id=su.id and fa.faculty_id=a.faculty_id and fa.academic_section_id=$2 and fa.status='active')`;
 studentRouter.get('/faculty',async(req,res)=>{
- const {rows}=await pool.query(`select distinct f.id,coalesce(f.full_name,u.full_name) full_name,su.code,su.name subject from ${effectiveFacultyAssignments} t join faculty f on f.id=t.faculty_id left join users u on u.id=f.user_id join subjects su on su.id=t.subject_id where t.academic_section_id=$1 and t.status='active' order by lower(coalesce(f.full_name,u.full_name)),su.code`,[req.student.academic_section_id]);
+ const {rows}=await pool.query(`select distinct f.id,coalesce(f.full_name,u.full_name) full_name,lower(coalesce(f.full_name,u.full_name)) normalized_name,su.code,su.name subject from ${effectiveFacultyAssignments} t join faculty f on f.id=t.faculty_id left join users u on u.id=f.user_id join subjects su on su.id=t.subject_id where t.academic_section_id=$1 and t.status='active' order by lower(coalesce(f.full_name,u.full_name)),su.code`,[req.student.academic_section_id]);
  res.json({faculty:rows});
 });
 studentRouter.get('/profile',async(req,res)=>{

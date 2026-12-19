@@ -43,8 +43,8 @@ unified_timetable_slots as (
     coalesce((select string_agg(distinct c.room_code, ', ') from timetable_schedule_event_rooms er join classrooms c on c.id=er.classroom_id where er.event_id=e.id), '') as room_code,
     'generated'::text as source,
     v.published_at,
-    e.updated_at,
-    v.signed_document_name
+    v.updated_at as updated_at,
+    to_jsonb(v)->>'signed_document_name' as signed_document_name
   from timetable_schedule_events e
   join timetable_schedule_versions v on v.id=e.version_id
   join timetable_schedule_event_sections es on es.event_id=e.id

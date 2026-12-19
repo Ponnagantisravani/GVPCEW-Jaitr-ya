@@ -1,14 +1,15 @@
-# Deployment template only. The resource plan is paid; review it before deploying.
+# Deployment template only. API uses Render free; the optional solver remains paid.
 # Public HTTPS is required for phones using mobile data or different Wi-Fi.
 services:
   - type: web
     name: gvpcew-attendance-api
     runtime: docker
     dockerfilePath: ./backend/Dockerfile.backend
-    plan: 1c-2g
+    plan: free
     numInstances: 1
-    healthCheckPath: /api/health
-    preDeployCommand: node scripts/migrate-production.js
+    healthCheckPath: /health
+    # Free services do not run pre-deploy commands. Apply reviewed migration SQL
+    # manually in Neon SQL Editor on the branch used by DATABASE_URL.
     envVars:
       - key: NODE_ENV
         value: production
