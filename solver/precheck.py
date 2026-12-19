@@ -6,6 +6,7 @@ from collections import defaultdict
 from typing import Any
 
 from room_count import DAY_NAMES, evaluate_room_count
+from block_slots import period_segments, section_allowed_start_slots, section_settings
 
 
 def _section_capacity(section: dict[str, Any]) -> int:
@@ -28,6 +29,121 @@ def _section_capacity(section: dict[str, Any]) -> int:
     return max(0, len(days) * periods_per_day - len(excluded))
 
 
+def _active_lab_start_rules(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    return [
+        rule for rule in payload.get("ruleSnapshot", [])
+        if str(rule.get("evaluator_key") or rule.get("rule_code") or rule.get("code") or "") == "lab_start_slots"
+        and str(rule.get("mode") or "strict") != "ignored"
+        and str(rule.get("status") or "active") != "ignored"
+        and (rule.get("params") or {}).get("starts")
+    ]
+
+
+def _task_block_starts(
+    payload: dict[str, Any], task: dict[str, Any], sections: list[dict[str, Any]], day: int
+) -> set[int]:
+    length = int(task.get("periodCount", 1) or 1)
+    starts: set[int] | None = None
+    for section in sections:
+        current = set(section_allowed_start_slots(length, section, day, payload.get("years") or []))
+        if str(task.get("type", "")).lower() == "lab":
+            for rule in _active_lab_start_rules(payload):
+                current.intersection_update(section_allowed_start_slots(
+                    length, section, day, payload.get("years") or [], (rule.get("params") or {}).get("starts", [])
+                ))
+        starts = current if starts is None else starts.intersection(current)
+    return starts or set()
+
+
+def _block_start_issues(payload: dict[str, Any], classes: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    issues = []
+    for task in payload.get("tasks", []):
+        kind = str(task.get("type", "")).lower()
+        length = int(task.get("periodCount", 1) or 1)
+        if kind not in ("lab", "continuous") or length <= 1:
+            continue
+        sections = [classes.get(str(section_id)) for section_id in task.get("classIds", [])]
+        sections = [section for section in sections if section]
+        if not sections:
+            continue
+        days = set(int(day) for day in sections[0].get("days", [1, 2, 3, 4, 5, 6]))
+        for section in sections[1:]:
+            days.intersection_update(int(day) for day in section.get("days", [1, 2, 3, 4, 5, 6]))
+        if any(_task_block_starts(payload, task, sections, day) for day in days):
+            continue
+        segment_lengths = {}
+        for section in sections:
+            settings = section_settings(section, payload.get("years") or [])
+            lengths = sorted({len(segment) for day in days for segment in period_segments(settings, day)})
+            segment_lengths[str(section.get("name") or section.get("id"))] = lengths
+        lengths_text = "; ".join(f"{name}: {', '.join(map(str, values)) or 'none'}" for name, values in segment_lengths.items())
+        all_lengths = [length for values in segment_lengths.values() for length in values]
+        section_names = [str(section.get("name") or section.get("id")) for section in sections]
+        rule_note = " Also review Allowed lab starts in Rules and checks." if kind == "lab" and _active_lab_start_rules(payload) else ""
+        subject = str(task.get("subjectName") or task.get("subjectCode") or "Block")
+        if not all_lengths or max(all_lengths) < length:
+            reason = f"no single segment is long enough for its {length}-period block"
+        elif rule_note:
+            reason = f"no configured Allowed lab starts slot fits its {length}-period block"
+        else:
+            reason = f"no common working segment fits its {length}-period block"
+        issues.append({
+            "ok": False,
+            "subjectName": subject,
+            "sectionNames": section_names,
+            "blockLength": length,
+            "segmentLengths": segment_lengths,
+            "message": (
+                f"{subject} for Section{'s' if len(section_names) != 1 else ''} {', '.join(section_names)} "
+                f"needs {length} consecutive periods, but {reason}. "
+                f"Segment lengths: {lengths_text}. Change periods per day, lunch position, or excluded break slots "
+                f"in the timetable grid settings.{rule_note}"
+            ),
+        })
+    return issues
+
+
+def _lab_start_capacity_issue(payload: dict[str, Any], classes: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    lab_tasks = [
+        task for task in payload.get("tasks", [])
+        if str(task.get("type", "")).lower() == "lab" and not task.get("electiveBlockId")
+    ]
+    if not lab_tasks:
+        return None
+    start_rules = _active_lab_start_rules(payload)
+    if not start_rules:
+        return None
+    lab_limit = min((int((rule.get("params") or {}).get("max", 100)) for rule in payload.get("ruleSnapshot", [])
+                     if (rule.get("rule_code") or rule.get("code")) == "max_sections_in_labs"
+                     and rule.get("mode", "strict") == "strict"), default=100)
+    possible_day_starts: set[tuple[int, int]] = set()
+    no_valid_start = []
+    for task in lab_tasks:
+        sections = [classes.get(str(section_id)) for section_id in task.get("classIds", [])]
+        sections = [section for section in sections if section]
+        if not sections:
+            continue
+        length = int(task.get("periodCount", 3) or 3)
+        days = set(int(day) for day in sections[0].get("days", [1, 2, 3, 4, 5, 6]))
+        for section in sections[1:]:
+            days.intersection_update(int(day) for day in section.get("days", [1, 2, 3, 4, 5, 6]))
+        for day in days:
+            valid_starts = _task_block_starts(payload, task, sections, day)
+            possible_day_starts.update((day, period) for period in valid_starts)
+        if not any(_task_block_starts(payload, task, sections, day) for day in days):
+            no_valid_start.append(str(task.get("subjectName") or task.get("subjectCode") or "Lab"))
+    capacity = len(possible_day_starts) * max(0, lab_limit)
+    if no_valid_start:
+        return None  # Detailed lab/continuous segment errors are emitted by block-start pre-check.
+    if len(lab_tasks) > capacity:
+        allowed = sorted({period for _, period in possible_day_starts})
+        return {
+            "ok": False,
+            "message": f"The current lab-start rules allow at most {capacity} lab blocks for this week, but {len(lab_tasks)} are assigned. Valid 1-based start periods include {', '.join(map(str, allowed))}. Review Allowed lab starts and Maximum sections in labs in Rules and checks.",
+        }
+    return None
+
+
 def precheck(payload: dict[str, Any]) -> dict[str, Any]:
     started = time.monotonic()
     classes = {str(row.get("id")): row for row in payload.get("classes", [])}
@@ -48,6 +164,7 @@ def precheck(payload: dict[str, Any]) -> dict[str, Any]:
     subjects_without_teachers = []
     lab_setup_gaps = []
     lab_room_issues = []
+    lab_start_issues = []
     teacher_load = defaultdict(int)
     first_hour_demand = defaultdict(int)
     teacher_rule_issues = []
@@ -295,7 +412,8 @@ def precheck(payload: dict[str, Any]) -> dict[str, Any]:
                 else f"{tname} is assigned {load} periods but has only {effective_avail} available slots." if over_avail
                 else f"{tname} has {first_hour_demand[teacher_id]} fixed first-hour classes, exceeding limit {first_limit}."
             )
-            teacher_rule_issues.append({"teacherId": teacher_id, "teacher": tname, "ok": False, "message": msg})
+            teacher_rule_issues.append({"teacherId": teacher_id, "teacher": tname, "ok": False, "message": msg,
+                                        "kind": "over_week" if over_week else ("over_avail" if over_avail else "over_first")})
         teacher_rows.append({
             "teacherId": teacher_id,
             "teacher": tname,
@@ -424,6 +542,10 @@ def precheck(payload: dict[str, Any]) -> dict[str, Any]:
         if len(simultaneous)>1:
             name=teacher_by_id.get(teacher_id,{}).get("name",teacher_id)
             elective_block_issues.append({"ok":False,"message":f"{name} is assigned to multiple elective blocks that must run at the same time."})
+    lab_start_issue = _lab_start_capacity_issue(payload, classes)
+    if lab_start_issue:
+        lab_start_issues.append(lab_start_issue)
+    block_start_issues = _block_start_issues(payload, classes)
     for row in payload.get("legacyElectiveRows",[]):
         elective_block_issues.append({"ok":False,"warning":True,"message":f"Legacy elective {row.get('name') or row.get('code') or 'row'} is not in a block. Move it into an elective block in HOD Assignment Sheets."})
 
@@ -467,6 +589,24 @@ def precheck(payload: dict[str, Any]) -> dict[str, Any]:
             "items": [x for x in lab_rows if not x["ok"]] + lab_room_issues + [x for x in lab_rows if x["ok"]],
         },
         {
+            "code": "block_start_fit",
+            "title": "Labs and continuous blocks fit timetable segments",
+            "severity": "error",
+            "fixStep": "Generate Timetable",
+            "fixLabel": "Review grid settings",
+            "ok": not block_start_issues,
+            "items": block_start_issues,
+        },
+        {
+            "code": "lab_start_capacity",
+            "title": "Lab start times fit the timetable grid",
+            "severity": "error",
+            "fixStep": "Rules and checks",
+            "fixLabel": "Fix allowed lab starts",
+            "ok": not lab_start_issues,
+            "items": lab_start_issues,
+        },
+        {
             "code": "elective_alignment",
             "title": "Elective consistency across sections",
             "severity": "error",
@@ -487,14 +627,16 @@ def precheck(payload: dict[str, Any]) -> dict[str, Any]:
         {
             "code": "room_count_rule",
             "title": f"Room count rule ({room_eval['planLabel']})",
-            "severity": "warning",
+            # A reduced room count is a configurable rule and is relaxed by
+            # the solver. Only insufficient physical room inventory blocks.
+            "severity": "error" if not room_eval.get("physicalOk", True) else "warning",
             "fixStep": "Rooms and Labs",
             "fixTab": "rooms",
             "fixLabel": "Adjust assigned rooms",
-            "ok": True,
+            "ok": room_eval.get("physicalOk", room_eval["ok"]),
             "summary": room_eval,
             "remedies": room_eval["remedies"],
-            "items": [{"ok": True, "message": room_eval["warning"] or room_eval["message"], "warning": True}],
+            "items": [{"ok": room_eval.get("physicalOk", room_eval["ok"]), "message": room_eval["warning"] or room_eval["message"], "warning": room_eval.get("physicalOk", room_eval["ok"])}],
         },
         {
             "code": "teacher_load",

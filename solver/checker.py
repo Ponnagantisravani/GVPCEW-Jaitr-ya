@@ -7,7 +7,8 @@ from collections import defaultdict
 from copy import deepcopy
 from typing import Any
 
-from room_count import DAY_NAMES, evaluate_room_count, extract_half_days
+from room_count import DAY_NAMES, evaluate_room_count, extract_half_days, needs_classroom
+from block_slots import allowed_start_slots, period_from_start_token, period_segments, section_settings
 
 
 def _slot_set(raw: Any) -> set[tuple[int, int]]:
@@ -31,13 +32,14 @@ def _teacher_available_slots(teacher: dict[str, Any], classes: dict[str, dict[st
     windows: set[tuple[int, int]] = set()
     days = {int(d) for d in teacher.get("days", [1, 2, 3, 4, 5, 6])}
     max_p = max((int(c.get("periodsPerDay", 6)) for c in classes.values()), default=6)
+    lunch_after = min((int(c.get("lunchAfter", 3) or 3) for c in classes.values()), default=3)
     preset = str(teacher.get("preset", "any"))
     unavail = _slot_set(teacher.get("unavailableSlots"))
     for d in days:
         for p in range(1, max_p + 1):
-            if preset == "mornings" and p > 3:
+            if preset == "mornings" and p > lunch_after:
                 continue
-            if preset == "afternoons" and p <= 3:
+            if preset == "afternoons" and p <= lunch_after:
                 continue
             if (d, p) not in unavail:
                 windows.add((d, p))
@@ -70,6 +72,14 @@ def check_schedule(
     rooms_by_id = {str(r["id"]): r for r in payload.get("rooms", [])}
     tasks = list(payload.get("tasks", []))
     task_by_key = {str(t.get("key", "")): t for t in tasks}
+    years = payload.get("years") or []
+    active_lab_start_rules = [
+        rule for rule in payload.get("ruleSnapshot") or []
+        if str(rule.get("evaluator_key") or rule.get("rule_code") or "") == "lab_start_slots"
+        and str(rule.get("mode") or "strict") != "ignored"
+        and str(rule.get("status") or "active") != "ignored"
+        and (rule.get("params") or {}).get("starts")
+    ]
 
     hard: list[dict[str, Any]] = []
     strict_met: list[dict[str, Any]] = []
@@ -124,7 +134,6 @@ def check_schedule(
                 continue
             allowed_days = {int(d) for d in cls.get("days", [1, 2, 3, 4, 5, 6])}
             max_p = int(cls.get("periodsPerDay", 6))
-            lunch = int(cls.get("lunchAfter", 3))
             if day not in allowed_days or start < 1 or start + length - 1 > max_p:
                 hard.append({
                     "code": "outside_time_grid",
@@ -132,19 +141,13 @@ def check_schedule(
                     "message": f"{ev.get('subjectName') or key} on Day {day} P{start}–{start+length-1} falls outside {cls.get('name', cid)}'s working schedule.",
                     "taskKeys": [key],
                 })
-            if length > 1 and not ((start <= lunch and start + length - 1 <= lunch) or start > lunch):
-                hard.append({
-                    "code": "lab_continuous",
-                    "label": "Continuous block cannot cross lunch",
-                    "message": f"{ev.get('subjectName') or key} crosses the lunch break after period {lunch}.",
-                    "taskKeys": [key],
-                })
             if kind == "lab":
-                if length != 3 or start not in (1, lunch + 1):
+                declared = int(task_by_key.get(key, {}).get("periodCount") or length)
+                if length != declared or length < 2:
                     hard.append({
                         "code": "lab_continuous",
-                        "label": "Labs occupy one 3-period half-day block",
-                        "message": f"Lab {ev.get('subjectName') or key} at Day {day} P{start} must be a 3-period block starting at Period 1 or Period {lunch + 1}.",
+                        "label": "Labs occupy one continuous block",
+                        "message": f"{ev.get('subjectName') or key} in {cls.get('name', cid)} is placed for {length} period(s) but its lab block is {declared}. Correct the lab duration in the HOD assignment sheet.",
                         "taskKeys": [key],
                     })
                 section_labs_day[(cid, day)].append(ev)
@@ -169,9 +172,35 @@ def check_schedule(
                 section_slots[(cid, day, p)].append(ev)
                 # Track half-day classroom requirement.
                 task_meta = task_by_key.get(key, {})
-                outside = kind == "lab" or bool(ev.get("outsideClassroom") or task_meta.get("outsideClassroom"))
+                outside = not needs_classroom({**task_meta, **{"type": kind}, "outsideClassroom": ev.get("outsideClassroom") or task_meta.get("outsideClassroom")})
                 if not outside:
                     section_needs_room_by_period[(day, p)].add(cid)
+
+        if kind in ("lab", "continuous") and length > 1:
+            section_starts: list[tuple[str, set[int], list[int]]] = []
+            for cid in cids:
+                section = classes.get(cid)
+                if not section:
+                    continue
+                settings = section_settings(section, years)
+                segments = period_segments(settings, day)
+                starts = set(allowed_start_slots(length, segments))
+                section_starts.append((
+                    str(section.get("name", cid)),
+                    starts,
+                    sorted({len(segment) for segment in segments}),
+                ))
+            common_starts = set.intersection(*(starts for _, starts, _ in section_starts)) if section_starts else set()
+            if start not in common_starts:
+                details = ", ".join(
+                    f"{name}: {lengths or 'none'}" for name, _, lengths in section_starts
+                ) or "no configured working segments"
+                hard.append({
+                    "code": "block_start_slot",
+                    "label": "Block fits inside one timetable segment",
+                    "message": f"{ev.get('subjectName') or key} ({length} periods) in {', '.join(name for name, _, _ in section_starts) or 'the selected section'} starts at P{start}, but its full block does not fit inside one working segment. Segment lengths: {details}. Change periods per day, lunch position, or excluded break slots in the timetable grid settings.",
+                    "taskKeys": [key],
+                })
 
         for tid in all_staff:
             teacher_daily[(tid, day)].append(ev)
@@ -380,6 +409,7 @@ def check_schedule(
         scope_ref = str(rule.get("scope_ref") or "")
         title = str(rule.get("title") or code)
         violation_msg: str | None = None
+        violation_meta: dict[str, Any] = {}
 
         if code == "never_first_hour" and scope_ref:
             hits = [ev for ev in events if scope_ref in [str(x) for x in (ev.get("teacherIds") or []) + (ev.get("secondPersonIds") or [])] and int(ev.get("period", 0)) == 1]
@@ -444,31 +474,46 @@ def check_schedule(
                     if violation_msg:
                         break
         elif code == "lab_start_slots" and params.get("starts"):
-            def _to_period_chk(tok: Any) -> int | None:
-                s_tok = str(tok).strip()
-                if s_tok.isdigit():
-                    return int(s_tok)
-                years_cfg = payload.get("years") or []
-                if ":" in s_tok and years_cfg:
-                    y0 = years_cfg[0]
-                    first = str(y0.get("firstPeriodStart", "08:40"))
-                    plen = int(y0.get("periodLength", 50) or 50)
-                    la = int(y0.get("lunchAfter", 3) or 3)
-                    ldur = int(y0.get("lunchDuration", 50) or 50)
-                    fh, fm = [int(x) for x in first.split(":")[:2]]
-                    th, tm = [int(x) for x in s_tok.split(":")[:2]]
-                    target_min = th * 60 + tm
-                    base = fh * 60 + fm
-                    for p in range(1, int(y0.get("periodsPerDay", 6) or 6) + 1):
-                        st = base + (p - 1) * plen + (ldur if p > la else 0)
-                        if abs(st - target_min) <= 5:
-                            return p
-                return None
-            allowed_starts = {p for s in params.get("starts", []) for p in [_to_period_chk(s)] if p is not None}
-            if allowed_starts:
-                bad_lab = next((e for e in events if str(e.get("type", "")).lower() == "lab" and int(e.get("period", 0)) not in allowed_starts), None)
-                if bad_lab:
-                    violation_msg = f"{bad_lab.get('subjectName', 'A lab')} starts at Period {bad_lab.get('period')}, outside allowed start slots."
+            for event in events:
+                if str(event.get("type", "")).lower() != "lab":
+                    continue
+                sections = [classes.get(str(cid)) for cid in event.get("classIds", [])]
+                sections = [section for section in sections if section]
+                permitted = None
+                for section in sections:
+                    settings = section_settings(section, years)
+                    segments = period_segments(settings, int(event.get("day", 0)))
+                    configured = {
+                        period for token in (params or {}).get("starts", [])
+                        if (period := period_from_start_token(token, settings)) is not None
+                    }
+                    starts_for_section = set(allowed_start_slots(int(event.get("periodCount", 1)), segments, configured))
+                    permitted = starts_for_section if permitted is None else permitted.intersection(starts_for_section)
+                if permitted is not None and int(event.get("period", 0)) not in permitted:
+                    section_names = ", ".join(str(section.get("name") or section.get("id")) for section in sections)
+                    course_name = event.get("subjectName") or event.get("subjectCode") or key
+                    reason = (
+                        f"{course_name} in {section_names or 'the selected section'} "
+                        f"({int(event.get('periodCount', 1))} periods) starts at P{event.get('period')}, "
+                        f"outside the allowed lab starts for rule {title}. Change Allowed lab starts "
+                        "in Rules and checks, or adjust lunch and break settings in Timetable Settings."
+                    )
+                    violation_msg = (
+                        reason
+                    )
+                    task = task_by_key.get(key, {})
+                    violation_meta = {
+                        "ruleId": rid,
+                        "ruleCode": code,
+                        "ruleLabel": title,
+                        "subjectName": event.get("subjectName") or task.get("subjectName"),
+                        "subjectCode": event.get("subjectCode") or task.get("subjectCode"),
+                        "sectionNames": [section.get("name") or section.get("id") for section in sections],
+                        "reason": reason,
+                        "settingLabel": "Allowed lab starts in Rules and checks, or lunch and break settings in Timetable Settings",
+                        "taskKeys": [key]
+                    }
+                    break
         elif code == "max_sections_in_labs":
             mx = int(params.get("max", 100))
             max_p = max((int(c.get("periodsPerDay", 6)) for c in classes.values()), default=6)
@@ -526,8 +571,8 @@ def check_schedule(
                     break
 
         if violation_msg:
-            if mode == "strict":
-                hard.append({"ruleId": rid, "code": code, "label": title, "message": violation_msg, "taskKeys": []})
+            if mode == "strict" or code == "lab_start_slots":
+                hard.append({**violation_meta, "ruleId": rid, "code": code, "label": title, "message": violation_msg, "taskKeys": violation_meta.get("taskKeys", [])})
             else:
                 preferred_broken.append({"ruleId": rid, "code": code, "label": title, "reason": violation_msg})
         else:

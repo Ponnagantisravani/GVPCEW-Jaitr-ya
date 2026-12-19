@@ -35,8 +35,12 @@ def fixture():
     teachers = [{"id": f"T{i}", "name": f"Faculty {i}", "days": [1, 2, 3, 4, 5, 6],
                  "availableSlots": [[d, p] for d in range(1, 7) for p in range(1, 8)],
                  "maxPerDay": 7, "maxPerWeek": 24, "firstPeriodLimit": 3} for i in range(1, 71)]
-    rooms = [{"id": f"R{i}", "active": True} for i in range(1, 12)]
-    labs = [{"id": f"L{i}", "active": True, "years": [2, 3, 4], "roomIds": [f"LR{i}A", f"LR{i}B"]} for i in range(1, 4)]
+    rooms = ([{"id": f"R{i}", "active": True, "type": "classroom",
+               "year": [2, 3, 4][(i - 1) % 3]} for i in range(1, 12)]
+             + [{"id": f"LR{i}{side}", "active": True, "type": "lab", "capacity": 70}
+                for i in range(1, 4) for side in ("A", "B")])
+    lab_groups = [[f"LR{i}A", f"LR{i}B"] for i in range(1, 4)]
+    labs = [{"id": f"L{i}", "active": True, "years": [2, 3, 4], "roomIds": lab_groups[i - 1]} for i in range(1, 4)]
     tasks = []
     teacher = 1
     for cls in classes:
@@ -48,7 +52,8 @@ def fixture():
             teacher += 1
         tasks.append({"key": f"{cls['id']}:LAB", "classIds": [cls["id"]], "subjectId": f"LAB-{cls['id']}",
                       "subjectName": "CSE Lab", "teacherIds": [f"T{teacher}"], "secondPersonOptions": [f"T{teacher+1}"],
-                      "periodCount": 3, "type": "lab"})
+                      "periodCount": 3, "type": "lab", "roomIds": [room for group in lab_groups for room in group],
+                      "roomGroups": lab_groups, "batchSize": 60})
         teacher += 2
     year4_sections=[x["id"] for x in classes if x["year"] == 4]
     for option in ("AI", "CLOUD"):
@@ -65,6 +70,9 @@ def fixture():
             "teachers": teachers, "rooms": rooms, "secondPersons": [], "labVenues": labs,
             "electiveBlocks": [{"key":"Y4-PE","groups":[t["key"] for t in tasks if t.get("alignmentKey")=="elective:Y4-PE:0"]}], "lockedCells": [], "fixedEvents": [], "previous": [],
             "weights": {"firstPeriodFairness": 2, "sameSubjectPerDay": 2, "stability": 1},
+            "ruleSnapshot": [{"id": "LAB-START", "rule_code": "lab_start_slots",
+                              "evaluator_key": "lab_start_slots", "title": "Allowed lab starts",
+                              "mode": "strict", "params": {"starts": [1, 4]}}],
             "timeLimitSeconds": 30, "randomSeed": 42}
 
 
@@ -72,7 +80,7 @@ def main():
     check("health endpoint", request("/health").get("status") == "ok")
     payload = fixture()
     result = request("/solve", payload)
-    check("14 classes, 11 rooms, 3 lab venues seeded", len(payload["classes"]) == 14 and len(payload["rooms"]) == 11 and len(payload["labVenues"]) == 3)
+    check("14 classes, 11 classrooms, 3 paired lab venues seeded", len(payload["classes"]) == 14 and sum(r.get("type") == "classroom" for r in payload["rooms"]) == 11 and len(payload["labVenues"]) == 3)
     check("feasible solution returned", result.get("status") == "feasible", result.get("explanation", ""))
     events = result["events"]
     check("weekly periods met", len(events) == len(payload["tasks"]) and len({e["key"] for e in events}) == len(payload["tasks"]))
@@ -110,20 +118,27 @@ def main():
           len(room_use) == len(set(room_use)))
     check("rooms available in every half-day", len(payload["rooms"]) >= 14 - 3)
 
-    too_few = {"classes": [{"id": "A", "days": [1], "periodsPerDay": 2}],
-               "tasks": [{"key": "a", "classIds": ["A"], "teacherIds": ["X"], "periodCount": 1},
-                         {"key": "b", "classIds": ["A"], "teacherIds": ["X"], "periodCount": 1}],
+    too_few = {"classes": [{"id": "A", "name": "Year I A", "days": [1], "periodsPerDay": 2}],
+               "tasks": [{"key": "a", "subjectName": "Mathematics", "classIds": ["A"], "teacherIds": ["X"], "periodCount": 1},
+                         {"key": "b", "subjectName": "Physics", "classIds": ["A"], "teacherIds": ["X"], "periodCount": 1}],
                "teachers": [{"id": "X", "name": "Teacher X", "availableSlots": [[1, 1]], "maxPerWeek": 5, "firstPeriodLimit": 5}],
                "timeLimitSeconds": 2, "randomSeed": 42}
     short = request("/solve", too_few)
-    check("too few teacher slots gives a readable explanation", short["status"] == "infeasible" and "available period slots" in short.get("explanation", "").lower(),short.get("explanation", ""))
-    first = {"classes": [{"id": "A", "days": [1], "periodsPerDay": 2}],
-             "tasks": [{"key": "a", "classIds": ["A"], "teacherIds": ["X"], "periodCount": 1, "fixedPeriod": 1},
-                       {"key": "b", "classIds": ["A"], "teacherIds": ["X"], "periodCount": 1, "fixedPeriod": 1}],
+    issues = short.get("notPlaced") or []
+    check("too few teacher slots returns the affected course, section, and reason",
+          short["status"] == "feasible" and bool(issues)
+          and all(item.get("subjectName") and item.get("sectionNames") and item.get("reason") for item in issues),
+          issues[0].get("reason", "") if issues else short.get("explanation", ""))
+    first = {"classes": [{"id": "A", "name": "Year I A", "days": [1], "periodsPerDay": 2}],
+             "tasks": [{"key": "a", "subjectName": "Subject A", "classIds": ["A"], "teacherIds": ["X"], "periodCount": 1, "fixedPeriod": 1},
+                       {"key": "b", "subjectName": "Subject B", "classIds": ["A"], "teacherIds": ["X"], "periodCount": 1, "fixedPeriod": 1}],
              "teachers": [{"id": "X", "name": "Teacher X", "availableSlots": [[1, 1], [1, 2]], "maxPerWeek": 5, "firstPeriodLimit": 1}],
              "timeLimitSeconds": 2, "randomSeed": 42}
     impossible = request("/solve", first)
-    check("impossible first-period limit gives a readable explanation", impossible["status"] == "infeasible" and "first periods" in impossible.get("explanation", ""))
+    placement_issues = impossible.get("notPlaced") or []
+    check("conflicting fixed placements name the affected class and reason",
+          bool(placement_issues) and all(item.get("subjectName") and item.get("sectionNames") and item.get("reason") for item in placement_issues),
+          placement_issues[0].get("reason", "") if placement_issues else impossible.get("explanation", ""))
     few_rooms={"classes":[{"id":"A","days":[1],"periodsPerDay":2},{"id":"B","days":[1],"periodsPerDay":2}],
       "tasks":[{"key":"a","classIds":["A"],"teacherIds":["X"],"periodCount":1,"fixedPeriod":1,"fixedDay":1,"roomIds":["R1"]},
                {"key":"b","classIds":["B"],"teacherIds":["Y"],"periodCount":1,"fixedPeriod":1,"fixedDay":1,"roomIds":["R1"]}],
