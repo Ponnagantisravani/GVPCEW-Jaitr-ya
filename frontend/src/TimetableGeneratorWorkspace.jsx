@@ -281,9 +281,9 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
   if(!activeRunId)return;
   setBusy(true);setError('');
   try{
-   await api.post(`/timetable/runs/${activeRunId}/rule-mode`,{ruleId,mode,saveAsDefault});
-   const {data}=await api.get(`/timetable/runs/${activeRunId}`);
-   setActiveRun(data.run);
+   const {data}=await api.post(`/timetable/runs/${activeRunId}/rule-mode`,{ruleId,mode,saveAsDefault});
+   if(data?.run){setActiveRun(data.run);}
+   else{const res=await api.get(`/timetable/runs/${activeRunId}`);setActiveRun(res.data.run);}
   }catch(e){setError(errMsg(e));throw e;}finally{setBusy(false);}
  };
 
@@ -297,9 +297,9 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
   if(!activeRunId)return;
   setBusy(true);setError('');
   try{
-   await api.post(`/timetable/runs/${activeRunId}/apply-fix`,payload);
-   const {data}=await api.get(`/timetable/runs/${activeRunId}`);
-   setActiveRun(data.run);
+   const {data}=await api.post(`/timetable/runs/${activeRunId}/apply-fix`,payload);
+   if(data?.run){setActiveRun(data.run);}
+   else{const res=await api.get(`/timetable/runs/${activeRunId}`);setActiveRun(res.data.run);}
   }catch(e){setError(errMsg(e));throw e;}finally{setBusy(false);}
  };
 
@@ -307,9 +307,9 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
   if(!activeRunId)return;
   setBusy(true);setError('');
   try{
-   await api.post(`/timetable/runs/${activeRunId}/reset-fixes`,{rowId});
-   const {data}=await api.get(`/timetable/runs/${activeRunId}`);
-   setActiveRun(data.run);
+   const {data}=await api.post(`/timetable/runs/${activeRunId}/reset-fixes`,{rowId});
+   if(data?.run){setActiveRun(data.run);}
+   else{const res=await api.get(`/timetable/runs/${activeRunId}`);setActiveRun(res.data.run);}
   }catch(e){setError(errMsg(e));throw e;}finally{setBusy(false);}
  };
 

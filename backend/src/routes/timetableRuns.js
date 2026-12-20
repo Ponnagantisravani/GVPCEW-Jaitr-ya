@@ -662,10 +662,11 @@ timetableRunsRouter.post('/runs/:id/rule-mode',async(req,res)=>{
    snapshot.runOverrides=snapshot.runOverrides.filter(item=>String(item.ruleId)!==String(ruleId));
   }
   const savedScope={...(run.scope||{}),...(saveAsDefault&&['room-plan','room_count_rule'].includes(String(ruleId))?{roomCountRule:snapshot.roomCountRule}:{})};
-  await db.query('update timetable_runs set input_snapshot=$2::jsonb,rule_snapshot=$3::jsonb,scope=$4::jsonb,updated_at=now() where id=$1',[run.id,JSON.stringify(snapshot),JSON.stringify(snapshot.ruleSnapshot||[]),JSON.stringify(savedScope)]);
+  const updated=(await db.query('update timetable_runs set input_snapshot=$2::jsonb,rule_snapshot=$3::jsonb,scope=$4::jsonb,updated_at=now() where id=$1 returning *',[run.id,JSON.stringify(snapshot),JSON.stringify(snapshot.ruleSnapshot||[]),JSON.stringify(savedScope)])).rows[0];
   await db.query('commit');
+  const updatedRun=mapRun({...updated,department_name:run.department_name,run_number:run.run_number});
+  return res.json({savedAsDefault:Boolean(saveAsDefault),mode,runOverrides:snapshot.runOverrides||[],run:updatedRun});
  }catch(error){await db.query('rollback');throw error;}finally{db.release();}
- res.json({savedAsDefault:Boolean(saveAsDefault),mode,runOverrides:snapshot.runOverrides||[]});
 });
 
 timetableRunsRouter.post('/runs/:id/measure-rule-mode',async(req,res)=>{
@@ -805,18 +806,19 @@ timetableRunsRouter.post('/runs/:id/apply-fix',async(req,res)=>{
    }
   }
   const savedScope={...(run.scope||{}),...(fix.kind==='add_classroom'&&(fix.useAllAssignedRooms||String(fix.roomId)==='all_assigned_rooms')?{roomCountRule:'all_assigned_rooms'}:{})};
-  await db.query('update timetable_runs set input_snapshot=$2::jsonb,rule_snapshot=$3::jsonb,scope=$4::jsonb,updated_at=now() where id=$1',[run.id,JSON.stringify(snapshot),JSON.stringify(snapshot.ruleSnapshot||[]),JSON.stringify(savedScope)]);
+  let updated=(await db.query('update timetable_runs set input_snapshot=$2::jsonb,rule_snapshot=$3::jsonb,scope=$4::jsonb,updated_at=now() where id=$1 returning *',[run.id,JSON.stringify(snapshot),JSON.stringify(snapshot.ruleSnapshot||[]),JSON.stringify(savedScope)])).rows[0];
   try{
    await db.query('savepoint sp_run_overrides');
-   await db.query('update timetable_runs set run_overrides=$2::jsonb where id=$1',[run.id,JSON.stringify(nextFixes)]);
+   updated=(await db.query('update timetable_runs set run_overrides=$2::jsonb where id=$1 returning *',[run.id,JSON.stringify(nextFixes)])).rows[0]||updated;
    await db.query(`insert into timetable_run_fix_audit(run_id,department_id,applied_by,fix_kind,row_id,save_as_default,summary,payload) values($1,$2,$3,$4,$5,$6,$7,$8::jsonb)`,[run.id,run.department_id,req.user.sub,appliedRecord.kind,appliedRecord.rowId,appliedRecord.saveAsDefault,appliedRecord.summary,JSON.stringify(fix)]);
    await db.query('release savepoint sp_run_overrides');
   }catch{
    await db.query('rollback to savepoint sp_run_overrides');
   }
   await db.query('commit');
+  const updatedRun=mapRun({...updated,department_name:run.department_name,run_number:run.run_number});
+  return res.json({appliedFix:appliedRecord,appliedFixes:nextFixes,savedAsDefault:Boolean(saveAsDefault),run:updatedRun});
  }catch(error){await db.query('rollback');throw error;}finally{db.release();}
- res.json({appliedFix:appliedRecord,appliedFixes:nextFixes,savedAsDefault:Boolean(saveAsDefault)});
 });
 
 timetableRunsRouter.post('/runs/:id/reset-fixes',async(req,res)=>{
@@ -841,8 +843,9 @@ timetableRunsRouter.post('/runs/:id/reset-fixes',async(req,res)=>{
  }else{
   snapshot.appliedFixes=remaining;
  }
- await pool.query('update timetable_runs set input_snapshot=$2::jsonb,rule_snapshot=$3::jsonb,updated_at=now() where id=$1',[run.id,JSON.stringify(snapshot),JSON.stringify(snapshot.ruleSnapshot||[])]);
- res.json({appliedFixes:remaining});
+ const updated=(await pool.query('update timetable_runs set input_snapshot=$2::jsonb,rule_snapshot=$3::jsonb,updated_at=now() where id=$1 returning *',[run.id,JSON.stringify(snapshot),JSON.stringify(snapshot.ruleSnapshot||[])])).rows[0];
+ const updatedRun=updated?mapRun({...updated,department_name:run.department_name,run_number:run.run_number}):null;
+ res.json({appliedFixes:remaining,run:updatedRun});
 });
 
 timetableRunsRouter.post('/runs/:id/rerun',async(req,res)=>{

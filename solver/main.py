@@ -10,6 +10,7 @@ from __future__ import annotations
 import time
 import hmac
 import os
+import threading
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from collections import defaultdict
@@ -492,7 +493,10 @@ def _solve_impl(payload: SolveRequest, *, _use_assumptions: bool = False, _requi
         room_mode = str(payload.roomPlanMode or "strict")
         room_weight = max(1, int(next((row.get("weight",50) for row in payload.ruleSnapshot if str(row.get("id") or row.get("rule_code"))=="room_count_rule"),50) or 50))
         room_rule_id=str((room_count_rule_record or {}).get("id") or "room_count_rule")
-        room_plan_assumption = rule_assumption({"ruleId":room_rule_id,"label":f"Room plan {room_eval['planLabel']}","mode":room_mode,"weight":room_weight},room_rule_id)
+        strict_planned_rooms = int(room_eval.get("strictPlannedRooms", room_eval.get("plannedRooms", 0)))
+        active_physical_rooms = int(room_eval.get("activeRooms", strict_planned_rooms))
+        if strict_planned_rooms < active_physical_rooms:
+            room_plan_assumption = rule_assumption({"ruleId":room_rule_id,"label":f"Room plan {room_eval['planLabel']}","mode":room_mode,"weight":room_weight},room_rule_id)
         for slot in room_eval.get("perPeriod", []):
             day, period = int(slot["day"]), int(slot["period"])
             cap = int(slot["maxRoomsAllowed"])
@@ -1095,60 +1099,115 @@ def _solve_impl(payload: SolveRequest, *, _use_assumptions: bool = False, _requi
         selected_keys=set(str(key) for key in payload.diagnosticRuleIds)
         if selected_keys:strict_keys=[key for key in strict_keys if key in selected_keys]
         analysis_deadline=started+max(1.0,min(20.0,float(payload.diagnosticTimeLimitSeconds or 20)))
-        control: dict[str, Any] = {"remaining": None, "hints": []}
-        def run_trial(relaxed_keys: set[str], penalize: bool, use_hints: bool = True) -> dict[str, Any]:
-            remaining_time=analysis_deadline-time.monotonic()
-            if remaining_time<=0.02:return {"classesFreed":0,"unplacedCount":len(payload.tasks),"elapsedMs":0,"status":"not_checked","sections":[]}
-            trial_model=model.Clone();trial_model.ClearAssumptions()
-            active=[trial_model.GetBoolVarFromProtoIndex(index) for index,key in assumption_index_to_rule.items() if key not in relaxed_keys]
-            if active:trial_model.AddAssumptions(active)
-            if not penalize:
-                objective=trial_model.Proto().objective
-                for index,key in assumption_index_to_rule.items():
-                    if key not in relaxed_keys:continue
-                    weight=int(assumption_rules[key].get("weight",50))
-                    for position,var_index in enumerate(list(objective.vars)):
-                        if int(var_index)==int(index):
-                            objective.coeffs[position]+=weight
-                            objective.offset-=weight
-                            break
-                for position in range(len(objective.vars)-1,-1,-1):
-                    if int(objective.coeffs[position])==0:
-                        del objective.vars[position];del objective.coeffs[position]
-            if use_hints and control["hints"]:
-                # Start from the unrelaxed placement: it stays legal when a rule is relaxed.
-                trial_model.ClearHints()
-                for var_index,value in control["hints"]:
-                    trial_model.AddHint(trial_model.GetBoolVarFromProtoIndex(var_index),value)
-            trial_solver=cp_model.CpSolver();trial_solver.parameters.max_time_in_seconds=max(0.05,min(2.0,remaining_time));trial_solver.parameters.num_search_workers=min(2,max(1,os.cpu_count() or 1))
-            trial_solver.parameters.random_seed=int(payload.randomSeed)
-            trial_started=time.monotonic();trial_status=trial_solver.Solve(trial_model);elapsed_ms=int((time.monotonic()-trial_started)*1000)
-            if trial_status not in (cp_model.FEASIBLE,cp_model.OPTIMAL):
-                return {"classesFreed":0,"unplacedCount":len(payload.tasks),"elapsedMs":elapsed_ms,"status":"timeout" if trial_status==cp_model.UNKNOWN else "infeasible","sections":[]}
-            remaining={str(payload.tasks[index].get("key")) for index,var in unplaced_vars.items() if trial_solver.BooleanValue(trial_model.GetBoolVarFromProtoIndex(var.Index()))}
-            if control["remaining"] is not None:
-                # Compare with the same solver on the same budget with every rule on.
-                freed=control["remaining"]-remaining
-                freed_count=max(0,len(control["remaining"])-len(remaining))
-            else:
-                freed=baseline_keys-remaining if baseline_keys else set()
-                freed_count=len(freed) if baseline_keys else max(0,len(payload.tasks)-len(remaining))
-            sections=set()
+        control: dict[str, Any] = {"remaining": None, "hints": [], "computed": False}
+        control_lock = threading.Lock()
+        def _sections_for_keys(keys: set[str]) -> list[str]:
+            sections = set()
             for task in payload.tasks:
-                if str(task.get("key")) not in freed:continue
-                sections.update(str(classes[str(class_id)].get("name")) for class_id in task.get("classIds",[]) if str(class_id) in classes)
-            result={"classesFreed":freed_count,"unplacedCount":len(remaining),"elapsedMs":elapsed_ms,"status":"feasible","sections":sorted(sections),"remaining":remaining}
-            result["hints"]=[(c["var"].Index(),int(trial_solver.BooleanValue(trial_model.GetBoolVarFromProtoIndex(c["var"].Index())))) for c in choices]+[(var.Index(),int(trial_solver.BooleanValue(trial_model.GetBoolVarFromProtoIndex(var.Index())))) for var in unplaced_vars.values()]
+                if str(task.get("key")) not in keys:
+                    continue
+                sections.update(str(classes[str(class_id)].get("name")) for class_id in task.get("classIds", []) if str(class_id) in classes)
+            return sorted(sections)
+        def _ensure_control() -> None:
+            with control_lock:
+                if control["computed"]:
+                    return
+                control["computed"] = True
+                res = _run_partial_trial(set(), True, use_hints=False)
+                if res.get("status") == "feasible":
+                    control["remaining"] = res["remaining"]
+                    control["hints"] = res["hints"]
+        def _run_complete_probe(relaxed_keys: set[str]) -> tuple[str, dict[str, Any] | None]:
+            remaining_time = analysis_deadline - time.monotonic()
+            if remaining_time <= 0.05 or not relaxed_keys:
+                return ("skip", None)
+            probe_model = model.Clone()
+            probe_model.ClearAssumptions()
+            probe_model.ClearObjective()
+            for index, key in assumption_index_to_rule.items():
+                if key not in relaxed_keys:
+                    probe_model.Add(probe_model.GetBoolVarFromProtoIndex(index) == 1)
+            for var in unplaced_vars.values():
+                probe_model.Add(probe_model.GetBoolVarFromProtoIndex(var.Index()) == 0)
+            probe_solver = cp_model.CpSolver()
+            probe_solver.parameters.max_time_in_seconds = max(0.05, min(1.8, remaining_time))
+            probe_solver.parameters.num_search_workers = min(2, max(1, os.cpu_count() or 1))
+            probe_solver.parameters.random_seed = int(payload.randomSeed)
+            t0 = time.monotonic()
+            p_status = probe_solver.Solve(probe_model)
+            elapsed_ms = int((time.monotonic() - t0) * 1000)
+            if p_status in (cp_model.FEASIBLE, cp_model.OPTIMAL):
+                freed_keys = set(baseline_keys) if baseline_keys else {str(t.get("key")) for t in payload.tasks}
+                return ("feasible", {"classesFreed": len(freed_keys), "unplacedCount": 0, "elapsedMs": elapsed_ms, "status": "feasible", "sections": _sections_for_keys(freed_keys), "complete": True})
+            return ("infeasible" if p_status == cp_model.INFEASIBLE else "unknown", None)
+        def _run_partial_trial(relaxed_keys: set[str], penalize: bool, use_hints: bool = True) -> dict[str, Any]:
+            remaining_time = analysis_deadline - time.monotonic()
+            if remaining_time <= 0.02:
+                return {"classesFreed": 0, "unplacedCount": len(payload.tasks), "elapsedMs": 0, "status": "not_checked", "sections": []}
+            trial_model = model.Clone()
+            trial_model.ClearAssumptions()
+            for index, key in assumption_index_to_rule.items():
+                if key not in relaxed_keys:
+                    trial_model.Add(trial_model.GetBoolVarFromProtoIndex(index) == 1)
+            if not penalize:
+                objective = trial_model.Proto().objective
+                for index, key in assumption_index_to_rule.items():
+                    if key not in relaxed_keys:
+                        continue
+                    weight = int(assumption_rules[key].get("weight", 50))
+                    for position, var_index in enumerate(list(objective.vars)):
+                        if int(var_index) == int(index):
+                            objective.coeffs[position] += weight
+                            objective.offset -= weight
+                            break
+                for position in range(len(objective.vars) - 1, -1, -1):
+                    if int(objective.coeffs[position]) == 0:
+                        del objective.vars[position]
+                        del objective.coeffs[position]
+            if use_hints and control["hints"]:
+                trial_model.ClearHints()
+                for var_index, value in control["hints"]:
+                    trial_model.AddHint(trial_model.GetBoolVarFromProtoIndex(var_index), value)
+            trial_solver = cp_model.CpSolver()
+            trial_solver.parameters.max_time_in_seconds = max(0.05, min(2.0, remaining_time))
+            trial_solver.parameters.num_search_workers = min(2, max(1, os.cpu_count() or 1))
+            trial_solver.parameters.random_seed = int(payload.randomSeed)
+            trial_started = time.monotonic()
+            trial_status = trial_solver.Solve(trial_model)
+            elapsed_ms = int((time.monotonic() - trial_started) * 1000)
+            if trial_status not in (cp_model.FEASIBLE, cp_model.OPTIMAL):
+                return {"classesFreed": 0, "unplacedCount": len(payload.tasks), "elapsedMs": elapsed_ms, "status": "timeout" if trial_status == cp_model.UNKNOWN else "infeasible", "sections": []}
+            remaining = {str(payload.tasks[index].get("key")) for index, var in unplaced_vars.items() if trial_solver.BooleanValue(trial_model.GetBoolVarFromProtoIndex(var.Index()))}
+            if control["remaining"] is not None:
+                freed = control["remaining"] - remaining
+                freed_count = max(0, len(control["remaining"]) - len(remaining))
+            else:
+                freed = baseline_keys - remaining if baseline_keys else set()
+                freed_count = len(freed) if baseline_keys else max(0, len(payload.tasks) - len(remaining))
+            result = {"classesFreed": freed_count, "unplacedCount": len(remaining), "elapsedMs": elapsed_ms, "status": "feasible", "sections": _sections_for_keys(freed), "remaining": remaining}
+            result["hints"] = [(c["var"].Index(), int(trial_solver.BooleanValue(trial_model.GetBoolVarFromProtoIndex(c["var"].Index())))) for c in choices] + [(var.Index(), int(trial_solver.BooleanValue(trial_model.GetBoolVarFromProtoIndex(var.Index())))) for var in unplaced_vars.values()]
             return result
-        control_trial=run_trial(set(),True,use_hints=False)
-        if control_trial.get("status")=="feasible":
-            control["remaining"]=control_trial["remaining"];control["hints"]=control_trial["hints"]
-        def test_one(key:str)->dict[str,Any]:
-            preferred=run_trial({key},True)
-            ignored=run_trial({key},False) if time.monotonic()<analysis_deadline else {"classesFreed":0,"elapsedMs":0,"status":"not_checked"}
-            return {"id":key,"title":assumption_rules[key].get("label",key),**{k:v for k,v in preferred.items() if k not in ("remaining","hints")},"ignoredFreed":ignored.get("classesFreed",0),"ignoredElapsedMs":ignored.get("elapsedMs",0),"ignoredStatus":ignored.get("status"),"facts":assumption_rules[key].get("facts"),"controlUnplaced":len(control["remaining"]) if control["remaining"] is not None else None}
-        with ThreadPoolExecutor(max_workers=min(4,max(1,len(strict_keys)))) as executor:
-            trials=list(executor.map(test_one,strict_keys))
+        def run_trial(relaxed_keys: set[str], penalize: bool, use_hints: bool = True, skip_complete_probe: bool = False) -> dict[str, Any]:
+            if relaxed_keys and not skip_complete_probe:
+                probe_state, complete = _run_complete_probe(relaxed_keys)
+                if complete is not None:
+                    return complete
+                _ensure_control()
+                res = _run_partial_trial(relaxed_keys, penalize, use_hints=use_hints)
+                res["probeState"] = probe_state
+                return res
+            _ensure_control()
+            return _run_partial_trial(relaxed_keys, penalize, use_hints=use_hints)
+        def test_one(key: str) -> dict[str, Any]:
+            preferred = run_trial({key}, True)
+            if preferred.get("complete"):
+                # Ignored is a strict relaxation of Preferred; if Preferred places 100%, Ignored does too.
+                ignored = {"classesFreed": preferred["classesFreed"], "elapsedMs": 0, "status": "feasible"}
+            else:
+                ignored = run_trial({key}, False, skip_complete_probe=(preferred.get("probeState") == "infeasible")) if time.monotonic() < analysis_deadline else {"classesFreed": 0, "elapsedMs": 0, "status": "not_checked"}
+            return {"id": key, "title": assumption_rules[key].get("label", key), **{k: v for k, v in preferred.items() if k not in ("remaining", "hints", "complete", "probeState")}, "ignoredFreed": ignored.get("classesFreed", 0), "ignoredElapsedMs": ignored.get("elapsedMs", 0), "ignoredStatus": ignored.get("status"), "facts": assumption_rules[key].get("facts"), "controlUnplaced": len(control["remaining"]) if control["remaining"] is not None else None}
+        with ThreadPoolExecutor(max_workers=min(4, max(1, len(strict_keys)))) as executor:
+            trials = list(executor.map(test_one, strict_keys))
         productive=[item for item in trials if item["classesFreed"]>0 or item["ignoredFreed"]>0]
         all_checked=all(item.get("status")!="not_checked" and item.get("ignoredStatus")!="not_checked" for item in trials)
         if not productive and all_checked and not any(item.get("status")=="timeout" or item.get("ignoredStatus")=="timeout" for item in trials) and len(strict_keys)>1:
@@ -1158,8 +1217,8 @@ def _solve_impl(payload: SolveRequest, *, _use_assumptions: bool = False, _requi
                     if analysis_deadline-time.monotonic()<4:break
                     preferred=run_trial({left,right},True)
                     if preferred.get("classesFreed",0)>0:
-                        ignored=run_trial({left,right},False)
-                        trials.append({"id":f"pair:{left}|{right}","title":f"{assumption_rules[left]['label']} + {assumption_rules[right]['label']}",**{k:v for k,v in preferred.items() if k not in ("remaining","hints")},"ignoredFreed":ignored.get("classesFreed",0),"ignoredElapsedMs":ignored.get("elapsedMs",0),"ignoredStatus":ignored.get("status")})
+                        ignored={"classesFreed":preferred["classesFreed"],"elapsedMs":0,"status":"feasible"} if preferred.get("complete") else run_trial({left,right},False)
+                        trials.append({"id":f"pair:{left}|{right}","title":f"{assumption_rules[left]['label']} + {assumption_rules[right]['label']}",**{k:v for k,v in preferred.items() if k not in ("remaining","hints","complete")},"ignoredFreed":ignored.get("classesFreed",0),"ignoredElapsedMs":ignored.get("elapsedMs",0),"ignoredStatus":ignored.get("status")})
                 if analysis_deadline-time.monotonic()<4:break
             productive=[item for item in trials if item["classesFreed"]>0 or item["ignoredFreed"]>0]
         checked_keys={item["id"] for item in trials if not str(item["id"]).startswith("pair:") and item.get("status")!="not_checked" and item.get("ignoredStatus")!="not_checked"}

@@ -47,6 +47,7 @@ solver/_patch/
 solver/_zip_extract/
 solver/r[0-9]*.json
 solver/results.json
+solver/_last_request.json
 /matches.txt
 /solver_files.txt
 /tree_filtered.txt

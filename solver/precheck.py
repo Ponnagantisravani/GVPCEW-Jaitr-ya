@@ -6,7 +6,8 @@ from collections import defaultdict
 from typing import Any
 
 from room_count import DAY_NAMES, evaluate_room_count
-from block_slots import period_segments, section_allowed_start_slots, section_settings
+from block_slots import period_segments, section_settings, section_allowed_start_slots
+from lab_capacity import lab_section_limit_facts
 
 
 def _section_capacity(section: dict[str, Any]) -> int:
@@ -142,6 +143,32 @@ def _lab_start_capacity_issue(payload: dict[str, Any], classes: dict[str, dict[s
             "message": f"The current lab-start rules allow at most {capacity} lab blocks for this week, but {len(lab_tasks)} are assigned. Valid 1-based start periods include {', '.join(map(str, allowed))}. Review Allowed lab starts and Maximum sections in labs in Rules and checks.",
         }
     return None
+
+
+def _lab_section_limit_warning(payload: dict[str, Any]) -> dict[str, Any] | None:
+    strict_rules = [
+        rule for rule in payload.get("ruleSnapshot", [])
+        if str(rule.get("evaluator_key") or rule.get("rule_code") or rule.get("code") or "") == "max_sections_in_labs"
+        and str(rule.get("mode") or "strict") == "strict"
+        and str(rule.get("status") or "active") != "ignored"
+    ]
+    if not strict_rules:
+        return None
+    rule = min(strict_rules, key=lambda r: int((r.get("params") or {}).get("max", 100)))
+    mx = int((rule.get("params") or {}).get("max", 100))
+    facts = lab_section_limit_facts(payload, mx)
+    if not facts or facts.get("ok"):
+        return None
+    title = str(rule.get("title") or "Maximum sections in labs")
+    return {
+        "ok": False,
+        "warning": True,
+        "ruleId": str(rule.get("id") or rule.get("rule_code") or "max_sections_in_labs"),
+        "ruleCode": "max_sections_in_labs",
+        "title": title,
+        "numbers": {k: v for k, v in facts.items() if k != "message"},
+        "message": f"{title}: {facts['message']} Raise the limit or switch this rule to Preferred in Rules and checks.",
+    }
 
 
 def precheck(payload: dict[str, Any]) -> dict[str, Any]:
@@ -545,6 +572,8 @@ def precheck(payload: dict[str, Any]) -> dict[str, Any]:
     lab_start_issue = _lab_start_capacity_issue(payload, classes)
     if lab_start_issue:
         lab_start_issues.append(lab_start_issue)
+    lab_section_limit_warn = _lab_section_limit_warning(payload)
+    lab_section_limit_warnings = [lab_section_limit_warn] if lab_section_limit_warn else []
     block_start_issues = _block_start_issues(payload, classes)
     for row in payload.get("legacyElectiveRows",[]):
         elective_block_issues.append({"ok":False,"warning":True,"message":f"Legacy elective {row.get('name') or row.get('code') or 'row'} is not in a block. Move it into an elective block in HOD Assignment Sheets."})
@@ -605,6 +634,15 @@ def precheck(payload: dict[str, Any]) -> dict[str, Any]:
             "fixLabel": "Fix allowed lab starts",
             "ok": not lab_start_issues,
             "items": lab_start_issues,
+        },
+        {
+            "code": "lab_section_limit",
+            "title": "Maximum sections in labs",
+            "severity": "warning",
+            "fixStep": "Rules and checks",
+            "fixLabel": "Adjust Maximum sections in labs",
+            "ok": not lab_section_limit_warnings,
+            "items": lab_section_limit_warnings,
         },
         {
             "code": "elective_alignment",
