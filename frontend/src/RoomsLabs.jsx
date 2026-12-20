@@ -1,8 +1,10 @@
-import React,{useEffect,useMemo,useState} from 'react';
+import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {api} from './api.js';
 import {LabSetup} from './LabSetup.jsx';
 import {RoomAllotment} from './RoomAllotment.jsx';
 import {HomeClassroomsByYear} from './HomeClassroomsByYear.jsx';
+import {RoomsCompactTab} from './RoomsCompactTab.jsx';
+export {RoomsCompactTab};
 import './room-allotment.css';
 import './rooms-labs-workspace.css';
 
@@ -19,22 +21,49 @@ export function SectionRoomGrid({classes,rooms,sectionRooms,onChange}){
 }
 
 export function RoomsLabs({onNavigate,initialTab='Classrooms'}){
- const [tab,setTab]=useState(initialTab==='rooms'?'Classrooms':initialTab==='labs'?'Labs':initialTab),[data,setData]=useState(null),[home,setHome]=useState({1:[],2:[],3:[],4:[]}),[borrow,setBorrow]=useState(true),[roomCountRule,setRoomCountRule]=useState('all_assigned_rooms'),[sectionRooms,setSectionRooms]=useState({}),[roomCapacities,setRoomCapacities]=useState({}),[roomFacilities,setRoomFacilities]=useState({}),[facilityEditor,setFacilityEditor]=useState(null),[facilityDraft,setFacilityDraft]=useState(null),[copyFacilities,setCopyFacilities]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[refresh,setRefresh]=useState(0),[showRoomForm,setShowRoomForm]=useState(false),[showRoomAllotment,setShowRoomAllotment]=useState(false),[newRoom,setNewRoom]=useState({name:'',seats:'',year:'',active:true}),[editingRoom,setEditingRoom]=useState(''),[roomNameDraft,setRoomNameDraft]=useState('');
- async function load(view=tab==='Classrooms'?'rooms':'full'){setError('');try{const {data:d}=await api.get('/room-allotments/setup',{params:view==='rooms'?{view:'rooms'}:{}});setData(d);setHome(Object.fromEntries(YEARS.map(y=>[y,(d.home?.[y]||[]).map(room=>room.id)])));setBorrow(Boolean(d.allowBorrow));setRoomCountRule(d.roomCountRule==='n_minus_2'||d.roomCountRule==='n_minus_3'?d.roomCountRule:'all_assigned_rooms');setSectionRooms(Object.fromEntries((d.sectionClassrooms||[]).map(row=>[row.section_id,row.room_id||''])));setRoomCapacities(Object.fromEntries((d.rooms||[]).map(room=>[room.id,room.capacity??''])));setRoomFacilities(Object.fromEntries((d.rooms||[]).map(room=>[room.id,room.facilities||{}])));}catch(e){setError(e.response?.data?.message||'Room settings could not be loaded. Try again.');}}
+ const [tab,setTab]=useState(initialTab==='rooms'?'Classrooms':initialTab==='labs'?'Labs':initialTab),[data,setData]=useState(null),[home,setHome]=useState({1:[],2:[],3:[],4:[]}),[borrow,setBorrow]=useState(true),[roomCountRule,setRoomCountRule]=useState('all_assigned_rooms'),[sectionRooms,setSectionRooms]=useState({}),[roomCapacities,setRoomCapacities]=useState({}),[roomFacilities,setRoomFacilities]=useState({}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[refresh,setRefresh]=useState(0),[saveState,setSaveState]=useState('saved'),[saveError,setSaveError]=useState('');
+ const lastPayloadRef=useRef(null);
+ async function load(view=tab==='Classrooms'?'rooms':'full'){setError('');try{const {data:d}=await api.get('/room-allotments/setup',{params:view==='rooms'?{view:'rooms'}:{}});setData(d);const yrKeys=[...new Set([...YEARS,...Object.keys(d.home||{}).map(Number).filter(Boolean)])];setHome(Object.fromEntries(yrKeys.map(y=>[y,(d.home?.[y]||[]).map(room=>room.id)])));setBorrow(Boolean(d.allowBorrow));setRoomCountRule(['all_assigned_rooms','n_minus_1','n_minus_2','n_minus_3'].includes(d.roomCountRule)?d.roomCountRule:'all_assigned_rooms');setSectionRooms(Object.fromEntries((d.sectionClassrooms||[]).map(row=>[row.section_id,row.room_id||''])));setRoomCapacities(Object.fromEntries((d.rooms||[]).map(room=>[room.id,room.capacity??''])));setRoomFacilities(Object.fromEntries((d.rooms||[]).map(room=>[room.id,room.facilities||{}])));setSaveState('saved');setSaveError('');}catch(e){setError(e.response?.data?.message||'Room settings could not be loaded. Try again.');}}
  useEffect(()=>{load(tab==='Classrooms'?'rooms':'full');},[refresh,tab]);
  const rooms=useMemo(()=>data?.rooms||[],[data]);
  const classes=useMemo(()=>data?.sectionClassrooms||[],[data]);
- const poolClasses=classes;
- const usedRooms=new Map();for(const year of YEARS)for(const roomId of home[year]||[]){const years=usedRooms.get(roomId)||[];years.push(year);usedRooms.set(roomId,years);}
- async function save(){setBusy(true);setError('');setNotice('');try{const roomCapacityChanges=rooms.filter(room=>String(roomCapacities[room.id]??'')!==String(room.capacity??'')).map(room=>({roomId:room.id,capacity:roomCapacities[room.id]===''?null:Number(roomCapacities[room.id])}));const roomFacilityChanges=rooms.filter(room=>JSON.stringify(roomFacilities[room.id]||{})!==JSON.stringify(room.facilities||{})).map(room=>({roomId:room.id,facilities:roomFacilities[room.id]||{}}));const sectionRoomChanges=classes.filter(row=>row.section_id&&String(sectionRooms[row.section_id]||'')!==String(row.room_id||'')).map(row=>({sectionId:row.section_id,roomId:sectionRooms[row.section_id]||null,program:data?.program||'B.Tech CSE'}));await api.put('/room-allotments/setup',{homeByYear:home,allowBorrow:borrow,roomCountRule,roomCapacityChanges,roomFacilityChanges,departmentId:data?.departmentId,program:data?.program,academicYear:data?.academicYear,sectionRooms:sectionRoomChanges});setData(old=>old?{...old,rooms:old.rooms.map(room=>({...room,capacity:roomCapacities[room.id]===''?null:Number(roomCapacities[room.id]??room.capacity),facilities:roomFacilities[room.id]||{}})),sectionClassrooms:old.sectionClassrooms.map(row=>({...row,room_id:sectionRooms[row.section_id]||null})),classes:old.classes.map(row=>({...row,room_id:sectionRooms[row.section_id]||null,preferred_room_id:sectionRooms[row.section_id]||null,preferredRoomId:sectionRooms[row.section_id]||null}))}:old);setNotice('Room setup saved.');}catch(e){setError(e.response?.data?.message||'Room settings could not be saved. Try again.');}finally{setBusy(false);}}
- async function createMissingClasses(){setBusy(true);setError('');setNotice('');try{const {data:result}=await api.post('/room-allotments/setup/classes/sync',{departmentId:data.departmentId,program:data.program,academicYear:data.academicYear});setNotice(`${result.created} missing class record${result.created===1?'':'s'} created from the HOD sheet.`);await load();}catch(e){setError(e.response?.data?.message||'Missing classes could not be created. Try again.');}finally{setBusy(false);}}
- function setRoomFixed(roomId,value){setHome(old=>{const next=Object.fromEntries(YEARS.map(y=>[y,[...(old[y]||[])].filter(id=>id!==roomId)]));const target=value==='open'?YEARS:Number(value)?[Number(value)]:[];for(const y of target)next[y].push(roomId);return next;});}
- function addHomeRoom(year,roomId){if(!roomId)return;setHome(old=>({...old,[year]:[...new Set([...(old[year]||[]),roomId])]}));}
- function openFacilityEditor(year){const roomId=home[year]?.[0];if(!roomId)return;setFacilityEditor({year,roomId});setFacilityDraft({...({fans:4,lights:6,projector:false,smartBoard:false,airConditioning:false,other:''}),...(roomFacilities[roomId]||{})});setCopyFacilities(false);}
- function applyFacilityDraft(){const ids=copyFacilities?home[facilityEditor.year]||[]:[facilityEditor.roomId];setRoomFacilities(old=>({...old,...Object.fromEntries(ids.map(id=>[id,{...facilityDraft}]))}));setFacilityEditor(null);setFacilityDraft(null);}
- async function addRoom(){const name=newRoom.name.trim(),capacity=newRoom.seats===''?null:Number(newRoom.seats);if(!name){setError('Enter a room name or number.');return;}if(capacity!==null&&(!Number.isInteger(capacity)||capacity<1||capacity>5000)){setError('Enter a seat count from 1 to 5,000.');return;}setBusy(true);setError('');setNotice('');try{const {data:result}=await api.post('/room-allotments/rooms',{roomCode:name,name,type:'classroom',capacity,departmentId:data?.departmentId,active:newRoom.active});const nextHome=Object.fromEntries(YEARS.map(year=>[year,[...(home[year]||[])]]));if(newRoom.active&&newRoom.year)nextHome[Number(newRoom.year)].push(result.room.id);await api.put('/room-allotments/setup',{homeByYear:nextHome,allowBorrow:borrow,roomCountRule,departmentId:data?.departmentId,program:data?.program,academicYear:data?.academicYear});setShowRoomForm(false);setNewRoom({name:'',seats:'',year:'',active:true});await load();setNotice('Room added.');}catch(e){setError(e.response?.data?.message||'Room could not be added. Try again.');}finally{setBusy(false);}}
- async function renameRoom(room){const name=roomNameDraft.trim();if(!name){setError('Enter a room name or number.');return;}setBusy(true);setError('');try{await api.patch(`/room-allotments/rooms/${room.id}`,{name,roomCode:name,type:'classroom',isTest:false,active:true,capacity:room.capacity??null,departmentId:room.department_id});setEditingRoom('');await load();setNotice('Room renamed.');}catch(e){setError(e.response?.data?.message||'Room could not be renamed.');}finally{setBusy(false);}}
- async function toggleRoomActive(room){const nextActive=room.active===false;setBusy(true);setError('');try{await api.patch(`/room-allotments/rooms/${room.id}`,{name:room.room_name||room.room_code,roomCode:room.room_code,type:room.room_type||'classroom',isTest:false,active:nextActive,capacity:room.capacity??null,departmentId:room.department_id});await load();setNotice(nextActive?'Room activated.':'Room marked inactive.');}catch(e){setError(e.response?.data?.message||'Room status could not be changed.');}finally{setBusy(false);}}
+ const persistRooms=useCallback(async(nextState)=>{
+  if(!data)return;
+  const nextHome=nextState.home??home,nextBorrow=nextState.borrow??borrow,nextRule=nextState.roomCountRule??roomCountRule,nextCaps=nextState.roomCapacities??roomCapacities,nextFacs=nextState.roomFacilities??roomFacilities;
+  const payload={
+   homeByYear:Object.fromEntries([1,2,3,4].map(y=>[y,nextHome[y]||[]])),
+   allowBorrow:nextBorrow,
+   roomCountRule:nextRule,
+   roomCapacityChanges:rooms.filter(room=>String(nextCaps[room.id]??'')!==String(room.capacity??'')).map(room=>({roomId:room.id,capacity:nextCaps[room.id]===''?null:Number(nextCaps[room.id])})),
+   roomFacilityChanges:rooms.filter(room=>JSON.stringify(nextFacs[room.id]||{})!==JSON.stringify(room.facilities||{})).map(room=>({roomId:room.id,facilities:nextFacs[room.id]||{}})),
+   departmentId:data.departmentId,
+   program:data.program,
+   academicYear:data.academicYear,
+   sectionRooms:[]
+  };
+  lastPayloadRef.current={payload,nextCaps,nextFacs};
+  setSaveState('saving');setSaveError('');
+  try{
+   await api.put('/room-allotments/setup',payload);
+   setData(old=>old?{...old,rooms:old.rooms.map(room=>({...room,capacity:nextCaps[room.id]===''?null:Number(nextCaps[room.id]??room.capacity),facilities:nextFacs[room.id]||{}}))}:old);
+   setSaveState('saved');
+  }catch(e){
+   setSaveState('error');
+   setSaveError(e.response?.data?.message||'Could not save changes.');
+  }
+ },[data,home,borrow,roomCountRule,roomCapacities,roomFacilities,rooms]);
+ async function retrySave(){if(!lastPayloadRef.current)return;setSaveState('saving');setSaveError('');try{await api.put('/room-allotments/setup',lastPayloadRef.current.payload);setSaveState('saved');}catch(e){setSaveState('error');setSaveError(e.response?.data?.message||'Could not save changes.');}}
+ async function createAndAddRoom({name,seats,year}){
+  setBusy(true);setError('');setSaveState('saving');
+  try{
+   const {data:result}=await api.post('/room-allotments/rooms',{roomCode:name,name,type:'classroom',capacity:seats,departmentId:data?.departmentId,active:true});
+   const nextHome={...home,[year]:[...new Set([...(home[year]||[]),result.room.id])]};
+   setHome(nextHome);
+   await api.put('/room-allotments/setup',{homeByYear:Object.fromEntries([1,2,3,4].map(y=>[y,nextHome[y]||[]])),allowBorrow:borrow,roomCountRule,departmentId:data?.departmentId,program:data?.program,academicYear:data?.academicYear});
+   await load('rooms');
+   setSaveState('saved');
+  }catch(e){setSaveState('error');setSaveError(e.response?.data?.message||'Room could not be added.');setError(e.response?.data?.message||'Room could not be added. Try again.');}finally{setBusy(false);}
+ }
 
  return <div className="rooms-labs-workspace">
   <header className="rl-heading"><div><p className="rl-eyebrow">Academic Coordinator Portal</p><h1>Rooms and Labs</h1><p>Set this up once. Timetable generation and room allotment both use it.</p></div><button className="rl-secondary" type="button" onClick={()=>setRefresh(n=>n+1)}>Refresh</button></header>
@@ -44,16 +73,27 @@ export function RoomsLabs({onNavigate,initialTab='Classrooms'}){
    {!data?<p className="rl-loading" role="status">Loading room setup...</p>:tab==='Labs'?<>
     <section className="rl-section rl-lab-venues"><header><div><h2>Lab venues</h2><p>Course assignments use the named lab venue as their primary location.</p></div></header><div className="rl-table-wrap"><table><thead><tr><th>Venue</th><th>Rooms in venue</th><th>Used by years</th><th>Configured lab blocks per week</th><th>Status</th></tr></thead><tbody>{(data.venues||[]).filter(venue=>venue.active).map(venue=>{const mapped=(data.labCourseMappings||[]).filter(row=>row.venue_id===venue.id),used=mapped.reduce((sum,row)=>sum+(row.sections||[]).length*(Number(row.blocks_per_section_per_week)||1),0);return <tr key={venue.id}><td><strong>{venue.venue_name}</strong></td><td>{(venue.rooms||venue.room_numbers||[]).join(' + ')||'Rooms not linked'}</td><td>{(venue.year_numbers||[]).map(year=>`Year ${ROMAN[Number(year)]}`).join(', ')||'—'}</td><td>{used}</td><td><span className="rl-status">Configured</span></td></tr>;})}{!(data.venues||[]).some(venue=>venue.active)&&<tr><td colSpan="5">No active lab venues are set up.</td></tr>}</tbody></table></div></section>
     <LabSetup scope={data} onNavigate={onNavigate}/>
-   </>:<>
-    <HomeClassroomsByYear classes={data.sectionClassrooms||[]} rooms={rooms} home={home} setHome={setHome} borrow={borrow} setBorrow={setBorrow} facilities={roomFacilities} setFacilities={setRoomFacilities} onSave={save} busy={busy} onAddRoom={()=>setShowRoomForm(value=>!value)}/>
-    {showRoomForm&&<section className="rl-add-room rl-quick-add-room"><label>Room name or number<input autoFocus placeholder="e.g. Room 205" value={newRoom.name} onChange={event=>setNewRoom(old=>({...old,name:event.target.value}))}/></label><label>Seats<input type="number" min="1" max="5000" placeholder="60" value={newRoom.seats} onChange={event=>setNewRoom(old=>({...old,seats:event.target.value}))}/></label><label>Fixed for<select value={newRoom.year} onChange={event=>setNewRoom(old=>({...old,year:event.target.value}))}><option value="">Open to all years</option>{YEARS.map(year=><option value={year} key={year}>Year {ROMAN[year]}</option>)}</select></label><button type="button" className="rl-primary" disabled={busy} onClick={addRoom}>{busy?'Adding...':'Add room'}</button><button type="button" className="rl-secondary" onClick={()=>setShowRoomForm(false)}>Cancel</button></section>}
-    {data.missingClasses?.length>0&&<p className="rl-warning">{data.missingClasses.length} class records from the active HOD sheet are missing. <button className="rl-secondary" type="button" disabled={busy} onClick={createMissingClasses}>Create missing classes</button></p>}
-    <section className="rl-classroom-panel"><div className="rl-room-options"><h2>Plan the room count for</h2><label><input type="radio" name="room-count-rule" checked={roomCountRule==='all_assigned_rooms'} onChange={()=>setRoomCountRule('all_assigned_rooms')}/> <span>Use all assigned rooms <small>(rooms are checked against this plan)</small></span></label><label><input type="radio" name="room-count-rule" checked={roomCountRule==='n_minus_2'} onChange={()=>setRoomCountRule('n_minus_2')}/> <span>Enforce n − 2 <small>({Math.max(0,poolClasses.length-2)} rooms, safer)</small></span></label><label><input type="radio" name="room-count-rule" checked={roomCountRule==='n_minus_3'} onChange={()=>setRoomCountRule('n_minus_3')}/> <span>Enforce n − 3 <small>({Math.max(0,poolClasses.length-3)} rooms, tightest)</small></span></label><label className="rl-borrow"><input type="checkbox" checked={borrow} onChange={event=>setBorrow(event.target.checked)}/> <span>A class may use a free room fixed for another year</span></label><button type="button" className="rl-primary" onClick={()=>setShowRoomForm(value=>!value)}>{showRoomForm?'Close':'＋ Add room'}</button></div>
-    {showRoomForm&&<section className="rl-add-room"><div className="rl-add-room-title"><span>New</span><strong>Add a room</strong></div><label>Room name or number<input autoFocus placeholder="e.g. Room 205" value={newRoom.name} onChange={event=>setNewRoom(old=>({...old,name:event.target.value}))}/></label><label>Seats<input type="number" min="1" max="5000" placeholder="60" value={newRoom.seats} onChange={event=>setNewRoom(old=>({...old,seats:event.target.value}))}/></label><label>Fixed for<select value={newRoom.year} onChange={event=>setNewRoom(old=>({...old,year:event.target.value}))}><option value="">Open to all years</option>{YEARS.map(year=><option value={year} key={year}>Year {ROMAN[year]}</option>)}</select></label><label>Status<select value={newRoom.active?'active':'inactive'} onChange={event=>setNewRoom(old=>({...old,active:event.target.value==='active'}))}><option value="active">Active</option><option value="inactive">Inactive</option></select></label><div className="rl-add-room-actions"><button type="button" className="rl-primary" disabled={busy} onClick={addRoom}>{busy?'Adding...':'Add room'}</button><button type="button" className="rl-secondary" disabled={busy} onClick={()=>setShowRoomForm(false)}>Cancel</button></div></section>}
-    <section className="rl-section rl-classroom-list"><div className="rl-table-wrap"><table><thead><tr><th>Room</th><th>Seats</th><th>Fixed for</th><th>Status</th><th>Actions</th></tr></thead><tbody>{(data.allRooms?.length?data.allRooms:rooms).filter(r=>(r.room_type||'classroom')==='classroom'&&!r.is_test).map(room=>{const isActive=room.active!==false,fixed=usedRooms.get(room.id)||[],selected=fixed.length===YEARS.length?'open':fixed.length===1?String(fixed[0]):'';return <tr key={room.id}><td>{editingRoom===room.id?<input aria-label="Room name" value={roomNameDraft} onChange={event=>setRoomNameDraft(event.target.value)}/>:<strong>{room.room_name||room.room_code}</strong>}</td><td><input aria-label={`${room.room_name||room.room_code} seats`} type="number" min="1" max="5000" value={roomCapacities[room.id]??room.capacity??''} placeholder="Not set" onChange={event=>setRoomCapacities(old=>({...old,[room.id]:event.target.value}))} disabled={!isActive}/></td><td><select aria-label={`${room.room_name||room.room_code} fixed for`} value={selected} onChange={event=>setRoomFixed(room.id,event.target.value)} disabled={!isActive}><option value="">Open to all years</option>{YEARS.map(year=><option key={year} value={year}>Year {ROMAN[year]}</option>)}<option value="open">Open to all years</option></select></td><td><span className={isActive?'rl-status':'rl-full'}>{isActive?'Active':'Inactive'}</span></td><td className="rl-room-actions">{editingRoom===room.id?<><button type="button" onClick={()=>renameRoom(room)} disabled={busy}>Save</button><button type="button" onClick={()=>setEditingRoom('')}>Cancel</button></>:<><button type="button" onClick={()=>{setEditingRoom(room.id);setRoomNameDraft(room.room_name||room.room_code);}}>Rename</button><span>·</span><button className={isActive?'danger':''} type="button" onClick={()=>toggleRoomActive(room)} disabled={busy}>{isActive?'Make inactive':'Activate'}</button></>}</td></tr>;})}{!rooms.length&&!(data.allRooms||[]).length&&<tr><td colSpan="5">No classrooms found. Add a room to start.</td></tr>}</tbody></table></div></section>
-    </section><section className="rl-home-card"><SectionRoomGrid classes={poolClasses} rooms={rooms} sectionRooms={sectionRooms} onChange={(sectionId,value)=>setSectionRooms(old=>({...old,[sectionId]:value}))}/><footer className="rl-home-save"><button type="button" className="rl-primary" disabled={busy} onClick={save}>{busy?'Saving...':'Save rooms'}</button></footer></section>
-    <section className="rl-generate-card"><div><h2>Generate room allotment</h2><p>Save the usual rooms above, then create and review the weekly room plan.</p></div><button type="button" className="rl-primary" onClick={()=>setShowRoomAllotment(value=>!value)}>{showRoomAllotment?'Close room allotment':'Generate room allotment'}</button></section>{showRoomAllotment&&<RoomAllotment onNavigate={onNavigate} embedded autoGenerate/>}
-   </>}
+   </>:<RoomsCompactTab
+    classes={classes}
+    rooms={rooms}
+    home={home}
+    borrow={borrow}
+    roomCountRule={roomCountRule}
+    roomCapacities={roomCapacities}
+    roomFacilities={roomFacilities}
+    saveState={saveState}
+    saveError={saveError}
+    busy={busy}
+    onToggleBorrow={val=>{setBorrow(val);persistRooms({borrow:val});}}
+    onChangeRoomCountRule={val=>{setRoomCountRule(val);persistRooms({roomCountRule:val});}}
+    onAddExistingRoom={(year,roomId)=>{const nextHome={...home,[year]:[...new Set([...(home[year]||[]),roomId])]};setHome(nextHome);persistRooms({home:nextHome});}}
+    onCreateAndAddRoom={createAndAddRoom}
+    onRemoveRoom={(year,roomId)=>{const nextHome={...home,[year]:(home[year]||[]).filter(id=>id!==roomId)};setHome(nextHome);persistRooms({home:nextHome});}}
+    onUpdateCapacity={(roomId,val)=>{const nextCaps={...roomCapacities,[roomId]:val};setRoomCapacities(nextCaps);persistRooms({roomCapacities:nextCaps});}}
+    onUpdateFacilities={(roomId,fac)=>{const nextFacs={...roomFacilities,[roomId]:fac};setRoomFacilities(nextFacs);persistRooms({roomFacilities:nextFacs});}}
+    onRetrySave={retrySave}
+    onNavigate={onNavigate}
+   />}
   </section>
  </div>;
 }

@@ -21,6 +21,7 @@ from precheck import precheck as run_precheck
 from room_count import evaluate_room_count, is_block_task, is_classroom, needs_classroom
 from checker import DAY_NAMES, check_schedule, simulate_and_check_move
 from block_slots import allowed_start_slots, period_from_start_token, period_segments, section_settings
+from failure_panels import check_row_fix, enrich_failure_with_panels
 
 app = FastAPI(title="GVPCEW timetable solver", version="1.0.0")
 SOLVER_SECRET = os.getenv("TIMETABLE_SOLVER_SECRET", "")
@@ -1544,7 +1545,8 @@ def _structured_failure(payload: SolveRequest, result: dict[str, Any], *, diagno
     has_rule_instances=bool(payload.ruleSnapshot or any((teacher.get("firstHourRule") or {}).get("mode","strict")=="strict" for teacher in payload.teachers) or any((event.get("rule") or {}).get("mode","strict")=="strict" for event in payload.fixedEvents))
     if diagnose and has_rule_instances and baseline_keys:
         priority_rules=[str(item.get("id") or item.get("ruleId")) for item in (result.get("conflictingRules") or result.get("diagnosis",{}).get("conflictingRules") or []) if item.get("id") or item.get("ruleId")]
-        trial_payload=payload.model_copy(deep=True,update={"bestEffort":False,"diagnose":False,"timeLimitSeconds":2,"diagnosticTimeLimitSeconds":20,"diagnosticPriorityRuleIds":priority_rules,"diagnosticBaselineKeys":baseline_keys})
+        diag_cap=min(10.0,max(4.0,float(payload.timeLimitSeconds or 20)*0.25))
+        trial_payload=payload.model_copy(deep=True,update={"bestEffort":False,"diagnose":False,"timeLimitSeconds":2,"diagnosticTimeLimitSeconds":diag_cap,"diagnosticPriorityRuleIds":priority_rules,"diagnosticBaselineKeys":baseline_keys})
         try:
             trials=_solve_impl(trial_payload,_use_assumptions=True,_trial_rules=True)
             strict_trials={str(item.get("id")):item for item in trials.get("trials",[]) if item.get("id")}
@@ -1559,7 +1561,7 @@ def _structured_failure(payload: SolveRequest, result: dict[str, Any], *, diagno
         ignored=int(item.get("ignoredFreed") or 0)
         if preferred<=0 and ignored<=0:
             continue
-        conflicts.append({"id":rule_id,"label":item.get("title") or rule_id,"mode":"strict","message":f"Preferred frees {preferred} class{'es' if preferred!=1 else ''}."+(f" Ignored frees {ignored}." if ignored!=preferred else ""),"placesIfPreferred":preferred,"placesIfIgnored":ignored,"blocksClasses":item.get("sections") or [],"sections":item.get("sections") or [],"preferredElapsedMs":item.get("elapsedMs"),"ignoredElapsedMs":item.get("ignoredElapsedMs"),"suggested":False})
+        conflicts.append({"id":rule_id,"label":item.get("title") or rule_id,"mode":"strict","canIgnore":True,"message":f"Preferred frees {preferred} class{'es' if preferred!=1 else ''}."+(f" Ignored frees {ignored}." if ignored!=preferred else ""),"placesIfPreferred":preferred,"placesIfIgnored":ignored,"affectedCount":max(preferred,ignored),"blocksClasses":item.get("sections") or [],"sections":item.get("sections") or [],"preferredElapsedMs":item.get("elapsedMs"),"ignoredElapsedMs":item.get("ignoredElapsedMs"),"suggested":False})
     conflicts.sort(key=lambda item:max(item["placesIfPreferred"],item["placesIfIgnored"]),reverse=True)
     if conflicts:
         conflicts[0]["suggested"]=True
@@ -1578,9 +1580,12 @@ def _structured_failure(payload: SolveRequest, result: dict[str, Any], *, diagno
         if check.get("code")=="block_start_fit":
             for index,item in enumerate(check.get("items",[]),1):
                 if item.get("ok") is False:add_data({"id":f"block-start-{index}","label":item.get("subjectName") or item.get("course") or "Block cannot fit its segment","message":item.get("message") or "This block does not fit inside a working segment.","fixAction":"timetable_grid"})
-        elif not (result.get("roomCount") or precheck.get("roomCount") or {}).get("physicalOk",True):
+        elif check.get("code")=="room_count_rule":
             room_eval=result.get("roomCount") or precheck.get("roomCount") or {}
-            add_data({"id":"physical-room-capacity","label":"Assigned classrooms have insufficient physical capacity","message":room_eval.get("message") or "The assigned classrooms cannot hold the weekly classroom load.","fixAction":"rooms_labs"})
+            if not room_eval.get("physicalOk",True):
+                add_data({"id":"physical-room-capacity","label":"Assigned classrooms have insufficient physical capacity","message":room_eval.get("message") or "The assigned classrooms cannot hold the weekly classroom load.","fixAction":"rooms_labs"})
+            elif room_eval.get("ok") is False and any(p.get("code")=="room_capacity_shortfall" for p in (room_eval.get("problems") or [])):
+                add_data({"id":"room-plan-shortfall","label":f"Room plan {room_eval.get('planLabel','n - 2')} is too small","message":room_eval.get("message") or "Switch room plan to Use all assigned rooms.","fixAction":"room_plan","suggestedRoomPlan":"all_assigned_rooms"})
 
     teacher_names={str(item.get("id")):str(item.get("name") or item.get("fullName") or item.get("id")) for item in payload.teachers}
     room_names={str(item.get("id")):str(item.get("name") or item.get("label") or item.get("id")) for item in payload.rooms}
@@ -1693,11 +1698,13 @@ def _structured_failure(payload: SolveRequest, result: dict[str, Any], *, diagno
     result["dataProblems"]=data_problems
     result["bestEffortAvailable"]=True
     pair_rows=[item for item in conflicts if str(item.get("id","")).startswith("pair:")]
+    pair_rule_count=len({part for item in pair_rows for part in str(item.get("id",""))[5:].split("|") if part}) or (len(pair_rows)*2)
     diagnosis_status="rule_pair_conflict" if pair_rows else "rule_conflict" if conflicts else "data_problem"
-    diagnosis_message=(f"Analysis incomplete: {len(trial_report.get('uncheckedRuleIds',[]))} Strict rules not checked yet.") if trial_report.get("analysisIncomplete") else f"No single rule fixes this. These {len(pair_rows)} rules together block it." if pair_rows else "No single Strict rule relaxation improved placement; review the named data problems." if not conflicts else "One or more Strict rule changes improve placement."
+    diagnosis_message=(f"Analysis incomplete: {len(trial_report.get('uncheckedRuleIds',[]))} Strict rules not checked yet.") if trial_report.get("analysisIncomplete") else f"No single rule fixes this. These {pair_rule_count} rules together block it." if pair_rows else "No single Strict rule relaxation improved placement; review the named data problems." if not conflicts else "One or more Strict rule changes improve placement."
     result["analysisIncomplete"]=bool(trial_report.get("analysisIncomplete"))
     result["uncheckedRules"]=[{"id":key,"label":next((rule.get("title") or rule.get("label") or key for rule in payload.ruleSnapshot if str(rule.get("id") or rule.get("rule_code"))==key),key)} for key in trial_report.get("uncheckedRuleIds",[])]
-    result["diagnosis"]={**(result.get("diagnosis") or {}),"status":diagnosis_status,"message":diagnosis_message,"conflictingRules":conflicts,"dataProblems":data_problems,"testedStrictRules":int(trial_report.get("tested") or 0),"totalStrictRules":int(trial_report.get("totalStrictRules") or 0),"timedOut":int(trial_report.get("timedOut") or 0),"analysisIncomplete":bool(trial_report.get("analysisIncomplete")),"uncheckedRules":result["uncheckedRules"],"diagnosisTimeMs":trial_ms}
+    enrich_failure_with_panels(payload.model_dump(), result)
+    result["diagnosis"]={**(result.get("diagnosis") or {}),"status":diagnosis_status,"message":diagnosis_message,"conflictingRules":conflicts,"dataProblems":result["dataProblems"],"decisionGroups":result.get("decisionGroups",[]),"testedStrictRules":int(trial_report.get("tested") or 0),"totalStrictRules":int(trial_report.get("totalStrictRules") or 0),"timedOut":int(trial_report.get("timedOut") or 0),"analysisIncomplete":bool(trial_report.get("analysisIncomplete")),"uncheckedRules":result["uncheckedRules"],"diagnosisTimeMs":trial_ms}
     return result
 
 
@@ -1736,6 +1743,15 @@ def check_route(body: dict[str, Any], _auth: None = Depends(require_solver_secre
     events = body.get("events") or []
     room_assignments = body.get("roomAssignments")
     return check_schedule(raw, events, room_assignments=room_assignments, require_complete_grid=bool(body.get("requireCompleteGrid", True)))
+
+
+@app.post("/check-row-fix")
+def check_row_fix_route(body: dict[str, Any], _auth: None = Depends(require_solver_secret)):
+    raw = body.get("payload") or body.get("input") or {}
+    fix = body.get("fix") or {}
+    if not isinstance(raw, dict) or not isinstance(fix, dict) or not fix.get("kind"):
+        raise HTTPException(status_code=400, detail="payload and fix.kind are required.")
+    return check_row_fix(raw, fix)
 
 
 @app.post("/check-move")

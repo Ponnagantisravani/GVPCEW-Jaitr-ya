@@ -4,45 +4,16 @@ import {api} from './api.js';
 import './timetable-generator.css';
 import {TimetableScopePicker} from './TimetableScopePicker.jsx';
 import {timetableScope} from './timetable-scope.js';
-import {RuleModeSeg} from './TimetableRulesWorkspace.jsx';
+import {FailedRunCard} from './FailedRunCard.jsx';
+import {PrecheckGenerateStep} from './PrecheckGenerateStep.jsx';
+export {FailedRunCard,PrecheckGenerateStep};
 
 const DAY_NAMES={1:'Mon',2:'Tue',3:'Wed',4:'Thu',5:'Fri',6:'Sat'};
 const ROMAN=['','I','II','III','IV'];
 const ACTIVE_RUN_KEY='gvpcew_active_timetable_run';
+const SELECTION_KEY='gvpcew_tgen_selection';
+const loadSavedSelection=()=>{try{return JSON.parse(sessionStorage.getItem(SELECTION_KEY)||'{}');}catch{return {};}};
 const errMsg=e=>e?.response?.data?.message||e?.message||'Action failed. Please check inputs and retry.';
-
-export function FailedRunCard({run,onRuleMode=async()=>{},onRunAgain=()=>{},onBestEffort=()=>{},onNavigate=()=>{},onRoomPlan=()=>{}}){
- const diagnosis=run.failureDiagnosis||{},[showUnplaced,setShowUnplaced]=useState(false),[saveDefault,setSaveDefault]=useState(false),[costs,setCosts]=useState({}),[selectedModes,setSelectedModes]=useState({}),[copyNotice,setCopyNotice]=useState(''),[relaxation,setRelaxation]=useState(diagnosis.relaxation||null),[diagnosisBusy,setDiagnosisBusy]=useState(false),[actionBusy,setActionBusy]=useState(false),[actionError,setActionError]=useState('');
- useEffect(()=>{let alive=true;if(run.solverFailure){const rows=(run.conflictingRules||[]).map(rule=>({...rule,kind:'rule',title:rule.label,classesFreed:Number(rule.placesIfPreferred)||0,ignoredFreed:Number(rule.placesIfIgnored)||0,detail:rule.message,suggested:Boolean(rule.suggested)}));setRelaxation({tested:Number(run.diagnosis?.testedStrictRules)||0,productive:rows.length,timedOut:Number(run.diagnosis?.timedOut)||0,ruleCauses:rows,diagnosisMs:Number(run.diagnosis?.diagnosisTimeMs)||0});setDiagnosisBusy(false);return()=>{alive=false;};}setDiagnosisBusy(true);api.post(`/timetable/runs/${run.id}/diagnose-relaxations`).then(({data})=>{if(alive)setRelaxation(data);}).catch(()=>{}).finally(()=>{if(alive)setDiagnosisBusy(false);});return()=>{alive=false;};},[run.id,run.solverFailure]);
- const rules=relaxation?.ruleCauses?.length?relaxation.ruleCauses:(diagnosis.ruleCauses||[]),data=diagnosis.dataCauses||[],n=Number(diagnosis.unplacedCount)||((run.violations||[]).length);
- const ruleCount=rules.length,dataCount=data.length;
- const subjects=diagnosis.unplacedBySubject?.length?diagnosis.unplacedBySubject:(run.notPlacedGrouped||diagnosis.notPlacedGrouped||[]).map(group=>({subject:group.label||group.causeId,code:'',count:Number(group.count)||group.classes?.length||0,sections:[...new Set((group.classes||[]).flatMap(item=>item.sections||[]))]}));
- const technical=[`Run ${run.id}: ${run.status}`,`Unplaced classes: ${n}`,`Solver stages: ${(run.solverStages||[]).map(stage=>`${stage.stage} ${stage.elapsedMs}ms`).join(' -> ')}`,`Rule causes: ${rules.map(item=>item.title||item.label||item.rule_code).join('; ')||'None confirmed'}`,`Data / unresolved causes: ${data.map(item=>`${item.title}: ${item.detail}`).join('; ')||'None'}`,`Unplaced by subject: ${subjects.map(item=>`${item.subject}${item.code?` (${item.code})`:''}: ${item.count} in ${(item.sections||[]).join(', ')}`).join('; ')}`,`Technical solver responses: ${(run.violations||[]).map(item=>JSON.stringify(item)).join('\n')}`].join('\n');
- const copy=async()=>{try{await navigator.clipboard.writeText(technical);setCopyNotice('Copied');setTimeout(()=>setCopyNotice(''),1800);}catch{setCopyNotice('Clipboard unavailable');}};
- const modeChanged=async(rule,mode)=>{
-  const id=String(rule.id||rule.ruleId||'');if(!id)return;
-  setActionBusy(true);setActionError('');try{await onRuleMode(id,mode,saveDefault);setSelectedModes(current=>({...current,[id]:mode}));}catch(error){setActionError(errMsg(error));}finally{setActionBusy(false);}
- };
- const runAgain=async()=>{setActionBusy(true);setActionError('');try{await onRunAgain();}catch(error){setActionError(errMsg(error));}finally{setActionBusy(false);}};
- const bestEffort=async()=>{setActionBusy(true);setActionError('');try{await onBestEffort();}catch(error){setActionError(errMsg(error));}finally{setActionBusy(false);}};
- return <section className="tgen-failed-card" aria-label="Failed timetable run">
-  <header className="tgen-failed-head"><div><h2>Could not finish: {n} {n===1?'class has':'classes have'} no place</h2><p>{ruleCount} {ruleCount===1?'rule':'rules'} and {dataCount} {dataCount===1?'data problem':'data problems'} are the cause. Pick what may give way, then run again.</p></div><span className="tgen-failed-chip">Run {run.runNumber||String(run.id).slice(0,6)} · stopped</span></header>
-  <div className="tgen-failed-causes">
-   {rules.map((rule,index)=>{const id=String(rule.id||rule.ruleId||index),mode=selectedModes[id]||run.ruleModes?.find(item=>item.id===id)?.mode||rule.mode||'strict',trial=relaxation?.trials?.find(item=>item.id===id),cost=costs[id],costLabel=run.runOverrides?.some(item=>item.ruleId===id)?'Relaxed for this run':trial?`Preferred: places ${trial.classesFreed||0} more${trial.ignoredFreed&&trial.ignoredFreed!==trial.classesFreed?` · Ignored: places ${trial.ignoredFreed} more`:''}`:cost?.loading?'Measuring preferred mode…':'Suggested relaxation';return <article className="tgen-failed-row" key={id}>
-    <div className="tgen-failed-copy"><button type="button" className="tgen-failed-rule-link" onClick={()=>{sessionStorage.setItem('gvpcew_failed_run_rule_nav',JSON.stringify({ruleId:id,runId:run.id,departmentId:rule.departmentId||run.scope?.departmentId,academicYear:rule.academicYear||run.scope?.academic_year,year:rule.year||run.scope?.years?.[0],semester:rule.semester||run.scope?.semester}));onNavigate?.('Rules and checks');}}>{rule.title||rule.label||rule.rule_code||'Timetable rule'} <ExternalLink size={13}/></button>{rule.suggested&&<span className="tgen-failed-suggested">Suggested</span>}<small>{rule.detail||`Preferred frees ${Number(trial?.classesFreed)||0} classes`}{rule.sections?.length?` Affected sections: ${rule.sections.join(', ')}.`:''}</small></div>
-    <div className="tgen-failed-rule-control"><small className="tgen-failed-cost">{costLabel}</small><RuleModeSeg value={mode} canIgnore={rule.can_ignore!==false} disabled={actionBusy} ariaLabel={`Mode for ${rule.title||rule.rule_code}`} onChange={value=>modeChanged(rule,value).catch(()=>{})}/></div>
-   </article>;})}
-   {diagnosisBusy&&<p className="tgen-failed-diagnosis-time">Testing Strict rules one at a time…</p>}
-   {!diagnosisBusy&&relaxation?.tested>0&&<p className="tgen-failed-diagnosis-time">The solver tested {relaxation.tested} Strict rules one at a time. Only these {relaxation.productive||0} free any classes{relaxation.timedOut?`; ${relaxation.timedOut} short solves timed out, so their effect is unknown`:''}. Hard rules are never offered.</p>}
-   {!diagnosisBusy&&!rules.length&&<p className="tgen-failed-diagnosis-time">{relaxation?.timedOut?'Some Strict rules could not be measured before the short-solve limit; the solver cannot conclude that no rule change helps. Review the data problems and try diagnosis again.':relaxation?.tested?'No rule change fixes this; it is a data or room problem.':'No relaxable rule was identified. Review the data problems below.'}</p>}
-   {data.map(item=><article className="tgen-failed-row" key={item.id}><div className="tgen-failed-copy"><strong>{item.title}</strong><small>{item.detail}{item.affectedCount?` Blocks ${item.affectedCount} classes.`:''}</small></div><div className="tgen-failed-action">{item.action==='room_plan'?<button type="button" className="tgen-btn" onClick={()=>onRoomPlan(item.suggestedRoomPlan||'all_assigned_rooms')}>Open room plan</button>:item.action==='rooms_labs'?<button type="button" className="tgen-btn" onClick={()=>onNavigate?.('Rooms and Labs')}>Open Rooms and Labs</button>:item.action==='rules_checks'?<button type="button" className="tgen-btn" onClick={()=>onNavigate?.('Rules and checks')}>Open Rules and checks</button>:<button type="button" className="tgen-btn" onClick={()=>onNavigate?.('HOD Assignment Sheets')}>Open HOD sheet</button>}</div></article>)}
-  </div>
-  <footer className="tgen-failed-footer"><div className="tgen-failed-options"><span className="tgen-failed-run-only">Changes apply to this run only</span><label><input type="checkbox" checked={saveDefault} onChange={event=>setSaveDefault(event.target.checked)}/> Save as default</label><button type="button" className="tgen-failed-link" onClick={()=>setShowUnplaced(open=>!open)}>Show {n} unplaced classes <ChevronDown size={14} className={showUnplaced?'open':''}/></button><button type="button" className="tgen-failed-link" onClick={copy}><Copy size={14}/>{copyNotice||'Copy details'}</button></div><div className="tgen-failed-buttons"><button type="button" className="tgen-btn" disabled={actionBusy||!(run.bestDraftId||run.id)} onClick={bestEffort}>Best effort instead</button><button type="button" className="tgen-btn primary" disabled={actionBusy} onClick={runAgain}>Run again</button></div></footer>
-  {actionError&&<p role="alert" className="tgen-failed-diagnosis-time">{actionError}</p>}
-  {showUnplaced&&<div className="tgen-failed-unplaced">{subjects.map(item=><div key={`${item.code}:${item.subject}`}><strong>{item.subject}{item.code?` (${item.code})`:''}</strong><span>{item.count} class{item.count===1?'':'es'} · {(item.sections||[]).join(', ')||'Section unavailable'}</span></div>)}</div>}
-  <small className="tgen-failed-diagnosis-time">Cause diagnosis took {Number(diagnosis.diagnosisMs)||0} ms. Solver stages took {(Number(run.elapsedMs)||0)/1000}s.</small>
- </section>;
-}
 
 function formatPeriodTimes(yearSetting={}){
  const first=String(yearSetting.firstPeriodStart||'08:40'),len=Number(yearSetting.periodLength)||50,count=Number(yearSetting.periodsPerDay)||6,lunchAfter=Number(yearSetting.lunchAfter)||3,lunchDur=Number(yearSetting.lunchDuration)||50;
@@ -60,10 +31,11 @@ function formatPeriodTimes(yearSetting={}){
 export function TimetableGeneratorWorkspace({initialView='generate',onNavigate}){
  const [view,setView]=useState(initialView); // 'generate' | 'review'
  const [reviewTab,setReviewTab]=useState('matrix'); // 'matrix' | 'rooms' | 'publish'
- const [departments,setDepartments]=useState([]),[departmentId,setDepartmentId]=useState('');
- const [academicYear,setAcademicYear]=useState('2026-2027'),[term,setTerm]=useState('');
+ const savedSel=useMemo(()=>loadSavedSelection(),[]);
+ const [departments,setDepartments]=useState([]),[departmentId,setDepartmentId]=useState(()=>savedSel.departmentId||'');
+ const [academicYear,setAcademicYear]=useState(()=>savedSel.academicYear||'2026-2027'),[term,setTerm]=useState(()=>savedSel.term||'');
  const [contextData,setContextData]=useState({sections:[],batches:[],activeSemesters:{},availableAcademicYears:[],settings:[],roomPoolSettings:{room_count_rule:'all_assigned_rooms'},rooms:[]});
- const [selectedSectionIds,setSelectedSectionIds]=useState([]);
+ const [selectedSectionIds,setSelectedSectionIds]=useState(()=>Array.isArray(savedSel.selectedSectionIds)?savedSel.selectedSectionIds:[]);
  const {years:selectedYears,sectionIds:scopeSectionIds}=useMemo(()=>timetableScope(contextData.sections||[],selectedSectionIds),[contextData.sections,selectedSectionIds]);
  const precheckRequest=useRef(null);
  const contextRequest=useRef(0),previousContext=useRef(null);
@@ -72,8 +44,14 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
   const y0=selectedYears[0]||contextData.batches?.[0]?.yearOfStudy||1;
   return (Number(y0)-1)*2+(effectiveTerm==='even'?2:1);
  },[selectedYears,contextData.batches,effectiveTerm]);
- const [timeBudget,setTimeBudget]=useState(20),[startFromPublished,setStartFromPublished]=useState(false);
- const [roomCountOverride,setRoomCountOverride]=useState('');
+ const [timeBudget,setTimeBudget]=useState(()=>Number(savedSel.timeBudget)||20),[startFromPublished,setStartFromPublished]=useState(()=>Boolean(savedSel.startFromPublished));
+ const [roomCountOverride,setRoomCountOverride]=useState(()=>savedSel.roomCountOverride||'');
+
+ useEffect(()=>{
+  try{
+   sessionStorage.setItem(SELECTION_KEY,JSON.stringify({departmentId,academicYear,term,selectedSectionIds,roomCountOverride,timeBudget,startFromPublished}));
+  }catch{}
+ },[departmentId,academicYear,term,selectedSectionIds,roomCountOverride,timeBudget,startFromPublished]);
 
  const [showGridSettings,setShowGridSettings]=useState(false);
  const [gridDraft,setGridDraft]=useState({year:2,days:[1,2,3,4,5,6],periodsPerDay:6,lunchAfter:3,firstPeriodStart:'08:40',periodLength:50,lunchDuration:50,labBlockPeriods:3,excludedSlots:[]});
@@ -128,12 +106,16 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
    const previous=previousContext.current;
    setContextData(ctx);
    const availYears=[...new Set((ctx.sections||[]).map(s=>Number(s.year_number)))].sort((a,b)=>a-b);
+   const yearsWithSheet=new Set((ctx.batches||[]).filter(b=>b.hasCourses||Number(b.courseCount)>0).map(b=>Number(b.yearOfStudy)));
+   const eligibleSections=yearsWithSheet.size?(ctx.sections||[]).filter(section=>yearsWithSheet.has(Number(section.year_number))):(ctx.sections||[]);
    setSelectedSectionIds(current=>{
     if(previous?.departmentId===departmentId&&previous.academicYear===academicYear){
      const keys=new Set(previous.sections.filter(section=>current.includes(String(section.id))).map(section=>`${section.year_number}:${section.section_name}`));
-     return (ctx.sections||[]).filter(section=>keys.has(`${section.year_number}:${section.section_name}`)).map(section=>String(section.id));
+     const kept=eligibleSections.filter(section=>keys.has(`${section.year_number}:${section.section_name}`)).map(section=>String(section.id));
+     if(kept.length)return kept;
     }
-    return (ctx.sections||[]).map(section=>String(section.id));
+    const validCurrent=eligibleSections.filter(section=>current.includes(String(section.id))).map(section=>String(section.id));
+    return validCurrent.length?validCurrent:eligibleSections.map(section=>String(section.id));
    });
    previousContext.current={departmentId,academicYear,sections:ctx.sections||[]};
    setPrecheck(null);
@@ -174,8 +156,9 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
  },[departmentId,academicYear,effectiveTerm,effectiveSemester,selectedYears,scopeSectionIds,roomCountOverride]);
 
  useEffect(()=>{
-  if(view==='generate')runPrecheck();
-  return()=>precheckRequest.current?.abort();
+  if(view!=='generate')return;
+  const timer=setTimeout(()=>{runPrecheck();},220);
+  return()=>{clearTimeout(timer);precheckRequest.current?.abort();};
  },[view,runPrecheck]);
 
  const loadRunAndDraft=useCallback(async runId=>{
@@ -304,6 +287,32 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
   }catch(e){setError(errMsg(e));throw e;}finally{setBusy(false);}
  };
 
+ const checkFailedRunRowFix=useCallback(async(fix)=>{
+  if(!activeRunId)return {fits:false,message:'No active run',explanation:''};
+  const {data}=await api.post(`/timetable/runs/${activeRunId}/check-row-fix`,{fix});
+  return data;
+ },[activeRunId]);
+
+ const applyFailedRunFix=async(payload)=>{
+  if(!activeRunId)return;
+  setBusy(true);setError('');
+  try{
+   await api.post(`/timetable/runs/${activeRunId}/apply-fix`,payload);
+   const {data}=await api.get(`/timetable/runs/${activeRunId}`);
+   setActiveRun(data.run);
+  }catch(e){setError(errMsg(e));throw e;}finally{setBusy(false);}
+ };
+
+ const resetFailedRunFixes=async(rowId=null)=>{
+  if(!activeRunId)return;
+  setBusy(true);setError('');
+  try{
+   await api.post(`/timetable/runs/${activeRunId}/reset-fixes`,{rowId});
+   const {data}=await api.get(`/timetable/runs/${activeRunId}`);
+   setActiveRun(data.run);
+  }catch(e){setError(errMsg(e));throw e;}finally{setBusy(false);}
+ };
+
  const runFailedBestEffort=async()=>{
   if(!activeRunId)return;
   setBusy(true);setError('');
@@ -424,175 +433,70 @@ export function TimetableGeneratorWorkspace({initialView='generate',onNavigate})
 
  return <main className="tgen">
   <nav className="tgen-wizard-steps tgen-no-print" aria-label="Timetable wizard steps">
-   <button type="button" className="tgen-step done" onClick={()=>onNavigate?.('HOD Assignment Sheets')}><span>1</span>HOD Assignment Sheets</button>
-   <button type="button" className="tgen-step done" onClick={()=>onNavigate?.('Rooms and Labs')}><span>2</span>Rooms &amp; Labs</button>
-   <button type="button" className="tgen-step done" onClick={()=>onNavigate?.('Rules and checks')}><span>3</span>Rules &amp; checks</button>
-   <button type="button" className={`tgen-step ${view==='generate'?'active':draftState?'done':''}`} onClick={()=>setView('generate')}><span>4</span>Pre-check &amp; Generate</button>
+   <button type="button" className="tgen-step done" onClick={()=>onNavigate?.('HOD Assignment Sheets')}><span>✓</span>HOD Assignment Sheets</button>
+   <button type="button" className="tgen-step done" onClick={()=>onNavigate?.('Rooms and Labs')}><span>✓</span>Rooms &amp; Labs</button>
+   <button type="button" className="tgen-step done" onClick={()=>onNavigate?.('Rules and checks')}><span>✓</span>Rules &amp; checks</button>
+   <button type="button" className={`tgen-step ${view==='generate'?'active':draftState?'done':''}`} onClick={()=>setView('generate')}><span>{view!=='generate'&&draftState?'✓':'4'}</span>Pre-check &amp; Generate</button>
    <button type="button" className={`tgen-step ${view==='review'?'active':''}`} disabled={!draftState} onClick={()=>setView('review')}><span>5</span>Review, Rooms &amp; Publish</button>
   </nav>
 
-  <header className="tgen-head tgen-no-print">
-   <div>
-    <div className="tgen-eyebrow">ACADEMIC COORDINATOR · AUTOMATIC TIMETABLE GENERATOR WIZARD</div>
-    <h1>{view==='generate'?'Generate Timetable':'Generate and Review'}</h1>
-   </div>
-   <div className="tgen-tabs">
-    <button className={`tgen-tab ${view==='generate'?'active':''}`} onClick={()=>setView('generate')}>Pre-check & Generate</button>
-    <button className={`tgen-tab ${view==='review'?'active':''}`} disabled={!draftState} onClick={()=>setView('review')}>Review, Rooms & Publish</button>
-   </div>
-  </header>
-
-  <section className="tgen-card tgen-no-print">
-   <div className="tgen-controls">
-    <label className="tgen-field">Department
-     <select value={departmentId} onChange={e=>setDepartmentId(e.target.value)}>
-      {departments.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}
-     </select>
-    </label>
-    <label className="tgen-field">Calendar Academic Year
-     <input type="text" list="tgen-ay-list" value={academicYear} onChange={e=>setAcademicYear(e.target.value)}/>
-     <datalist id="tgen-ay-list">
-      {(contextData.availableAcademicYears||[]).map(y=><option key={y} value={y}/>)}
-     </datalist>
-     <small>Example: 2026-2027. Batch years come from the HOD sheet.</small>
-    </label>
-    <label className="tgen-field">Term
-     <select value={effectiveTerm} onChange={e=>setTerm(e.target.value)}>
-      <option value="odd">Odd term (Sem I, III, V, VII)</option>
-      <option value="even">Even term (Sem II, IV, VI, VIII)</option>
-     </select>
-    </label>
-    <button type="button" className="tgen-btn" onClick={()=>setShowGridSettings(v=>!v)}><Settings size={15}/>Time grid</button>
-   </div>
-
-   {(contextData.batches||[]).length>0&&<div className="tgen-batch-strip">
-    {(contextData.batches||[]).map(b=><div key={b.yearOfStudy} className={`tgen-batch-chip ${selectedYears.includes(Number(b.yearOfStudy))?(b.hasCourses?'ok':'warn'):'unselected'}`}>
-     <strong>{b.batchAcademicYear?`Batch ${b.batchAcademicYear}`:`Year ${ROMAN[b.yearOfStudy]||b.yearOfStudy}`}</strong>
-     <span>→ Year {ROMAN[b.yearOfStudy]||b.yearOfStudy} · Sem {b.activeSemester}</span>
-     {!selectedYears.includes(Number(b.yearOfStudy))&&<small>Not selected · </small>}<small>{b.courseCount} courses · {b.sectionCount} sections</small>
-    </div>)}
-   </div>}
-
-   <TimetableScopePicker sections={contextData.sections||[]} selectedIds={scopeSectionIds} onChange={changeScope} disabled={busy}/>
-
-   {showGridSettings&&<div className="tgen-card" style={{marginTop:12,background:'#f8fafc'}}>
-    <h3 style={{margin:'0 0 10px',fontSize:15}}>Time Grid Settings (applies to selected years)</h3>
-    <div className="tgen-controls">
-     <label className="tgen-field">Periods / Day<input type="number" min="2" max="12" value={gridDraft.periodsPerDay} onChange={e=>setGridDraft({...gridDraft,periodsPerDay:Number(e.target.value)})}/></label>
-     <label className="tgen-field">Lunch After Period<input type="number" min="1" max="10" value={gridDraft.lunchAfter} onChange={e=>setGridDraft({...gridDraft,lunchAfter:Number(e.target.value)})}/></label>
-     <label className="tgen-field">First Period Start<input type="text" value={gridDraft.firstPeriodStart} onChange={e=>setGridDraft({...gridDraft,firstPeriodStart:e.target.value})}/></label>
-     <label className="tgen-field">Period Length (min)<input type="number" min="20" max="120" value={gridDraft.periodLength} onChange={e=>setGridDraft({...gridDraft,periodLength:Number(e.target.value)})}/></label>
-     <label className="tgen-field">Lab block (periods)<input type="number" min="2" max="6" value={gridDraft.labBlockPeriods||3} onChange={e=>setGridDraft({...gridDraft,labBlockPeriods:Number(e.target.value)})}/></label>
-    </div>
-    <div className="tgen-pills" style={{marginTop:10}}>
-     {[1,2,3,4,5,6].map(d=>{const on=gridDraft.days.includes(d);return <button type="button" key={d} className={`tgen-pill ${on?'selected':''}`} onClick={()=>setGridDraft({...gridDraft,days:on?gridDraft.days.filter(x=>x!==d):[...gridDraft.days,d].sort()})}>{DAY_NAMES[d]}</button>;})}
-     <button type="button" className="tgen-btn primary" disabled={busy} onClick={saveTimeGridSettings}>Save Grid</button>
-    </div>
-   </div>}
-  </section>
-
-  {error&&<div className="tgen-alert error tgen-no-print"><span><AlertCircle size={16} style={{verticalAlign:'text-bottom',marginRight:6}}/>{error}</span><button className="tgen-btn" onClick={()=>setError('')}>Dismiss</button></div>}
-  {warnBanner&&<div className="tgen-alert warn tgen-no-print"><span>{warnBanner}</span><button className="tgen-btn" onClick={()=>setWarnBanner('')}>Dismiss</button></div>}
-  {notice&&<div className="tgen-alert success tgen-no-print"><span>{notice}</span><button className="tgen-btn" onClick={()=>setNotice('')}>Dismiss</button></div>}
-
-  {view==='generate'&&<>
-   {roomCount&&<section className="tgen-card" id="tgen-room-count-check">
-    <h2 style={{margin:'0 0 8px',fontSize:16}}>Room Count Check ({roomCount.planLabel})</h2>
-    <label className="tgen-field" style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',margin:'8px 0'}}>
-     Room plan for this run
-     <select value={roomCountOverride||contextData.roomPoolSettings?.room_count_rule||'all_assigned_rooms'} onChange={event=>useRoomRuleForThisRun(event.target.value)} disabled={busy||precheckBusy}>
-      <option value="all_assigned_rooms">Use all assigned rooms</option>
-      <option value="n_minus_2">Enforce n - 2 rooms</option>
-      <option value="n_minus_3">Enforce n - 3 rooms</option>
-     </select>
-    </label>
-    {(roomCountOverride||contextData.roomPoolSettings?.room_count_rule)==='n_minus_2'&&Number(roomCount.classesCount)>2&&<p style={{margin:'4px 0 8px',fontSize:13,color:'#92400e'}}>This plan limits ordinary classes to {Number(roomCount.classesCount)-2} rooms at a time. Select "Use all assigned rooms" if those rooms are available for this timetable.</p>}
-    <div className="tgen-room-stats">
-     <div className="tgen-stat-box"><span>Classes (n)</span><strong>{roomCount.classesCount}</strong></div>
-     <div className="tgen-stat-box"><span>Planned Rooms</span><strong>{roomCount.plannedRooms??roomCount.targetRooms}</strong></div>
-     <div className="tgen-stat-box"><span>Assigned Rooms</span><strong>{roomCount.assignedRooms??roomCount.activeRooms}</strong></div>
-    </div>
-    <p style={{margin:'6px 0',fontSize:14,color:roomCount.ok?'#166534':'#991b1b',fontWeight:600}}>{roomCount.message}</p>
-    {!roomCount.ok&&<div className="tgen-pills">
-     {roomCount.remedies?.some(r=>r.code==='use_n_minus_2')&&<button type="button" className="tgen-btn" onClick={()=>switchRoomRuleAndRecheck('n_minus_2')}>Use n - 2</button>}
-     {roomCount.remedies?.some(r=>r.code==='add_room')&&<button type="button" className="tgen-btn" onClick={()=>onNavigate?.('Rooms and Labs')}>Add a room (Rooms & Labs)</button>}
-    </div>}
-   </section>}
-
-   <section className="tgen-card">
-    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:10}}>
-     <div>
-      <h2 style={{margin:0,fontSize:16}}>Pre-check Verification</h2>
-      <p style={{margin:'2px 0 0',fontSize:13,color:'#64748b'}}>{precheck?`${precheck.blockingCount||0} blocking problem(s), ${precheck.warningCount||0} warning(s).`:selectedSectionIds.length?'Checking HOD sheet, rooms & labs, and rules...':'Select at least one active section above to run the pre-check.'}</p>
-     </div>
-     <button type="button" className="tgen-btn" disabled={precheckBusy||!scopeSectionIds.length} onClick={()=>runPrecheck()}><RefreshCw size={15}/>Re-run Pre-check</button>
-    </div>
-
-    {precheck&&<div className="tgen-precheck-grid">
-     {(precheck.checks||[]).map(chk=>{
-      const statusCls=chk.ok?'pass':(chk.severity==='warning'?'warn':'fail');
-      const badItems=(chk.items||[]).filter(i=>i&&i.ok===false);
-      return <div key={chk.code} className={`tgen-check-row ${statusCls}`}>
-       <div>
-        <strong>{chk.title}</strong>
-        {chk.ok?<p style={{margin:'2px 0 0',fontSize:13,color:'#166534'}}>Passed</p>:badItems.map((it,idx)=><p key={idx} style={{margin:'2px 0 0',fontSize:13}}>{it.message||`${it.subject||it.section||'Issue'}`}</p>)}
-        {chk.code==='section_period_totals'&&(chk.items||[]).map((it,idx)=><details key={`rows-${idx}`} style={{margin:'6px 0 2px',fontSize:12}}>
-         <summary style={{cursor:'pointer',color:'#475569'}}>Counted rows for {it.section}: {(it.countedRows||[]).length} included, {(it.excludedRows||[]).length} excluded</summary>
-         <div style={{marginTop:5,display:'grid',gap:3}}>
-          {(it.countedRows||[]).map((row,rowIdx)=><div key={`counted-${rowIdx}`}>{row.subject} · {row.type} · {row.periods} period(s) · {row.source}</div>)}
-          {(it.excludedRows||[]).map((row,rowIdx)=><div key={`excluded-${rowIdx}`} style={{color:'#64748b'}}>{row.subject} · {row.type} · {row.periods} period(s) · {row.source} · not added: {row.reason}</div>)}
-         </div>
-        </details>)}
-       </div>
-       {!chk.ok&&chk.fixStep&&onNavigate&&<button type="button" className="tgen-btn" onClick={()=>onNavigate(chk.fixStep)}>{chk.fixLabel||'Fix'}<ArrowRight size={14}/></button>}
-      </div>;
-     })}
-    </div>}
-
-    <div style={{marginTop:16,display:'flex',flexWrap:'wrap',gap:12,alignItems:'center',justifyContent:'space-between'}}>
-     <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}>
-      <label className="tgen-field" style={{display:'flex',alignItems:'center',gap:6}}>Time Budget
-       <select value={timeBudget} onChange={e=>setTimeBudget(Number(e.target.value))}>
-        <option value={20}>20s (Fast)</option>
-        <option value={60}>60s (Balanced)</option>
-        <option value={300}>300s (Deep)</option>
-       </select>
-      </label>
-      <label style={{display:'flex',alignItems:'center',gap:6,fontSize:13}}><input type="checkbox" checked={startFromPublished} onChange={e=>setStartFromPublished(e.target.checked)}/>Stay close to published timetable</label>
-     </div>
-     <button type="button" className="tgen-btn primary" disabled={busy||precheckBusy||!scopeSectionIds.length||!precheck?.ok} onClick={startGeneration}><Play size={16}/>Generate Timetable</button>
-    </div>
-   </section>
-
-   {activeRun&&activeRun.status!=='failed'&&<section className="tgen-card">
-    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:10}}>
-     <div>
-      <h2 style={{margin:0,fontSize:16}}>Generation Run Status: {activeRun.status.toUpperCase()}</h2>
-      <p style={{margin:'4px 0 0',fontSize:13,color:'#475569'}}>Phase: {activeRun.phase} · Elapsed: {(activeRun.elapsedMs/1000).toFixed(2)}s{activeRun.solverStages?.length?` · Stages: ${activeRun.solverStages.map(s=>`${s.stage} (${s.elapsedMs}ms)`).join(' -> ')}`:''}</p>
-     </div>
-     {['queued','pre_check','solving','improving'].includes(activeRun.status)&&<button type="button" className="tgen-btn danger" onClick={cancelRun}><Square size={14}/>Cancel (keep best)</button>}
-     {(activeRun.status==='done'||(activeRun.status==='cancelled'&&activeRun.bestDraftId))&&<button type="button" className="tgen-btn primary" onClick={()=>setView('review')}><ShieldCheck size={15}/>Open Review & Assign Rooms</button>}
-    </div>
-
-    {false&&activeRun.status==='infeasible'&&<div style={{marginTop:14}}>
-     <div className="tgen-alert error" style={{marginBottom:10}}>
-      <div><strong>Strict rules clash together:</strong>{(activeRun.conflictingRules||activeRun.violations||[]).map((r,i)=><div key={i}>• {r.label||r.message}</div>)}</div>
-     </div>
-     <h3 style={{fontSize:14,margin:'8px 0'}}>Ranked Verified Fixes</h3>
-     {(activeRun.suggestions||[]).length?activeRun.suggestions.map((sug,i)=><div key={i} className="tgen-check-row warn" style={{marginBottom:8}}>
-      <div><strong>{sug.description||sug.label}</strong><small style={{display:'block'}}>Cost: {sug.cost?.preferredRulesWorsened??0} preferred rule(s) affected</small></div>
-      <div style={{display:'flex',gap:8}}>
-       <button type="button" className="tgen-btn primary" disabled={busy||!sug.verified} onClick={()=>handleSuggestion(sug,i,true)}>Accept & Re-run</button>
-       <button type="button" className="tgen-btn" disabled={busy} onClick={()=>handleSuggestion(sug,i,false)}>Ignore</button>
-      </div>
-     </div>):<p style={{fontSize:13,color:'#64748b'}}>No single automatic relaxation resolved the conflict. Adjust strict rules or run Best-Effort.</p>}
-     <button type="button" className="tgen-btn" style={{marginTop:8}} disabled={busy} onClick={runBestEffort}>Produce Best-Effort Timetable (keep rules report)</button>
-    </div>}
-   </section>}
-   {['failed','infeasible'].includes(activeRun?.status)&&<FailedRunCard run={activeRun} onRuleMode={changeFailedRunRuleMode} onRunAgain={runAgain} onBestEffort={runFailedBestEffort} onNavigate={onNavigate} onRoomPlan={runWithRoomPlan}/>}
-  </>}
+  {view==='generate'&&<PrecheckGenerateStep
+   departments={departments}
+   departmentId={departmentId}
+   onDepartmentChange={setDepartmentId}
+   academicYear={academicYear}
+   onAcademicYearChange={setAcademicYear}
+   effectiveTerm={effectiveTerm}
+   onTermChange={setTerm}
+   contextData={contextData}
+   selectedYears={selectedYears}
+   scopeSectionIds={scopeSectionIds}
+   onChangeScope={changeScope}
+   gridDraft={gridDraft}
+   onGridDraftChange={setGridDraft}
+   showGridSettings={showGridSettings}
+   onToggleGridSettings={()=>setShowGridSettings(v=>!v)}
+   onSaveTimeGridSettings={saveTimeGridSettings}
+   roomCountOverride={roomCountOverride}
+   onRoomRuleChange={useRoomRuleForThisRun}
+   precheck={precheck}
+   precheckBusy={precheckBusy}
+   onRunPrecheck={runPrecheck}
+   timeBudget={timeBudget}
+   onTimeBudgetChange={setTimeBudget}
+   startFromPublished={startFromPublished}
+   onStartFromPublishedChange={setStartFromPublished}
+   onStartGeneration={startGeneration}
+   onCancelRun={cancelRun}
+   activeRun={activeRun}
+   busy={busy}
+   error={error}
+   onDismissError={()=>setError('')}
+   notice={notice}
+   onDismissNotice={()=>setNotice('')}
+   warnBanner={warnBanner}
+   onDismissWarn={()=>setWarnBanner('')}
+   onNavigate={onNavigate}
+   onOpenReview={()=>setView('review')}
+   onRuleMode={changeFailedRunRuleMode}
+   onCheckRowFix={checkFailedRunRowFix}
+   onApplyFix={applyFailedRunFix}
+   onResetFixes={resetFailedRunFixes}
+   onRunAgain={runAgain}
+   onBestEffort={runFailedBestEffort}
+   onRoomPlan={runWithRoomPlan}
+  />}
 
   {view==='review'&&draftState&&<>
+   <header className="tgen-head tgen-no-print">
+    <div>
+     <div className="tgen-eyebrow">ACADEMIC COORDINATOR · AUTOMATIC TIMETABLE GENERATOR WIZARD</div>
+     <h1>Review, Rooms &amp; Publish</h1>
+    </div>
+   </header>
+   {error&&<div className="tgen-alert error tgen-no-print"><span><AlertCircle size={16} style={{verticalAlign:'text-bottom',marginRight:6}}/>{error}</span><button className="tgen-btn" onClick={()=>setError('')}>Dismiss</button></div>}
+   {warnBanner&&<div className="tgen-alert warn tgen-no-print"><span>{warnBanner}</span><button className="tgen-btn" onClick={()=>setWarnBanner('')}>Dismiss</button></div>}
+   {notice&&<div className="tgen-alert success tgen-no-print"><span>{notice}</span><button className="tgen-btn" onClick={()=>setNotice('')}>Dismiss</button></div>}
    <section className="tgen-card tgen-no-print" style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:10}}>
     <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
      <button type="button" className={`tgen-tab ${reviewTab==='matrix'?'active':''}`} onClick={()=>setReviewTab('matrix')}>Schedule Matrix & Rules</button>

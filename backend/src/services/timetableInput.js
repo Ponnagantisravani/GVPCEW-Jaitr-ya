@@ -348,7 +348,7 @@ export async function buildTimetableSolverInput({departmentId,program='B.Tech',a
      subjectId,subjectCode:code,subjectName:name,type:'lab',
      teacherIds:item.teacherIds.slice(0,1),
      secondPersonOptions:assistantList.length?assistantList:[],
-      requiresAssistant:!subject.__electiveBlock,
+      requiresAssistant:assistantList.length>0&&!subject.__electiveBlock,
      periodCount:Number(gSet.labBlockPeriods)||3,
      roomIds:secRoomIds,
      roomGroups:secRoomGroups,

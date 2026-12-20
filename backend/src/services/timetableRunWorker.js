@@ -12,7 +12,7 @@ export async function runOneTimetableJob(db=pool){
  const run=claim.rows[0];if(!run)return false;
  try{
   if(!env.timetableSolverUrl)throw Object.assign(new Error('TIMETABLE_SOLVER_URL is not configured.'),{status:503});
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),(run.budget_seconds+15)*1000);
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),(run.budget_seconds+45)*1000);
   const heartbeat=setInterval(async()=>{
    try{
     const row=(await db.query('select cancel_requested from timetable_runs where id=$1 and lease_owner=$2',[run.id,worker])).rows[0];
@@ -56,7 +56,9 @@ export async function runOneTimetableJob(db=pool){
    nextInputSnapshot.solverFailure={
     conflictingRules:result.conflictingRules||[],
     dataProblems:result.dataProblems||[],
+    decisionGroups:result.decisionGroups||[],
     notPlacedGrouped:result.notPlacedGrouped||[],
+    placedEvents:result.events||[],
     bestEffortAvailable:result.bestEffortAvailable!==false,
     unplacedCount:notPlaced.length,
     diagnosis:result.diagnosis||null
