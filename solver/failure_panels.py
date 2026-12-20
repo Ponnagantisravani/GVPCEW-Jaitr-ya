@@ -90,13 +90,16 @@ def _occupancy_from_events_and_blocks(
         sec_names = [str(classes_by_id.get(str(cid), {}).get("name", cid)) for cid in (ev.get("classIds") or [])]
         activity = f"{', '.join(sec_names)} {subj}".strip()
         is_fixed = str(ev.get("key") or "") in fixed_keys
+        ev_type = str(ev.get("type") or "theory").lower()
+        is_block_or_fixed = is_fixed or ev_type in ("lab", "continuous", "elective")
         for p in range(p0, p0 + length):
             for tid in (ev.get("teacherIds") or []) + (ev.get("secondPersonIds") or []):
                 teacher_busy[(str(tid), d, p)].append({"activity": activity, "isHardFixed": is_fixed, "source": "event", "taskKey": ev.get("key")})
             for rid in list(ev.get("labRoomIds") or []) + ([ev["roomId"]] if ev.get("roomId") else []):
                 room_busy[(str(rid), d, p)].append(subj)
-            for cid in ev.get("classIds") or []:
-                section_busy[(str(cid), d, p)].append(subj)
+            if is_block_or_fixed:
+                for cid in ev.get("classIds") or []:
+                    section_busy[(str(cid), d, p)].append(subj)
 
     return teacher_busy, room_busy, section_busy
 

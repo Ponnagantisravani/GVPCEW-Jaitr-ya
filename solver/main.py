@@ -10,11 +10,13 @@ from __future__ import annotations
 import time
 import hmac
 import os
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from collections import defaultdict
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Header, Depends
+from fastapi import FastAPI, HTTPException, Header, Depends, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from ortools.sat.python import cp_model
 from precheck import precheck as run_precheck
@@ -22,6 +24,7 @@ from room_count import evaluate_room_count, is_block_task, is_classroom, needs_c
 from checker import DAY_NAMES, check_schedule, simulate_and_check_move
 from block_slots import allowed_start_slots, period_from_start_token, period_segments, section_settings
 from failure_panels import check_row_fix, enrich_failure_with_panels
+from lab_capacity import lab_section_limit_facts
 
 app = FastAPI(title="GVPCEW timetable solver", version="1.0.0")
 SOLVER_SECRET = os.getenv("TIMETABLE_SOLVER_SECRET", "")
@@ -105,6 +108,26 @@ def _teacher_windows(teacher: dict[str, Any], classes: dict[str, dict[str, Any]]
     return windows
 
 
+# Optional "facts" providers: a rule may explain, with real numbers from the
+# grid and the rule parameters, why it can block a run. The diagnosis attaches
+# the text to any Strict rule whose relaxation places classes; it does not
+# look at rule names.
+RULE_FACTS_PROVIDERS = {
+    "max_sections_in_labs": lambda raw, params: lab_section_limit_facts(raw, int(params.get("max", 100))),
+}
+
+NON_SUBJECT_TYPES = ("lab", "library", "counselling", "special")
+
+
+def _subject_key(task: dict[str, Any], task_index: int) -> str:
+    """Stable subject identity: subjectId, then subjectCode, then subjectName, then a unique key."""
+    for field in ("subjectId", "subjectCode", "subjectName"):
+        value = task.get(field)
+        if value not in (None, ""):
+            return str(value).strip().casefold()
+    return f"task:{task.get('key') or task_index}"
+
+
 def _solve_impl(payload: SolveRequest, *, _use_assumptions: bool = False, _require_complete: bool = False, _diagnostic_only: bool = False, _trial_rules: bool = False) -> dict[str, Any]:
     started = time.monotonic()
     classes = {str(c["id"]): c for c in payload.classes}
@@ -152,7 +175,7 @@ def _solve_impl(payload: SolveRequest, *, _use_assumptions: bool = False, _requi
         if key not in assumption_rules:
             assumption_rules[key] = {"id": key, "label": str(rule.get("label") or rule.get("title") or key), "mode": mode, "weight": max(1, int(rule.get("weight") or 50)),
                                      "teacherId": rule.get("teacherId") or default_key.rsplit(":", 1)[-1] if default_key.startswith("teacher_first_hour:") else rule.get("teacherId"),
-                                     "relaxations": list(rule.get("relaxations") or [])}
+                                     "relaxations": list(rule.get("relaxations") or []), "facts": rule.get("facts")}
         literal = model.NewBoolVar(f"rule_{len(assumption_rules)}")
         if mode == "strict":
             model.AddAssumption(literal)
@@ -546,17 +569,20 @@ def _solve_impl(payload: SolveRequest, *, _use_assumptions: bool = False, _requi
         limit = max(0, limit - published_first)
         first_count=model.NewIntVar(0,len(first),f"first_count_{tid}")
         model.Add(first_count==sum(c["var"] for c in first))
-        cap_rule = teacher.get("firstHourRule") or {"key": f"teacher_first_hour:{tid}", "label": f"First-hour limit for {teacher.get('name', tid)}", "teacherId": tid, "mode": "strict", "relaxations": [{"kind": "raise_limit", "teacherId": tid, "from": limit, "to": limit + 1}]}
-        cap_assumption = rule_assumption(cap_rule, f"teacher_first_hour:{tid}")
-        first_theory = sum(c["var"] for c in first if c["task"].get("type")=="theory")
-        if cap_rule.get("mode", "strict") == "strict" and cap_assumption is not None:
-            model.Add(first_theory <= limit).OnlyEnforceIf(cap_assumption)
-        elif cap_rule.get("mode") == "preferred":
-            violation = model.NewIntVar(0, len(first), f"first_hour_excess_{tid}")
-            model.Add(violation >= first_theory - limit)
-            soft_terms.append(violation * max(1, int(cap_rule.get("weight", 1000))))
-        elif cap_rule.get("mode", "strict") == "strict":
-            model.Add(first_theory <= limit)
+        first_theory_choices = [c for c in first if c["task"].get("type")=="theory"]
+        max_p1_theory_days = len({c["day"] for c in first_theory_choices})
+        if first_theory_choices and max_p1_theory_days > limit:
+            cap_rule = teacher.get("firstHourRule") or {"key": f"teacher_first_hour:{tid}", "label": f"First-hour limit for {teacher.get('name', tid)}", "teacherId": tid, "mode": "strict", "relaxations": [{"kind": "raise_limit", "teacherId": tid, "from": limit, "to": limit + 1}]}
+            cap_assumption = rule_assumption(cap_rule, f"teacher_first_hour:{tid}")
+            first_theory = sum(c["var"] for c in first_theory_choices)
+            if cap_rule.get("mode", "strict") == "strict" and cap_assumption is not None:
+                model.Add(first_theory <= limit).OnlyEnforceIf(cap_assumption)
+            elif cap_rule.get("mode") == "preferred":
+                violation = model.NewIntVar(0, len(first), f"first_hour_excess_{tid}")
+                model.Add(violation >= first_theory - limit)
+                soft_terms.append(violation * max(1, int(cap_rule.get("weight", 1000))))
+            elif cap_rule.get("mode", "strict") == "strict":
+                model.Add(first_theory <= limit)
         lab_first=[c["var"] for c in first if c["task"].get("type")=="lab"]
         published_lab_first=sum(1 for slot in payload.blockedSlots if str(slot.get("teacherId"))==tid and int(slot.get("period",0))==1 and slot.get("labGroup"))
         if lab_first and teacher.get("maxMorningLabs") is not None:
@@ -615,6 +641,14 @@ def _solve_impl(payload: SolveRequest, *, _use_assumptions: bool = False, _requi
         weight = max(1, int(rule.get("weight") or 50))
         rule_meta = {"ruleId": rid, "key": rid, "label": title, "mode": mode, "teacherId": scope_ref if rule.get("scope_type") == "teacher" else None,
                      "relaxations": [{"kind": "make_preferred", "ruleId": rid, "label": title}]}
+        facts_provider = RULE_FACTS_PROVIDERS.get(code)
+        if facts_provider is not None:
+            try:
+                rule_facts = facts_provider(payload.model_dump(), params)
+            except Exception:
+                rule_facts = None
+            if rule_facts:
+                rule_meta["facts"] = rule_facts
         assump = rule_assumption(rule_meta, rid)
 
         if code == "never_first_hour" and scope_ref:
@@ -990,7 +1024,9 @@ def _solve_impl(payload: SolveRequest, *, _use_assumptions: bool = False, _requi
                 if not candidates:
                     continue
                 task = candidates[0]["task"]
-                subject_id = str(task.get("subjectId", ""))
+                if str(task.get("type") or "").lower() in NON_SUBJECT_TYPES:
+                    continue
+                subject_id = _subject_key(task, task_index)
                 for class_id in task["classIds"]:
                     for day in {c["day"] for c in candidates}:
                         day_choices = [c["var"] for c in candidates if c["day"] == day]
@@ -1040,7 +1076,14 @@ def _solve_impl(payload: SolveRequest, *, _use_assumptions: bool = False, _requi
         # Build the timetable model only once, then test each Strict rule by
         # removing its assumption literal. Preferred trials keep a real penalty
         # for breaking that rule; Ignored is measured only after Preferred helps.
-        base_objective=build_soft_objective()
+        # Trials only measure how many classes can be placed. Soft preferences
+        # are left out: they are defined on auxiliary variables that always
+        # have a consistent value, so they cannot change whether a placement
+        # exists, but they made every cloned trial model far larger.
+        def _unplaced_weight(task_index: int) -> int:
+            task = payload.tasks[task_index]
+            return 10000 * max(1, int(task.get("periodCount") or 1)) * (3 if str(task.get("type") or "").lower() == "lab" else 1)
+        base_objective = [variable * _unplaced_weight(index) for index, variable in unplaced_vars.items()]
         rule_terms={key:(1-model.GetBoolVarFromProtoIndex(index))*int(assumption_rules[key].get("weight",50))
                     for index,key in assumption_index_to_rule.items()}
         model.Minimize(sum(base_objective)+sum(rule_terms.values()))
@@ -1052,9 +1095,10 @@ def _solve_impl(payload: SolveRequest, *, _use_assumptions: bool = False, _requi
         selected_keys=set(str(key) for key in payload.diagnosticRuleIds)
         if selected_keys:strict_keys=[key for key in strict_keys if key in selected_keys]
         analysis_deadline=started+max(1.0,min(20.0,float(payload.diagnosticTimeLimitSeconds or 20)))
-        def run_trial(relaxed_keys: set[str], penalize: bool) -> dict[str, Any]:
-            remaining=analysis_deadline-time.monotonic()
-            if remaining<=0.02:return {"classesFreed":0,"unplacedCount":len(payload.tasks),"elapsedMs":0,"status":"not_checked","sections":[]}
+        control: dict[str, Any] = {"remaining": None, "hints": []}
+        def run_trial(relaxed_keys: set[str], penalize: bool, use_hints: bool = True) -> dict[str, Any]:
+            remaining_time=analysis_deadline-time.monotonic()
+            if remaining_time<=0.02:return {"classesFreed":0,"unplacedCount":len(payload.tasks),"elapsedMs":0,"status":"not_checked","sections":[]}
             trial_model=model.Clone();trial_model.ClearAssumptions()
             active=[trial_model.GetBoolVarFromProtoIndex(index) for index,key in assumption_index_to_rule.items() if key not in relaxed_keys]
             if active:trial_model.AddAssumptions(active)
@@ -1071,21 +1115,38 @@ def _solve_impl(payload: SolveRequest, *, _use_assumptions: bool = False, _requi
                 for position in range(len(objective.vars)-1,-1,-1):
                     if int(objective.coeffs[position])==0:
                         del objective.vars[position];del objective.coeffs[position]
-            trial_solver=cp_model.CpSolver();trial_solver.parameters.max_time_in_seconds=max(0.05,min(2.0,remaining));trial_solver.parameters.num_search_workers=1
+            if use_hints and control["hints"]:
+                # Start from the unrelaxed placement: it stays legal when a rule is relaxed.
+                trial_model.ClearHints()
+                for var_index,value in control["hints"]:
+                    trial_model.AddHint(trial_model.GetBoolVarFromProtoIndex(var_index),value)
+            trial_solver=cp_model.CpSolver();trial_solver.parameters.max_time_in_seconds=max(0.05,min(2.0,remaining_time));trial_solver.parameters.num_search_workers=min(2,max(1,os.cpu_count() or 1))
+            trial_solver.parameters.random_seed=int(payload.randomSeed)
             trial_started=time.monotonic();trial_status=trial_solver.Solve(trial_model);elapsed_ms=int((time.monotonic()-trial_started)*1000)
             if trial_status not in (cp_model.FEASIBLE,cp_model.OPTIMAL):
                 return {"classesFreed":0,"unplacedCount":len(payload.tasks),"elapsedMs":elapsed_ms,"status":"timeout" if trial_status==cp_model.UNKNOWN else "infeasible","sections":[]}
             remaining={str(payload.tasks[index].get("key")) for index,var in unplaced_vars.items() if trial_solver.BooleanValue(trial_model.GetBoolVarFromProtoIndex(var.Index()))}
-            freed=baseline_keys-remaining if baseline_keys else set()
+            if control["remaining"] is not None:
+                # Compare with the same solver on the same budget with every rule on.
+                freed=control["remaining"]-remaining
+                freed_count=max(0,len(control["remaining"])-len(remaining))
+            else:
+                freed=baseline_keys-remaining if baseline_keys else set()
+                freed_count=len(freed) if baseline_keys else max(0,len(payload.tasks)-len(remaining))
             sections=set()
-            for index,task in enumerate(payload.tasks):
+            for task in payload.tasks:
                 if str(task.get("key")) not in freed:continue
                 sections.update(str(classes[str(class_id)].get("name")) for class_id in task.get("classIds",[]) if str(class_id) in classes)
-            return {"classesFreed":len(freed) if baseline_keys else max(0,len(payload.tasks)-len(remaining)),"unplacedCount":len(remaining),"elapsedMs":elapsed_ms,"status":"feasible","sections":sorted(sections)}
+            result={"classesFreed":freed_count,"unplacedCount":len(remaining),"elapsedMs":elapsed_ms,"status":"feasible","sections":sorted(sections),"remaining":remaining}
+            result["hints"]=[(c["var"].Index(),int(trial_solver.BooleanValue(trial_model.GetBoolVarFromProtoIndex(c["var"].Index())))) for c in choices]+[(var.Index(),int(trial_solver.BooleanValue(trial_model.GetBoolVarFromProtoIndex(var.Index())))) for var in unplaced_vars.values()]
+            return result
+        control_trial=run_trial(set(),True,use_hints=False)
+        if control_trial.get("status")=="feasible":
+            control["remaining"]=control_trial["remaining"];control["hints"]=control_trial["hints"]
         def test_one(key:str)->dict[str,Any]:
             preferred=run_trial({key},True)
             ignored=run_trial({key},False) if time.monotonic()<analysis_deadline else {"classesFreed":0,"elapsedMs":0,"status":"not_checked"}
-            return {"id":key,"title":assumption_rules[key].get("label",key),**preferred,"ignoredFreed":ignored.get("classesFreed",0),"ignoredElapsedMs":ignored.get("elapsedMs",0),"ignoredStatus":ignored.get("status")}
+            return {"id":key,"title":assumption_rules[key].get("label",key),**{k:v for k,v in preferred.items() if k not in ("remaining","hints")},"ignoredFreed":ignored.get("classesFreed",0),"ignoredElapsedMs":ignored.get("elapsedMs",0),"ignoredStatus":ignored.get("status"),"facts":assumption_rules[key].get("facts"),"controlUnplaced":len(control["remaining"]) if control["remaining"] is not None else None}
         with ThreadPoolExecutor(max_workers=min(4,max(1,len(strict_keys)))) as executor:
             trials=list(executor.map(test_one,strict_keys))
         productive=[item for item in trials if item["classesFreed"]>0 or item["ignoredFreed"]>0]
@@ -1098,7 +1159,7 @@ def _solve_impl(payload: SolveRequest, *, _use_assumptions: bool = False, _requi
                     preferred=run_trial({left,right},True)
                     if preferred.get("classesFreed",0)>0:
                         ignored=run_trial({left,right},False)
-                        trials.append({"id":f"pair:{left}|{right}","title":f"{assumption_rules[left]['label']} + {assumption_rules[right]['label']}",**preferred,"ignoredFreed":ignored.get("classesFreed",0),"ignoredElapsedMs":ignored.get("elapsedMs",0),"ignoredStatus":ignored.get("status")})
+                        trials.append({"id":f"pair:{left}|{right}","title":f"{assumption_rules[left]['label']} + {assumption_rules[right]['label']}",**{k:v for k,v in preferred.items() if k not in ("remaining","hints")},"ignoredFreed":ignored.get("classesFreed",0),"ignoredElapsedMs":ignored.get("elapsedMs",0),"ignoredStatus":ignored.get("status")})
                 if analysis_deadline-time.monotonic()<4:break
             productive=[item for item in trials if item["classesFreed"]>0 or item["ignoredFreed"]>0]
         checked_keys={item["id"] for item in trials if not str(item["id"]).startswith("pair:") and item.get("status")!="not_checked" and item.get("ignoredStatus")!="not_checked"}
@@ -1191,9 +1252,10 @@ def _solve_impl(payload: SolveRequest, *, _use_assumptions: bool = False, _requi
     # Stage 2: pure-CSP 100%-placement pass (zero unplaced objective/LP overhead),
     # followed by Stage 3 preference optimization when feasible!
     if total_budget >= 4 and len(choices) > 40 and has_soft and not _use_assumptions:
-        # Remove any unplaced variables temporarily by fixing them via hints? Even better:
-        # enforce sum(unplaced)==0 on this non-assumption solve so OR-Tools eliminates
-        # unplaced vars in presolve and runs pure parallel CDCL SAT/CSP!
+        # Keep a pre-constrained clone so if 100% placement fails/times out we can
+        # isolate the exact few unplaced classes in a 3s partial solve instead of
+        # reporting all classes as unplaced.
+        partial_model = model.Clone() if not _require_complete else None
         for v in unplaced_vars.values():
             model.Add(v == 0)
         s2_start = time.monotonic()
@@ -1206,7 +1268,30 @@ def _solve_impl(payload: SolveRequest, *, _use_assumptions: bool = False, _requi
             "status": "ok" if status in (cp_model.OPTIMAL, cp_model.FEASIBLE) else ("timeout" if status == cp_model.UNKNOWN else "infeasible"),
             "elapsedMs": int((time.monotonic() - s2_start) * 1000),
         })
-        if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE) and partial_model is not None:
+            p_start = time.monotonic()
+            p_terms = []
+            for ti, v in unplaced_vars.items():
+                t = payload.tasks[ti]
+                t_len = max(1, int(t.get("periodCount") or 1))
+                w = t_len * (3 if str(t.get("type") or "").lower() == "lab" else 1)
+                p_terms.append(partial_model.GetBoolVarFromProtoIndex(v.Index()) * w)
+            if p_terms:
+                partial_model.Minimize(sum(p_terms))
+            p_solver = cp_model.CpSolver()
+            p_solver.parameters.max_time_in_seconds = 3.0
+            p_solver.parameters.num_search_workers = min(4, max(1, os.cpu_count() or 1))
+            p_solver.parameters.random_seed = int(payload.randomSeed)
+            p_status = p_solver.Solve(partial_model)
+            solver_stages.append({
+                "stage": "partial_isolation",
+                "status": "ok" if p_status in (cp_model.OPTIMAL, cp_model.FEASIBLE) else "none",
+                "elapsedMs": int((time.monotonic() - p_start) * 1000),
+            })
+            if p_status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+                saved_selected = [c for c in choices if p_solver.BooleanValue(partial_model.GetBoolVarFromProtoIndex(c["var"].Index()))]
+                status = cp_model.FEASIBLE
+        elif status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
             saved_selected = [c for c in choices if solver.BooleanValue(c["var"])]
             model.ClearHints()
             for c in choices:
@@ -1412,7 +1497,7 @@ def _solve_impl(payload: SolveRequest, *, _use_assumptions: bool = False, _requi
                             "verified": True,
                             "cost": {"affectedTeachers": []},
                         })
-        return {"status":"infeasible","explanation":"No timetable satisfies the configured class, teacher, lab, room-capacity, and availability constraints. Review the listed rules and suggestions, then retry.","solveTimeMs":elapsed,"events":[],"conflictingRules":conflicts,"suggestions":suggestions}
+        return {"status":"infeasible","explanation":"No timetable satisfies the configured class, teacher, lab, room-capacity, and availability constraints. Review the listed rules and suggestions, then retry.","solveTimeMs":elapsed,"events":[],"solverStages":solver_stages,"roomCount":room_eval,"conflictingRules":conflicts,"suggestions":suggestions}
     selected=saved_selected if saved_selected is not None else [candidate for candidate in choices if solver.BooleanValue(candidate["var"])]
     placed_task_indices={c["taskIndex"] for c in selected}
     assigned_rooms={}
@@ -1545,7 +1630,7 @@ def _structured_failure(payload: SolveRequest, result: dict[str, Any], *, diagno
     has_rule_instances=bool(payload.ruleSnapshot or any((teacher.get("firstHourRule") or {}).get("mode","strict")=="strict" for teacher in payload.teachers) or any((event.get("rule") or {}).get("mode","strict")=="strict" for event in payload.fixedEvents))
     if diagnose and has_rule_instances and baseline_keys:
         priority_rules=[str(item.get("id") or item.get("ruleId")) for item in (result.get("conflictingRules") or result.get("diagnosis",{}).get("conflictingRules") or []) if item.get("id") or item.get("ruleId")]
-        diag_cap=min(10.0,max(4.0,float(payload.timeLimitSeconds or 20)*0.25))
+        diag_cap=min(12.0,max(9.0,float(payload.timeLimitSeconds or 20)*0.5))
         trial_payload=payload.model_copy(deep=True,update={"bestEffort":False,"diagnose":False,"timeLimitSeconds":2,"diagnosticTimeLimitSeconds":diag_cap,"diagnosticPriorityRuleIds":priority_rules,"diagnosticBaselineKeys":baseline_keys})
         try:
             trials=_solve_impl(trial_payload,_use_assumptions=True,_trial_rules=True)
@@ -1561,7 +1646,8 @@ def _structured_failure(payload: SolveRequest, result: dict[str, Any], *, diagno
         ignored=int(item.get("ignoredFreed") or 0)
         if preferred<=0 and ignored<=0:
             continue
-        conflicts.append({"id":rule_id,"label":item.get("title") or rule_id,"mode":"strict","canIgnore":True,"message":f"Preferred frees {preferred} class{'es' if preferred!=1 else ''}."+(f" Ignored frees {ignored}." if ignored!=preferred else ""),"placesIfPreferred":preferred,"placesIfIgnored":ignored,"affectedCount":max(preferred,ignored),"blocksClasses":item.get("sections") or [],"sections":item.get("sections") or [],"preferredElapsedMs":item.get("elapsedMs"),"ignoredElapsedMs":item.get("ignoredElapsedMs"),"suggested":False})
+        facts=item.get("facts") or {}
+        conflicts.append({"id":rule_id,"label":item.get("title") or rule_id,"mode":"strict","currentMode":"strict","canIgnore":True,"facts":facts.get("message"),"numbers":{k:v for k,v in facts.items() if k!="message"} or None,"message":f"Preferred frees {preferred} class{'es' if preferred!=1 else ''}."+(f" Ignored frees {ignored}." if ignored!=preferred else "")+(f" {facts['message']}" if facts.get("message") else ""),"placesIfPreferred":preferred,"placesIfIgnored":ignored,"affectedCount":max(preferred,ignored),"blocksClasses":item.get("sections") or [],"sections":item.get("sections") or [],"preferredElapsedMs":item.get("elapsedMs"),"ignoredElapsedMs":item.get("ignoredElapsedMs"),"suggested":False})
     conflicts.sort(key=lambda item:max(item["placesIfPreferred"],item["placesIfIgnored"]),reverse=True)
     if conflicts:
         conflicts[0]["suggested"]=True
@@ -1573,6 +1659,10 @@ def _structured_failure(payload: SolveRequest, result: dict[str, Any], *, diagno
         key=(str(problem.get("id") or ""),str(problem.get("message") or ""))
         if not any((str(row.get("id") or ""),str(row.get("message") or ""))==key for row in data_problems):
             data_problems.append(problem)
+    limiting_rules=[item for item in conflicts if item.get("facts") and max(item["placesIfPreferred"],item["placesIfIgnored"])>0]
+    for item in limiting_rules:
+        add_data({"id":f"rule-limit:{item['id']}","label":f"Strict rule \"{item['label']}\" is limiting this run","message":f"{item['facts']} Switching it to Preferred places {item['placesIfPreferred']} more class{'es' if item['placesIfPreferred']!=1 else ''}; Ignored places {item['placesIfIgnored']} more.","fixAction":"rules_checks","ruleId":item["id"]})
+    limiting_text=" ".join(f"Strict rule \"{item['label']}\" is limiting this: {item['facts']}" for item in limiting_rules)
     precheck=result.get("precheck") or run_precheck(payload.model_dump())
     for check in precheck.get("checks",[]):
         if check.get("code") not in ("block_start_fit","room_count_rule"):
@@ -1610,6 +1700,8 @@ def _structured_failure(payload: SolveRequest, result: dict[str, Any], *, diagno
             for slot in slots:
                 if isinstance(slot,dict):slot_names.append(f"day {slot.get('day')} P{slot.get('startPeriod',slot.get('period','?'))}")
         message=str(issue.get("reason") or result.get("explanation") or "No legal slot remains for this assignment.")
+        if limiting_text and str(task.get("type") or "").lower()=="lab":
+            message=f"{message} {limiting_text}"
         if code=="lab_start_rule":
             rule_names=[str(rule.get("title") or rule.get("rule_code") or "Allowed lab starts") for rule in payload.ruleSnapshot if str(rule.get("evaluator_key") or rule.get("rule_code") or "")=="lab_start_slots" and str(rule.get("mode") or "strict")=="strict"]
             rule_suffix=f" Strict start rule(s): {', '.join(rule_names)}." if rule_names else ""
@@ -1723,8 +1815,11 @@ def health():
 
 
 @app.post("/solve")
-def solve_route(payload: SolveRequest, _auth: None = Depends(require_solver_secret)):
-    return solve(payload)
+async def solve_route(payload: SolveRequest, request: Request, _auth: None = Depends(require_solver_secret)):
+    if os.getenv("SOLVER_DUMP_REQUEST") == "1":
+        raw_body = await request.body()
+        (Path(__file__).resolve().parent / "_last_request.json").write_bytes(raw_body)
+    return await run_in_threadpool(solve, payload)
 
 
 @app.post("/trial-rules")
